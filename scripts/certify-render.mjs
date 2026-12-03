@@ -88,7 +88,7 @@ try {
     }
     await record(width+" navigation",async()=>{
       await page.goto("http://127.0.0.1:4173/");
-      const mark=page.locator(".master-wordmark");
+      const mark=page.locator(".cx-header__brand svg");
       const box=await mark.boundingBox(); assert.ok(box && box.width>100);
       const svg=await mark.evaluate(el=>({bounds:el.getBBox().x+el.getBBox().width,viewBox:el.viewBox.baseVal.width}));
       assert.ok(svg.bounds<=svg.viewBox,"Wordmark paths clipped by SVG viewBox");
@@ -105,13 +105,13 @@ try {
         assert.equal(await menu.getAttribute("aria-expanded"),"false");
         await menu.click(); await page.locator("#mobile-panel").getByRole("link",{name:"Edge",exact:true}).click();
         assert.equal(new URL(page.url()).pathname,"/edge");
-        assert.equal(await page.locator(".marketing-menu").getAttribute("aria-expanded"),"false");
+        assert.equal(await page.locator(".cx-menubtn").getAttribute("aria-expanded"),"false");
       } else {
-        await page.getByRole("button",{name:"Platform",exact:true}).click();
-        await page.getByRole("link",{name:/Understand demand/}).click();
-        assert.equal(new URL(page.url()).pathname,"/discover");
+        await page.getByRole("button",{name:"Ecosystem",exact:true}).click();
+        await page.locator("#nav-ecosystem").getByRole("link",{name:/^Edge/}).click();
+        assert.equal(new URL(page.url()).pathname,"/edge");
         await page.getByRole("button",{name:"Search",exact:true}).click();
-        await page.locator("#site-search").fill("Edge");
+        await page.locator("#site-search").fill("Assessment");
         assert.equal(await page.locator("#corporate-search").getByRole("link").count(),1);
         await page.locator("#site-search").fill("zzznodestination");
         assert.ok(await page.getByRole("status").isVisible());
@@ -120,8 +120,8 @@ try {
         assert.equal(await page.locator("#corporate-search").count(),0);
       }
       await page.locator("footer").scrollIntoViewIfNeeded();
-      if(width<=640) await page.locator(".corporate-footer__nav--mobile summary").filter({hasText:"Platform"}).click();
-      await page.locator("footer").getByRole("link",{name:"Platform",exact:true}).click();
+      await page.locator("footer").getByRole("link",{name:"Operating model",exact:true}).click();
+      assert.equal(new URL(page.url()).pathname,"/platform");
       assert.equal(await page.evaluate(()=>scrollY),0);
       return {wordmark:svg,menu:"open/close/Escape/route checked where available",scrollReset:0};
     });
@@ -176,12 +176,16 @@ try {
     await record(width+" normal-motion content visibility",async()=>{
       await page.emulateMedia({reducedMotion:"no-preference"});
       await page.goto("http://127.0.0.1:4173/");
-      const hidden=await page.locator(".qs-reveal").evaluateAll(nodes=>nodes.filter(el=>getComputedStyle(el).opacity!=="1"||getComputedStyle(el).visibility==="hidden").map(el=>el.className));
+      // Reveal motion may defer entrance until scrolled into view, but must never gate content permanently.
+      for(const reveal of await page.locator(".cx-reveal").all()) await reveal.evaluate(el=>el.scrollIntoView({block:"center"}));
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll(".cx-reveal")).every(el=>getComputedStyle(el).opacity==="1"&&getComputedStyle(el).visibility!=="hidden"),null,{timeout:5000}).catch(()=>{});
+      const hidden=await page.locator(".cx-reveal").evaluateAll(nodes=>nodes.filter(el=>getComputedStyle(el).opacity!=="1"||getComputedStyle(el).visibility==="hidden").map(el=>el.className));
       assert.deepEqual(hidden,[],"Editorial content hidden without reduced motion");
-      await page.locator("#commerce").scrollIntoViewIfNeeded();
-      assert.ok(await page.locator("#commerce").getByText("Built around demand.",{exact:false}).isVisible());
-      assert.ok(await page.getByRole("link",{name:/Explore Quincestone Commerce/}).isVisible());
-      await capture(page,width+"-commerce-normal-motion");
+      const ecosystem=page.getByRole("heading",{name:"Independent products. One Quincestone.",exact:true});
+      await ecosystem.scrollIntoViewIfNeeded();
+      assert.ok(await ecosystem.isVisible());
+      assert.ok(await page.getByRole("link",{name:/How the ecosystem fits together/}).isVisible());
+      await capture(page,width+"-ecosystem-normal-motion");
       await page.emulateMedia({reducedMotion:"reduce"});
       assert.ok(await page.evaluate(()=>matchMedia("(prefers-reduced-motion: reduce)").matches));
       assert.equal(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==="running").length),0);

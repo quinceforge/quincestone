@@ -50,7 +50,7 @@ export function PageHero({ eyebrow, title, lede, children, aside }: { eyebrow: s
         <p className="cx-lede">{lede}</p>
         {children && <div className="cx-actions">{children}</div>}
       </div>
-      {aside && <aside className="cx-pagehero__aside">{aside}</aside>}
+      {aside && <div className="cx-pagehero__aside">{aside}</div>}
     </div>
   </section>;
 }
