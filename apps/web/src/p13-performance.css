@@ -6,9 +6,7 @@
 html { text-size-adjust: 100%; }
 button, a, input, textarea, select { touch-action: manipulation; }
 
-.button, .text-link, .marketing-menu, .nav-trigger,
-.marketing-nav > a, .mobile-section > button, .mobile-panel > a,
-.demo-stage aside button, .record-list button, .slot-grid button {
+.button,.text-link,.mobile-section > button,.mobile-panel > a,.demo-stage aside button,.record-list button,.slot-grid button {
   min-height: 44px;
 }
 
@@ -23,7 +21,6 @@ button, a, input, textarea, select { touch-action: manipulation; }
 }
 
 @media (max-width: 720px) {
-  .marketing-header { backdrop-filter: none; background: #eef0ed; }
   .hero {
     min-height: auto;
     grid-template-columns: 1fr;
