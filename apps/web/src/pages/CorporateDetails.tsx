@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { applySeo } from "../seo";
+import { destinations } from "../lib/destinations";
 
 const edgeLayers = [
   ["Facts", "What the person or connected system actually supplied. Facts remain separate from interpretation."],
@@ -41,7 +42,7 @@ export function CommercePage() {
       <p className="eyebrow">QUINCESTONE COMMERCE</p>
       <h1>A considered way to discover and shop.</h1>
       <p>Quincestone Shop brings together useful products across five focused departments. The corporate Commerce experience explains our approach; the dedicated Shop is where customers explore the full catalogue, manage their basket and complete purchases.</p>
-      <div className="actions"><a className="button" href="https://shop.quincestone.com">Enter Quincestone Shop</a><Link className="text-link" to="/about">How Quincestone operates →</Link></div>
+      <div className="actions"><a className="button" href={destinations.shop}>Enter Quincestone Shop</a><Link className="text-link" to="/about">How Quincestone operates →</Link></div>
     </section>
     <section className="detail-instrument">
       <div className="detail-instrument__intro"><p className="eyebrow">ONE SHOP / FIVE DEPARTMENTS</p><h2>Focused departments. One coherent shopping experience.</h2><p>Each department serves a different customer need while sharing the same standards for product information, service and checkout.</p></div>
@@ -56,7 +57,7 @@ export function CommercePage() {
       <div className="commerce-loop" role="tablist" aria-label="Commerce process">{commerceLoop.map((stage,index)=><button type="button" role="tab" aria-selected={active===index} className={active===index?"is-active":""} onClick={()=>setActive(index)} key={stage}><span>{String(index+1).padStart(2,"0")}</span><strong>{stage}</strong></button>)}</div>
       <div className="commerce-state"><span>ACTIVE STAGE</span><strong>{commerceLoop[active]}</strong><p>{["Customer needs and useful product opportunities guide discovery.","Product claims, alternatives and unknowns are examined.","Quality, reliability, economics and operating fit are considered.","Offers are presented with clear and accurate product information.","Customers complete transactions in the dedicated Quincestone Shop.","Service and order outcomes matter beyond the moment of payment.","Evidence from customer outcomes informs future improvements."][active]}</p></div>
     </section>
-    <section className="detail-cta"><h2>Explore the full Quincestone product house.</h2><p>Browse all available products, departments and shopping services in the dedicated commerce platform.</p><a className="button" href="https://shop.quincestone.com">Enter Quincestone Shop</a></section>
+    <section className="detail-cta"><h2>Explore the full Quincestone product house.</h2><p>Browse all available products, departments and shopping services in the dedicated commerce platform.</p><a className="button" href={destinations.shop}>Enter Quincestone Shop</a></section>
   </div>;
 }
 
@@ -67,19 +68,9 @@ export function DealPage() {
     path: "/deal",
   }), []);
   return <div className="detail-page detail-page--deal">
-    <section className="detail-hero"><p className="eyebrow">QUINCESTONE DEAL</p><h1>Commercial conversations, clearly structured.</h1><p>Quincestone Deal is the intended negotiation layer for qualified project proposals, commercial opportunities, partnership discussions and agreed terms. It is designed to make scope, responsibilities, decisions and records easier to follow.</p><div className="actions"><Link className="button" to="/contact">Discuss a commercial opportunity</Link><Link className="text-link" to="/business">Explore Business services →</Link></div></section>
+    <section className="detail-hero"><p className="eyebrow">QUINCESTONE DEAL</p><h1>Commercial conversations, clearly structured.</h1><p>Quincestone Deal is the intended negotiation layer for qualified project proposals, commercial opportunities, partnership discussions and agreed terms. It is designed to make scope, responsibilities, decisions and records easier to follow.</p><div className="actions"><a className="button" href={destinations.deals}>Open Quincestone Deals</a><Link className="text-link" to="/contact?reason=platform-integration">Discuss a commercial opportunity →</Link></div></section>
     <section className="belief-grid"><article><span>01</span><h2>Proposals</h2><p>Define the intended work, deliverables, assumptions and commercial scope.</p></article><article><span>02</span><h2>Negotiation</h2><p>Keep questions, revisions and agreed changes connected to the proposal.</p></article><article><span>03</span><h2>Agreements</h2><p>Record accepted terms and approval evidence before work begins.</p></article><article><span>04</span><h2>Continuity</h2><p>Connect an agreed engagement to its authorized Business workspace and delivery process.</p></article></section>
-    <section className="detail-rule"><p className="eyebrow">COMMERCIAL INTEGRITY</p><h2>Clear scope. Visible decisions. Authorized commitments.</h2><p>The public Deal page is an introduction, not a representation that a payment, escrow or contract-signing service is live. Access to the dedicated Deal application will be published after its canonical domain and production readiness are verified.</p></section>
+    <section className="detail-rule"><p className="eyebrow">COMMERCIAL INTEGRITY</p><h2>Clear scope. Visible decisions. Authorized commitments.</h2><p>Quincestone Deals is an early release. Drafting is available today; persistent deal rooms, counterparty identity, approvals, signatures and payments are not connected yet. Quincestone is not an escrow, bank, payment institution or legal service provider.</p></section>
     <section className="detail-cta"><h2>Have a project or partnership in mind?</h2><Link className="button" to="/contact">Contact Quincestone</Link></section>
-  </div>;
-}
-
-export function AboutPage() {
-  useEffect(() => applySeo({ title: "About Quincestone — Why we exist and how we operate", description: "Quincestone builds business systems, governed intelligence and commerce experiences around real demand.", path: "/about" }), []);
-  return <div className="detail-page detail-page--about">
-    <section className="detail-hero"><p className="eyebrow">ABOUT QUINCESTONE</p><h1>Built for the distance between demand and outcome.</h1><p>Quincestone exists because interest alone does not create value. The systems between a person’s need and a useful outcome must understand, decide, act and learn with discipline.</p></section>
-    <section className="belief-grid"><article><span>01</span><h2>Why we exist</h2><p>To make demand more useful: better understood, better qualified and connected to a practical next action.</p></article><article><span>02</span><h2>How we operate</h2><p>Discover before building. Establish authority before action. Record outcomes before claiming improvement.</p></article><article><span>03</span><h2>What we build</h2><p>Business systems, governed intelligence and commerce experiences that move real work forward.</p></article><article><span>04</span><h2>What we refuse to fake</h2><p>Customers, evidence, activity, certainty, integrations, product claims or intelligence that does not yet exist.</p></article></section>
-    <section className="detail-rule"><p className="eyebrow">ONE QUINCESTONE</p><h2>Understand demand. Operate what happens next. Scale what works.</h2></section>
-    <section className="detail-cta"><h2>Start with the outcome that needs to change.</h2><Link className="button" to="/assessment">Start with an assessment</Link></section>
   </div>;
 }
