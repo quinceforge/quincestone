@@ -18,10 +18,10 @@ concurrency:
 jobs:
   build-preview:
     name: Build Vite preview
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: useblacksmith/checkout@v1
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -50,7 +50,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     needs: build-preview
     steps:
       - name: Deploy to GitHub Pages

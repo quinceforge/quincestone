@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   rendered-browser:
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://certification.invalid
@@ -20,7 +20,7 @@ jobs:
       PLAYWRIGHT_MODULE: /tmp/qs-browser/node_modules/playwright/index.mjs
       CERTIFIED_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: useblacksmith/checkout@v1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
