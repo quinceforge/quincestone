@@ -17,9 +17,10 @@ export default function ForgotPasswordPage() {
     setMessage("");
 
     const supabase = createClient();
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    // The recovery code must be exchanged by /callback before /update-password can see a session.
+    const callback = new URL("/callback", window.location.origin);
+    callback.searchParams.set("next", "/update-password");
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: callback.toString() });
 
     if (resetError) {
       setError("We couldn't start the password reset. Check the email and try again.");
