@@ -7,6 +7,7 @@ type ApiResult = { status: number; body: Record<string, unknown> };
 export type StripeEvent = { id: string; type: string; data: { object: Record<string, any> } };
 export type WebhookPayment = { id: string; order_id: string; amount: number; currency: string; status: string };
 export type OrderTransition = { updated: boolean; status: string | null };
+export type StripeRefund = { id: string; amount: number; status: string };
 export type RefundRecord = { order_id: string; payment_id: string; provider_refund_id: string; amount: number; currency: string };
 
 export class WebhookPersistenceError extends Error {}
@@ -18,11 +19,12 @@ export class WebhookDuplicateError extends WebhookPersistenceError {}
 export type WebhookDependencies = {
   findPaymentBySession(sessionId: string): Promise<WebhookPayment | null>;
   findPaymentByIntent(paymentIntentId: string): Promise<WebhookPayment | null>;
-  markPaymentSucceeded(paymentId: string, eventId: string, paymentIntentId: string | null): Promise<void>;
+  // Returns the payment's status after the conditional update.
+  markPaymentSucceeded(paymentId: string, eventId: string, paymentIntentId: string | null): Promise<string | null>;
   markOrderPaid(orderId: string): Promise<OrderTransition>;
   ensureFulfillment(orderId: string): Promise<void>;
   cancelPendingCheckout(payment: WebhookPayment): Promise<void>;
-  refundedAmount(paymentId: string): Promise<number>;
+  listChargeRefunds(chargeId: string): Promise<StripeRefund[]>;
   insertRefund(value: RefundRecord): Promise<void>;
   markPaymentRefunded(paymentId: string, full: boolean): Promise<void>;
   markOrderRefunded(orderId: string): Promise<void>;
@@ -61,7 +63,12 @@ async function reconcilePaidSession(event: StripeEvent, deps: WebhookDependencie
     await deps.recordAudit("payment.amount_mismatch", orderId, { event_id: event.id, session_id: session.id, expected_amount: payment.amount, expected_currency: payment.currency, received_amount: session.amount_total, received_currency: session.currency });
     return { status: 200, body: { received: true, reconciled: false, review: true } };
   }
-  await deps.markPaymentSucceeded(payment.id, event.id, typeof session.payment_intent === "string" ? session.payment_intent : null);
+  const paymentStatus = await deps.markPaymentSucceeded(payment.id, event.id, typeof session.payment_intent === "string" ? session.payment_intent : null);
+  // A refund or cancellation can land between a partial failure and Stripe's retry; never fulfil it.
+  if (paymentStatus !== "succeeded") {
+    await deps.recordAudit("payment.not_payable", orderId, { event_id: event.id, session_id: session.id, payment_status: paymentStatus });
+    return { status: 200, body: { received: true, reconciled: false, review: true } };
+  }
   const order = await deps.markOrderPaid(orderId);
   if (!order.updated && !PAID_ORDER_STATES.has(order.status ?? "")) {
     await deps.recordAudit("payment.order_not_payable", orderId, { event_id: event.id, session_id: session.id, order_status: order.status });
@@ -88,17 +95,17 @@ async function recordRefunds(event: StripeEvent, deps: WebhookDependencies): Pro
     return { status: 200, body: { received: true, reconciled: false, review: true } };
   }
 
-  const listed = Array.isArray(charge.refunds?.data) ? (charge.refunds.data as Array<Record<string, unknown>>).filter((refund) => refund.status === "succeeded" && typeof refund.id === "string" && Number.isInteger(refund.amount)) : [];
-  const insert = async (providerRefundId: string, amount: number) => {
-    try { await deps.insertRefund({ order_id: payment.order_id, payment_id: payment.id, provider_refund_id: providerRefundId, amount, currency: payment.currency }); }
+  // Every refund is keyed by its stable Stripe id, so concurrent or out-of-order deliveries cannot double count.
+  const succeeded = (refunds: unknown) => Array.isArray(refunds) ? (refunds as Array<Record<string, unknown>>).filter((refund): refund is StripeRefund => refund.status === "succeeded" && typeof refund.id === "string" && Number.isInteger(refund.amount)) : [];
+  const total = (refunds: StripeRefund[]) => refunds.reduce((sum, refund) => sum + refund.amount, 0);
+  let listed = succeeded(charge.refunds?.data);
+  // Recent Stripe API versions omit charge.refunds from the event, so fetch the authoritative list.
+  if (total(listed) !== refunded) listed = succeeded(await deps.listChargeRefunds(String(charge.id)));
+  // Stripe's refund list can briefly lag the charge total; 500 makes Stripe redeliver.
+  if (total(listed) !== refunded) throw new WebhookPersistenceError("Stripe refund list does not match the charge total");
+  for (const refund of listed) {
+    try { await deps.insertRefund({ order_id: payment.order_id, payment_id: payment.id, provider_refund_id: refund.id, amount: refund.amount, currency: payment.currency }); }
     catch (error) { if (!(error instanceof WebhookDuplicateError)) throw error; }
-  };
-  if (listed.length && listed.reduce((sum, refund) => sum + (refund.amount as number), 0) === refunded) {
-    for (const refund of listed) await insert(refund.id as string, refund.amount as number);
-  } else {
-    const missing = refunded - await deps.refundedAmount(payment.id);
-    // The cumulative total keys the record, so redelivery of the same state is a no-op.
-    if (missing > 0) await insert(`${charge.id}:${refunded}`, missing);
   }
 
   const full = refunded >= payment.amount;
@@ -125,7 +132,7 @@ export async function processWebhookEvent(event: StripeEvent, deps: WebhookDepen
 }
 
 // Supabase is intentionally untyped here because this server-only API is outside the generated browser schema.
-export function realWebhookDependencies(supabase: any): WebhookDependencies {
+export function realWebhookDependencies(supabase: any, stripeSecret: string): WebhookDependencies {
   const check = (error: { code?: string } | null, message: string) => {
     if (error?.code === "23505") throw new WebhookDuplicateError(message);
     if (error) throw new WebhookPersistenceError(message);
@@ -135,7 +142,14 @@ export function realWebhookDependencies(supabase: any): WebhookDependencies {
   return {
     async findPaymentBySession(sessionId) { const { data, error } = await supabase.from("commerce_payments").select(paymentColumns).eq("provider", "stripe").eq("provider_checkout_session_id", sessionId).maybeSingle(); check(error, "Payment lookup failed"); return data as WebhookPayment | null; },
     async findPaymentByIntent(intentId) { const { data, error } = await supabase.from("commerce_payments").select(paymentColumns).eq("provider", "stripe").eq("provider_payment_intent_id", intentId).maybeSingle(); check(error, "Payment lookup failed"); return data as WebhookPayment | null; },
-    async markPaymentSucceeded(paymentId, eventId, paymentIntentId) { const { error } = await supabase.from("commerce_payments").update({ provider_event_id: eventId, provider_payment_intent_id: paymentIntentId, verified: true, status: "succeeded", updated_at: now() }).eq("id", paymentId).in("status", ["pending", "processing"]); check(error, "Payment update failed"); },
+    async markPaymentSucceeded(paymentId, eventId, paymentIntentId) {
+      const { data, error } = await supabase.from("commerce_payments").update({ provider_event_id: eventId, provider_payment_intent_id: paymentIntentId, verified: true, status: "succeeded", updated_at: now() }).eq("id", paymentId).in("status", ["pending", "processing"]).select("id");
+      check(error, "Payment update failed");
+      if (Array.isArray(data) && data.length) return "succeeded";
+      const current = await supabase.from("commerce_payments").select("status").eq("id", paymentId).maybeSingle();
+      check(current.error, "Payment lookup failed");
+      return (current.data as { status: string } | null)?.status ?? null;
+    },
     async markOrderPaid(orderId) {
       const { data, error } = await supabase.from("commerce_orders").update({ status: "fulfillment_required", paid_at: now(), updated_at: now() }).eq("id", orderId).eq("status", "pending_payment").select("id");
       check(error, "Order update failed");
@@ -157,7 +171,19 @@ export function realWebhookDependencies(supabase: any): WebhookDependencies {
       const orderUpdate = await supabase.from("commerce_orders").update({ status: "cancelled", cancelled_at: now(), updated_at: now() }).eq("id", payment.order_id).eq("status", "pending_payment");
       check(orderUpdate.error, "Order cancellation failed");
     },
-    async refundedAmount(paymentId) { const { data, error } = await supabase.from("commerce_refunds").select("amount").eq("payment_id", paymentId).eq("status", "succeeded"); check(error, "Refund lookup failed"); return ((data ?? []) as Array<{ amount: number }>).reduce((sum, row) => sum + Number(row.amount), 0); },
+    async listChargeRefunds(chargeId) {
+      const refunds: StripeRefund[] = [];
+      let startingAfter: string | undefined;
+      do {
+        const query = new URLSearchParams({ charge: chargeId, limit: "100", ...(startingAfter ? { starting_after: startingAfter } : {}) });
+        const response = await fetch(`https://api.stripe.com/v1/refunds?${query}`, { headers: { Authorization: `Bearer ${stripeSecret}` } });
+        const page = await response.json().catch(() => null) as { data?: StripeRefund[]; has_more?: boolean } | null;
+        if (!response.ok || !Array.isArray(page?.data)) throw new WebhookPersistenceError("Stripe refund lookup failed");
+        refunds.push(...page.data);
+        startingAfter = page.has_more ? page.data.at(-1)?.id : undefined;
+      } while (startingAfter);
+      return refunds;
+    },
     async insertRefund(value) { const { error } = await supabase.from("commerce_refunds").insert({ ...value, provider: "stripe", status: "succeeded" }); check(error, "Refund insert failed"); },
     async markPaymentRefunded(paymentId, full) { const { error } = await supabase.from("commerce_payments").update({ status: full ? "refunded" : "partially_refunded", updated_at: now() }).eq("id", paymentId).in("status", full ? ["succeeded", "partially_refunded"] : ["succeeded"]); check(error, "Payment refund update failed"); },
     async markOrderRefunded(orderId) { const { error } = await supabase.from("commerce_orders").update({ status: "refunded", updated_at: now() }).eq("id", orderId).in("status", ["paid", "fulfillment_required", "fulfilled", "delivered", "returned"]); check(error, "Order refund update failed"); },
@@ -176,8 +202,9 @@ export default async function handler(req: any, res: any) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const stripeSecret = process.env.STRIPE_SECRET_KEY;
   const signature = req.headers?.["stripe-signature"];
-  if (!secret || !supabaseUrl || !serviceKey) return res.status(503).json({ error: "Commerce webhook is not configured." });
+  if (!secret || !supabaseUrl || !serviceKey || !stripeSecret) return res.status(503).json({ error: "Commerce webhook is not configured." });
   if (typeof signature !== "string") return res.status(400).json({ error: "Missing Stripe signature." });
   const payload = await rawBody(req);
   if (!verifyStripeSignature(payload, signature, secret)) return res.status(400).json({ error: "Invalid Stripe signature." });
@@ -192,7 +219,7 @@ export default async function handler(req: any, res: any) {
 
   try {
     const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-    const result = await processWebhookEvent(event, realWebhookDependencies(supabase));
+    const result = await processWebhookEvent(event, realWebhookDependencies(supabase, stripeSecret));
     return res.status(result.status).json(result.body);
   } catch {
     // Non-2xx makes Stripe redeliver; a paid order must never be left unreconciled silently.

@@ -8,11 +8,11 @@ function dependencies(overrides: Partial<WebhookDependencies> = {}) {
   const deps: WebhookDependencies = {
     findPaymentBySession: vi.fn(async () => payment),
     findPaymentByIntent: vi.fn(async () => ({ ...payment, status: "succeeded" })),
-    markPaymentSucceeded: vi.fn(async () => undefined),
+    markPaymentSucceeded: vi.fn(async (): Promise<string | null> => "succeeded"),
     markOrderPaid: vi.fn(async () => ({ updated: true, status: "fulfillment_required" })),
     ensureFulfillment: vi.fn(async () => undefined),
     cancelPendingCheckout: vi.fn(async () => undefined),
-    refundedAmount: vi.fn(async () => 0),
+    listChargeRefunds: vi.fn(async () => []),
     insertRefund: vi.fn(async () => undefined),
     markPaymentRefunded: vi.fn(async () => undefined),
     markOrderRefunded: vi.fn(async () => undefined),
@@ -92,6 +92,14 @@ describe("commerce webhook reconciliation", () => {
     expect(deps.recordAudit).not.toHaveBeenCalled();
   });
 
+  it("never fulfils a payment refunded before the paid event was retried", async () => {
+    const deps = dependencies({ markPaymentSucceeded: vi.fn(async () => "refunded") });
+    expect((await processWebhookEvent(completed(), deps)).body).toMatchObject({ reconciled: false, review: true });
+    expect(deps.markOrderPaid).not.toHaveBeenCalled();
+    expect(deps.ensureFulfillment).not.toHaveBeenCalled();
+    expect(deps.recordAudit).toHaveBeenCalledWith("payment.not_payable", "order-1", expect.objectContaining({ payment_status: "refunded" }));
+  });
+
   it("never revives a cancelled or refunded order and records it for review", async () => {
     const deps = dependencies({ markOrderPaid: vi.fn(async () => ({ updated: false, status: "cancelled" })) });
     expect((await processWebhookEvent(completed(), deps)).body).toMatchObject({ reconciled: false, review: true });
@@ -130,12 +138,20 @@ describe("commerce webhook refunds", () => {
     expect(deps.markOrderRefunded).not.toHaveBeenCalled();
   });
 
-  it("records only the unrecorded delta when Stripe does not list refunds", async () => {
-    const deps = dependencies({ refundedAmount: vi.fn(async () => 2000) });
+  it("fetches refunds from Stripe by id when the event does not list them", async () => {
+    const deps = dependencies({ listChargeRefunds: vi.fn(async () => [{ id: "re_1", amount: 2000, status: "succeeded" }, { id: "re_2", amount: 3000, status: "succeeded" }]) });
     await processWebhookEvent(refund({ amount_refunded: 5000 }), deps);
-    expect(deps.insertRefund).toHaveBeenCalledWith(expect.objectContaining({ provider_refund_id: "ch_1:5000", amount: 3000 }));
+    expect(deps.listChargeRefunds).toHaveBeenCalledWith("ch_1");
+    expect(deps.insertRefund).toHaveBeenCalledTimes(2);
+    expect(deps.insertRefund).toHaveBeenLastCalledWith(expect.objectContaining({ provider_refund_id: "re_2", amount: 3000 }));
     expect(deps.markPaymentRefunded).toHaveBeenCalledWith("payment-1", true);
     expect(deps.markOrderRefunded).toHaveBeenCalledWith("order-1");
+  });
+
+  it("asks Stripe to retry when its refund list lags the charge total", async () => {
+    const deps = dependencies({ listChargeRefunds: vi.fn(async () => [{ id: "re_1", amount: 1000, status: "succeeded" }]) });
+    await expect(processWebhookEvent(refund({ amount_refunded: 2000 }), deps)).rejects.toBeInstanceOf(WebhookPersistenceError);
+    expect(deps.insertRefund).not.toHaveBeenCalled();
   });
 
   it("sends refunds in an unexpected currency to review", async () => {
