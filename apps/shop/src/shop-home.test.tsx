@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ShopHome } from "./views/ShopHome";
 
 describe("Shop homepage", () => {
+  afterEach(() => cleanup());
+
   it("leads with the Shop promise and both entry points", () => {
     render(<ShopHome />);
     expect(screen.getByRole("heading", { level: 1, name: "Better things for every part of life." })).toBeTruthy();
