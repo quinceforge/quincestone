@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { ShopLink as Link, ShopNavLink as NavLink } from "../lib/navigation";
+import { departments } from "../lib/departments";
 
 const account = "https://app.quincestone.com";
 const worlds = [["Drive", "/drive"], ["Home", "/home-outdoor"], ["Pet", "/companion"], ["Travel", "/travel"], ["Work", "/products"]] as const;
@@ -45,6 +46,6 @@ export function ShopLayout({ children }: { children: ReactNode }) {
       <div id="shop-mobile-menu" className="qs-shop-mobile" data-open={menu}>{worlds.map(([name, path]) => <NavLink key={name} to={path} onClick={closeMenu}>{name}</NavLink>)}<NavLink to="/standard" onClick={closeMenu}>How we choose</NavLink><a href="https://www.quincestone.com">About Quincestone</a></div>
     </header>
     <main id="shop-content">{children}</main>
-    <footer className="qs-shop-footer"><div><Lockup /><p>Better things, chosen carefully.</p></div><nav aria-label="Shop footer"><div><strong>SHOP</strong><Link to="/products">All products</Link><Link to="/new">New</Link><Link to="/standard">How we choose</Link></div><div><strong>ACCOUNT</strong><a href={`${account}/sign-in?next=%2Faccount`}>Sign in</a><a href={`${account}/sign-up?next=%2Faccount`}>Create account</a><a href={`${account}/account/orders`}>Orders</a><a href={`${account}/account/saved`}>Saved</a></div><div><strong>HELP</strong><Link to="/shipping">Shipping</Link><Link to="/returns">Returns</Link><Link to="/support">Support</Link></div><div><strong>QUINCESTONE</strong><a href="https://www.quincestone.com">Company</a><a href="https://www.quincestone.com/security">Security</a><a href="https://www.quincestone.com/contact">Contact</a></div></nav><small>One Quincestone · Commerce mode</small></footer>
+    <footer className="qs-shop-footer"><div><Lockup /><p>Better things, chosen carefully.</p></div><nav aria-label="Shop footer"><div><strong>SHOP</strong><Link to="/products">All products</Link><Link to="/new">New</Link><Link to="/search">Search</Link><Link to="/standard">How we choose</Link></div><div><strong>DEPARTMENTS</strong>{departments.map((department) => <Link key={department.key} to={department.to}>{department.name}</Link>)}</div><div><strong>ACCOUNT</strong><a href={`${account}/sign-in?next=%2Faccount`}>Sign in</a><a href={`${account}/sign-up?next=%2Faccount`}>Create account</a><a href={`${account}/account/orders`}>Orders</a><a href={`${account}/account/saved`}>Saved</a></div><div><strong>HELP</strong><Link to="/shipping">Shipping</Link><Link to="/returns">Returns</Link><Link to="/support">Support</Link></div><div><strong>QUINCESTONE</strong><a href="https://www.quincestone.com/about">About</a><a href="https://www.quincestone.com/contact">Contact</a><a href="https://www.quincestone.com/security">Security</a><a href="https://www.quincestone.com/privacy">Privacy</a><a href="https://www.quincestone.com/terms">Terms</a></div></nav><small>© Quincestone</small></footer>
   </div>;
 }
