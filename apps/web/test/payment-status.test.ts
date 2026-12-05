@@ -22,7 +22,7 @@ async function invoke(data: unknown, ok = true, method = "GET") {
 }
 
 describe("corporate guest payment status", () => {
-  beforeEach(() => vi.stubEnv("STRIPE_SECRET_KEY", "test-only"));
+  beforeEach(() => { vi.stubEnv("STRIPE_SECRET_KEY", "test-only"); });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
   it("returns only payment state, disables caching, and never returns customer details", async () => {
