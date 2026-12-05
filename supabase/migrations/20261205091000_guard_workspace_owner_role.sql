@@ -25,19 +25,28 @@ as $$
   );
 $$;
 
+-- Locks the remaining owner rows so concurrent removals of different owners
+-- serialize: the trigger already holds the row lock on the membership being
+-- changed, so two owners removing themselves at once either see each other's
+-- committed change (read committed re-check) or fail with a deadlock or
+-- serialization error instead of both committing and orphaning the workspace.
 create or replace function private.workspace_has_other_owner(target_workspace uuid, excluded_member uuid)
 returns boolean
 language sql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
   select exists (
     select 1
-    from public.workspace_members wm
-    where wm.workspace_id = target_workspace
-      and wm.role = 'owner'
-      and wm.id <> excluded_member
+    from (
+      select wm.id
+      from public.workspace_members wm
+      where wm.workspace_id = target_workspace
+        and wm.role = 'owner'
+        and wm.id <> excluded_member
+      for update
+    ) other_owners
   );
 $$;
 
