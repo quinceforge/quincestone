@@ -59,7 +59,7 @@ sequenceDiagram
 
 ## Email verification
 
-Workspace authority requires a verified email. `private.caller_verified_email()` reads `auth.users.email_confirmed_at` for the caller. It gates workspace creation (`workspaces_insert_creator`), membership helpers, session selection and invitation create/accept. Unverified people keep their individual Account.
+Workspace authority requires a verified email. `private.caller_verified_email()` reads `auth.users.email_confirmed_at` for the caller. It gates workspace creation (`workspaces_insert_creator`), session selection (`select_workspace`, re-checked by `current_workspace`), role changes and invitation create/accept. The RLS membership helpers themselves enforce membership and MFA, not email verification. Unverified people keep their individual Account.
 
 ## Multi-factor authentication
 
