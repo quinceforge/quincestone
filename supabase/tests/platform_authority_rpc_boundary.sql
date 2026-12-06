@@ -1,4 +1,8 @@
--- Disposable database only. Synthetic auth users and platform role fixtures.
+-- Disposable database only. Synthetic auth users and platform role fixtures, rolled back.
+-- Ported from the PGlite fixture in #159 to the local Supabase harness: real API roles,
+-- request.jwt.claims as PostgREST sets it, and the aal claim required since
+-- 20261207040000_platform_session_assurance.sql.
+\set ON_ERROR_STOP on
 begin;
 insert into auth.users(id) values
   ('f1000000-0000-4000-8000-000000000001'),
@@ -14,7 +18,8 @@ do $$
 begin
   if has_function_privilege('anon', 'public.is_platform_admin(uuid)', 'EXECUTE')
     or has_function_privilege('anon', 'public.is_platform_operator(uuid)', 'EXECUTE')
-    or has_function_privilege('anon', 'public.record_platform_audit(uuid,text,text,text,jsonb)', 'EXECUTE') then
+    or has_function_privilege('anon', 'public.record_platform_audit(uuid,text,text,text,jsonb)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.platform_session_authority()', 'EXECUTE') then
     raise exception 'Anonymous role must not execute authority RPCs';
   end if;
   if has_table_privilege('authenticated', 'public.platform_admins', 'INSERT')
@@ -26,7 +31,9 @@ end;
 $$;
 
 set local role authenticated;
-select set_config('request.jwt.claim.sub', 'f1000000-0000-4000-8000-000000000001', true);
+
+-- Active administrator, aal2.
+select set_config('request.jwt.claims', '{"sub":"f1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 do $$
 begin
   if public.is_platform_admin(auth.uid()) is distinct from true or public.is_platform_operator(auth.uid()) is distinct from true then
@@ -45,7 +52,23 @@ begin
 end;
 $$;
 
-select set_config('request.jwt.claim.sub', 'f1000000-0000-4000-8000-000000000002', true);
+-- Same administrator, password-only session (aal1): no authority, no audit.
+select set_config('request.jwt.claims', '{"sub":"f1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}', true);
+do $$
+begin
+  if public.is_platform_admin(auth.uid()) is distinct from false or public.is_platform_operator(auth.uid()) is distinct from false then
+    raise exception 'aal1 administrator session granted authority';
+  end if;
+  begin
+    perform public.record_platform_audit(auth.uid(), 'test.aal1.audit', 'test');
+    raise exception 'aal1 audit accepted';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+-- Operator, aal2.
+select set_config('request.jwt.claims', '{"sub":"f1000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}', true);
 do $$
 begin
   if public.is_platform_admin(auth.uid()) is distinct from false or public.is_platform_operator(auth.uid()) is distinct from true then
@@ -59,7 +82,8 @@ begin
 end;
 $$;
 
-select set_config('request.jwt.claim.sub', 'f1000000-0000-4000-8000-000000000003', true);
+-- Inactive administrator, aal2.
+select set_config('request.jwt.claims', '{"sub":"f1000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}', true);
 do $$
 begin
   if public.is_platform_admin(auth.uid()) is distinct from false or public.is_platform_operator(auth.uid()) is distinct from false then
@@ -67,7 +91,9 @@ begin
   end if;
 end;
 $$;
-select set_config('request.jwt.claim.sub', 'f1000000-0000-4000-8000-000000000004', true);
+
+-- Ordinary identity, aal2.
+select set_config('request.jwt.claims', '{"sub":"f1000000-0000-4000-8000-000000000004","role":"authenticated","aal":"aal2"}', true);
 do $$
 begin
   if public.is_platform_admin(auth.uid()) is distinct from false or public.is_platform_operator(auth.uid()) is distinct from false then
@@ -80,7 +106,9 @@ begin
   end;
 end;
 $$;
-select set_config('request.jwt.claim.sub', '', true);
+
+-- No identity.
+select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 do $$
 begin
   if public.is_platform_admin('f1000000-0000-4000-8000-000000000001') is distinct from false
@@ -90,14 +118,16 @@ begin
 end;
 $$;
 reset role;
+
 do $$
 begin
-  if (select count(*) from public.platform_audit_events where action = 'test.platform.authority' and actor_user_id = 'f1000000-0000-4000-8000-000000000001') <> 1 then
-    raise exception 'Expected exactly one authorized audit record';
+  if (select count(*) from public.platform_audit_events where action = 'test.platform.authority' and actor_user_id = 'f1000000-0000-4000-8000-000000000001' and actor_aal = 'aal2') <> 1 then
+    raise exception 'Expected exactly one authorized aal2 audit record';
   end if;
-  if exists(select 1 from public.platform_audit_events where action in ('test.forged','test.operator.forged','test.user.forged')) then
+  if exists(select 1 from public.platform_audit_events where action in ('test.forged','test.operator.forged','test.user.forged','test.aal1.audit')) then
     raise exception 'Unauthorized audit record exists';
   end if;
 end;
 $$;
 rollback;
+\echo platform_authority_rpc_boundary: ok
