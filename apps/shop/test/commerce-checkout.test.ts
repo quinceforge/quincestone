@@ -15,6 +15,7 @@ function dependencies(overrides: Partial<CheckoutDependencies> = {}) {
     insertOrder: vi.fn(async (value) => (order = { id: "order-1", order_number: 42, total_amount: value.total_amount as number, currency: value.currency as string, status: "pending_payment", checkout_fingerprint: value.checkout_fingerprint as string })),
     findOrder: vi.fn(async () => order || null),
     upsertItems: vi.fn(async () => undefined),
+    reserveInventory: vi.fn(async () => ({ status: "reserved" as const })),
     insertPayment: vi.fn(async () => (payment = { id: "payment-1", provider_checkout_session_id: null })),
     findPayment: vi.fn(async () => payment || null),
     recordSession: vi.fn(async (_id, sessionId) => { if (!payment) throw new PersistenceError("missing payment"); payment.provider_checkout_session_id = sessionId; }),
@@ -68,6 +69,31 @@ describe("commerce checkout", () => {
   it("rejects insufficient tracked inventory", async () => {
     const deps = dependencies({ loadInventory: vi.fn(async () => 1) });
     expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+  });
+
+  it("holds stock for the persisted order before creating Stripe state", async () => {
+    const deps = dependencies();
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(200);
+    expect(deps.reserveInventory).toHaveBeenCalledWith("order-1");
+    const upserted = vi.mocked(deps.upsertItems).mock.invocationCallOrder[0];
+    const reserved = vi.mocked(deps.reserveInventory).mock.invocationCallOrder[0];
+    const session = vi.mocked(deps.createStripeSession).mock.invocationCallOrder[0];
+    expect(upserted).toBeLessThan(reserved);
+    expect(reserved).toBeLessThan(session);
+  });
+
+  it("rejects checkout when the database cannot hold the stock", async () => {
+    const deps = dependencies({ reserveInventory: vi.fn(async () => ({ status: "insufficient" as const })) });
+    const result = await processCheckout(request, "https://shop.example", deps);
+    expect(result).toEqual({ status: 409, body: { error: "A product does not have verified availability." } });
+    expect(deps.insertPayment).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+
+  it("handles reservation failure without creating Stripe state", async () => {
+    const deps = dependencies({ reserveInventory: vi.fn(async () => { throw new PersistenceError("db"); }) });
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(503);
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
   });
 
   it("handles order insert failure without creating Stripe state", async () => {
