@@ -25,5 +25,5 @@ Product media renders publicly only when the database says so: `commerce_product
 ## Illustration and graphics
 
 - Diagrams use the icon stroke language: straight terminals, 45 degree cuts, 1.5 stroke, tokens for colour.
-- The Cornerstone Q is not used as a pattern, texture or bullet.
+- The Set Stone symbol is not used as a pattern, texture or bullet.
 - Data graphics follow [operational-interfaces.md](operational-interfaces.md).

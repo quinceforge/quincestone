@@ -1,6 +1,6 @@
 // Verification for the QVS 4 proposal. Produces verification/{verification.json, verification.md, reduced-motion.json}.
 // Checks: horizontal overflow, axe-core (WCAG 2.2 A/AA), keyboard behaviour, focus visibility, reduced motion,
-// font loading and payload, raw colour values in component CSS, and symbol cut legibility at small sizes.
+// font loading and payload, raw colour values in component CSS, and symbol joint legibility at small sizes.
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { Resvg } from "@resvg/resvg-js";
@@ -41,6 +41,10 @@ for (const a of apps) for (const w of WIDTHS) {
       const b = el.getBoundingClientRect();
       if (b.width === 0 || b.right <= vw + 0.5) return false;
       if (scrollers.some((s) => s !== el && s.contains(el))) return false;
+      // Content clipped by an ancestor that itself fits the viewport (for example a sliced SVG in a frame) cannot overflow.
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (["hidden", "clip"].includes(getComputedStyle(p).overflowX) && p.getBoundingClientRect().right <= vw + 0.5) return false;
+      }
       return getComputedStyle(el).visibility !== "hidden";
     }).slice(0, 5).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
     return { scrollWidth: document.documentElement.scrollWidth, clientWidth: vw, offenders };
@@ -196,30 +200,42 @@ await browser.close();
   result.rawColours = { counts, pass: Object.values(counts).every((c) => c.hex === 0 && c.rgb === 0) };
 }
 
-// ------------------------------------------------------------------ logo cut legibility
+// ------------------------------------------------------------------ logo joint legibility
 {
   const mod = await build({ entryPoints: [join(root, "engineering/packages/ui/src/brand/paths.ts")], bundle: true, write: false, format: "esm", platform: "node" });
   const { SYMBOL } = await import("data:text/javascript," + encodeURIComponent(mod.outputFiles[0].text));
-  const U = 20, R = 400, C = 500;
-  const variants = { master: { main: SYMBOL.main, tip: SYMBOL.tip, gap: 2 * U, leg: 12 * U }, micro: { main: SYMBOL.microMain, tip: SYMBOL.microTip, gap: 3.5 * U, leg: 13 * U } };
+  const variants = {
+    master: { ...SYMBOL.master, viewBox: SYMBOL.viewBox },
+    micro: { ...SYMBOL.micro, viewBox: SYMBOL.viewBox },
+    px16: { ...SYMBOL.px16 },
+  };
+  const selectedFor = (size) => (size < SYMBOL.px16BelowPx ? "px16" : size < SYMBOL.microBelowPx ? "micro" : "master");
+  // Connected ink regions at 50% coverage, 4-connected. Two means the stone reads apart from the ring.
+  const parts = (alpha, w, h) => {
+    const seen = new Uint8Array(w * h); let n = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (seen[i] || alpha(i) < 128) continue;
+      n++; const stack = [i]; seen[i] = 1;
+      while (stack.length) {
+        const j = stack.pop(), x = j % w, y = (j - x) / w;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy, k = ny * w + nx;
+          if (nx >= 0 && ny >= 0 && nx < w && ny < h && !seen[k] && alpha(k) >= 128) { seen[k] = 1; stack.push(k); }
+        }
+      }
+    }
+    return n;
+  };
   const rows = [];
   for (const dpr of [1, 2]) for (const size of [16, 20, 24, 32, 48]) for (const [name, v] of Object.entries(variants)) {
     const px = size * dpr;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SYMBOL.viewBox}" width="${px}" height="${px}"><path d="${v.main}"/><path d="${v.tip}"/></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.viewBox}" width="${px}" height="${px}"><path d="${v.ring}"/><path d="${v.stone}"/></svg>`;
     const img = new Resvg(svg, { fitTo: { mode: "width", value: px } }).render();
-    const data = img.pixels; const w = img.width;
-    // Sample alpha along the 45 degree axis across the cut. Cut centre: x + y = 2(C+R) - leg - gap*sqrt2/2.
-    const sCentre = 2 * (C + R) - v.leg - (v.gap * Math.SQRT2) / 2;
-    const toPx = (unit) => ((unit - 100) / 800) * px;
-    let minAlpha = 255;
-    for (let t = -1.5 * v.gap; t <= 1.5 * v.gap; t += 1) {
-      const d = sCentre / 2 + t / Math.SQRT2;
-      const x = Math.round(toPx(d) - 0.5), y = x;
-      if (x >= 0 && x < w) minAlpha = Math.min(minAlpha, data[(y * w + x) * 4 + 3]);
-    }
-    rows.push({ dpr, size, variant: name, selected: (size < SYMBOL.microBelowPx) === (name === "micro"), gapDevicePx: +((v.gap / 800) * px).toFixed(2), minInkAlongAxis: +(minAlpha / 255).toFixed(2), cutVisible: minAlpha / 255 <= 0.5 });
+    const data = img.pixels;
+    const n = parts((i) => data[i * 4 + 3], img.width, img.height);
+    rows.push({ dpr, size, variant: name, selected: selectedFor(size) === name, parts: n, stoneSeparate: n === 2 });
   }
-  result.logo = { rows, pass: rows.filter((r) => r.selected).every((r) => r.cutVisible) };
+  result.logo = { rows, pass: rows.filter((r) => r.selected).every((r) => r.stoneSeparate) };
 }
 
 // ------------------------------------------------------------------ report
@@ -235,11 +251,11 @@ md += `| Focus visible at every Tab stop | ${yes(result.focus.pass)} | ${result.
 md += `| Reduced motion | ${yes(result.reducedMotion.pass)} | standard ${result.reducedMotion.reduce.standard}, slow ${result.reducedMotion.reduce.slow}, page ${result.reducedMotion.reduce.page}, toast animation ${result.reducedMotion.reduce.toastAnimation} |\n`;
 md += `| Inter loads from self-hosted subsets | ${yes(result.fonts.pass)} | Latin page payload ${(result.fonts.perPage[0].bytes / 1024).toFixed(1)} KB vs ${(result.fonts.originalInterVariableWoff2 / 1024).toFixed(1)} KB unsubset |\n`;
 md += `| No raw colour values in component, composition or board CSS | ${yes(result.rawColours.pass)} | ${Object.entries(result.rawColours.counts).map(([k, c]) => `${k}: ${c.hex} hex, ${c.rgb} rgb`).join("; ")} |\n`;
-md += `| Symbol cut visible at the drawing selected for each size | ${yes(result.logo.pass)} | 16 to 48 px at DPR 1 and 2 |\n\n`;
+md += `| Symbol stone separate from the ring at the drawing selected for each size | ${yes(result.logo.pass)} | 16 to 48 px at DPR 1 and 2 |\n\n`;
 md += `## Keyboard\n\n${result.keyboard.map((k) => `- ${yes(k.pass)}: ${k.name}`).join("\n")}\n\n`;
 md += `## axe-core\n\n${axeViol.length ? axeViol.map((r) => `- ${r.target} @ ${r.width}: ${r.violations.map((v) => `${v.id} (${v.impact}, ${v.nodes} nodes, e.g. \`${v.sample}\`)`).join(", ")}`).join("\n") : "No violations."}\n\nItems axe could not decide (manual review, usually colour contrast over layered backgrounds): ${[...new Set(result.axe.flatMap((r) => r.incomplete.map((i) => i.id)))].join(", ") || "none"}.\n\n`;
 md += `## Fonts\n\n| File | Bytes |\n| --- | ---: |\n${result.fonts.files.map((f) => `| ${f.file} | ${f.bytes.toLocaleString("en")} |`).join("\n")}\n\nPer page: ${result.fonts.perPage.map((p) => `${p.app} ${p.requested.join(" + ")}`).join("; ")}.\n\n`;
-md += `## Symbol cut\n\nGap width in device pixels and the lowest ink coverage sampled along the 45 degree axis across the cut (0 is a clean gap, 1 is fully filled). A cut counts as visible when coverage drops to 0.5 or below.\n\n| DPR | Size | Drawing | Selected | Gap px | Min ink | Cut visible |\n| --- | ---: | --- | --- | ---: | ---: | --- |\n${result.logo.rows.map((r) => `| ${r.dpr} | ${r.size} | ${r.variant} | ${r.selected ? "yes" : ""} | ${r.gapDevicePx} | ${r.minInkAlongAxis} | ${r.cutVisible ? "yes" : "no"} |`).join("\n")}\n\n`;
+md += `## Symbol joint\n\nConnected ink regions at 50% coverage (4-connected) for each drawing, rendered with resvg. Two regions means the mortar joint stays open and the stone reads apart from the ring. The library selects the 16 px drawing below 20 px, micro below 32 px and master from 32 px.\n\n| DPR | Size | Drawing | Selected | Ink regions | Stone separate |\n| --- | ---: | --- | --- | ---: | --- |\n${result.logo.rows.map((r) => `| ${r.dpr} | ${r.size} | ${r.variant} | ${r.selected ? "yes" : ""} | ${r.parts} | ${r.stoneSeparate ? "yes" : "no"} |`).join("\n")}\n\n`;
 md += `## Overflow\n\n${result.overflow.filter((o) => !o.pass).map((o) => `- ${o.app} @ ${o.width}: scrollWidth ${o.scrollWidth}, offenders ${o.offenders.join(", ")}`).join("\n") || "No page scrolls horizontally at any tested width."}\n`;
 writeFileSync(join(outDir, "verification.md"), md);
 console.log(md.split("\n## ")[0]);

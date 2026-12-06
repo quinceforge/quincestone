@@ -22,7 +22,7 @@ Aisle names are presentation proposals, not catalogue fields.
 
 PR #166 ("feat(shop): reconcile five canonical departments and catalogue keys", open) proposes migration `20261206040000_commerce_canonical_departments.sql` with `collection in ('drive','home','pet','travel','work')` and customer departments Drive, Home, Pet, Travel, Work. PR #167 enables those five in Admin. That set differs from the requested one: it has Home and Pet where this request has Living, and no Tech.
 
-**Owner decision required:** which five departments customers see. The presentation mapping above works over either taxonomy, so the design does not block the decision. If Tech is wanted, it needs a catalogue key and the Admin department to match; that is a separate migration, not part of this proposal.
+**Owner decision required:** which five departments customers see. The [taxonomy proposal](catalogue/taxonomy-reconciliation.md) recommends Option A: keep fine-grained storage keys `drive, home, pet, travel, work, tech`, show Drive, Living, Travel, Work and Tech, with Home and Pet as aisles of Living. Phase 0 is a display-only mapping with no database change; phases 1 to 4 are BLOCKED until the owner signs their gates. It also records the conflicts between #145, #155, #166 and #167. The presentation mapping above works over either taxonomy, so the design does not block the decision. If Tech is wanted, it needs a catalogue key and the Admin department to match; that is a separate migration, not part of this proposal.
 
 ## Rules
 
@@ -30,3 +30,17 @@ PR #166 ("feat(shop): reconcile five canonical departments and catalogue keys", 
 - **No empty departments.** A department with no published products is shown as "Soon" and not linked. `DepartmentNav` renders the visible badge and a hidden "(not yet available)" for assistive technology.
 - **Nothing invented.** Ratings, stock, delivery promises and badges render only from verified server fields. Price comes from the server in minor units; a product without an approved price shows "Price on publication".
 - **Account owns the relationship.** Sign-in, saved items and orders hand off to Account through allowlisted return destinations.
+
+## From sample to shelf
+
+The Shop home tells customers what a listing means using the real launch rule, not marketing copy. `private.commerce_product_launch_ready`, as last defined in `supabase/migrations/20260907235910_strengthen_product_launch_media_content_gates.sql`, has 16 conditions. The composition groups them into 14 customer-facing checks in five chapters:
+
+| Chapter | Checks |
+| --- | --- |
+| Sourced | Sourcing verified; exact SKU verified |
+| Sampled and tested | Sample approved; quality, function and packaging passed |
+| Terms approved | Economics, price, shipping terms, returns and warranty approved; an active variant with a fixed price |
+| Shown truthfully | Media verified with rights and permission to publish; content approved with a headline and description |
+| Decided | Final decision: ready |
+
+The earlier definition in `20260907210016` also required supplier approval; the latest definition dropped it, so the composition does not claim it. If the function changes, the copy changes with it. In an app, the section renders from the function's own evidence for the product, so it can never say more than the database enforces.

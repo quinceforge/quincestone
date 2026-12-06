@@ -4,9 +4,10 @@ import { Icon } from "../icons/icon";
 import type { IconName } from "../icons/paths";
 
 /**
- * The Cornerstone Q. Colour comes from CSS (`--qs-symbol`, `--qs-symbol-accent`) or `currentColor`,
- * so themes recolour it without new assets. Below 32 px rendered height the micro drawing
- * (3.5u cut) is selected automatically so the cut survives pixel snapping.
+ * The Set Stone symbol. Colour comes from CSS (`--qs-symbol`, `--qs-symbol-accent`) or `currentColor`,
+ * so themes recolour it without new assets. The drawing follows the rendered size: the 16 px pixel-grid
+ * drawing below 20 px, the micro drawing (3u joints) below 32 px, and the master from 32 px up.
+ * `accent` colours the stone only; use it only on Charcoal or Deep Forest surfaces.
  */
 type Decorative = { title?: undefined; decorative: true } | { title?: string; decorative?: false };
 type SymbolProps = Omit<SVGProps<SVGSVGElement>, "title"> & Decorative & { size: number; accent?: boolean };
@@ -15,15 +16,19 @@ function a11y(title: string | undefined, decorative: boolean | undefined, fallba
   return decorative ? { "aria-hidden": true as const, focusable: "false" as const } : { role: "img" as const, "aria-label": title ?? fallback };
 }
 
+function drawingFor(size: number) {
+  if (size < SYMBOL.px16BelowPx) return { variant: "px16", viewBox: SYMBOL.px16.viewBox, ...SYMBOL.px16 } as const;
+  if (size < SYMBOL.microBelowPx) return { variant: "micro", viewBox: SYMBOL.viewBox, ...SYMBOL.micro } as const;
+  return { variant: "master", viewBox: SYMBOL.viewBox, ...SYMBOL.master } as const;
+}
+
 export function QuincestoneSymbol({ size, accent = false, title, decorative, className, ...rest }: SymbolProps) {
-  const micro = size < SYMBOL.microBelowPx;
-  const main = micro ? SYMBOL.microMain : SYMBOL.main;
-  const tip = micro ? SYMBOL.microTip : SYMBOL.tip;
+  const d = drawingFor(size);
   return (
-    <svg viewBox={SYMBOL.viewBox} width={size} height={size} className={["qs-symbol", className].filter(Boolean).join(" ")}
-      data-variant={micro ? "micro" : "master"} {...a11y(title, decorative, "Quincestone")} {...rest}>
-      <path className="qs-symbol__body" d={main} />
-      <path className={accent ? "qs-symbol__tip qs-symbol__tip--accent" : "qs-symbol__body"} d={tip} />
+    <svg viewBox={d.viewBox} width={size} height={size} className={["qs-symbol", className].filter(Boolean).join(" ")}
+      data-variant={d.variant} {...a11y(title, decorative, "Quincestone")} {...rest}>
+      <path className="qs-symbol__body" d={d.ring} />
+      <path className={accent ? "qs-symbol__stone qs-symbol__stone--accent" : "qs-symbol__body"} d={d.stone} />
     </svg>
   );
 }

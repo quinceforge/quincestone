@@ -6,7 +6,7 @@ Status: **PLANNED**. Source: `engineering/packages/ui/src/icons/`. Board: [06-ic
 
 - 24 x 24 grid with a 2 px optical inset.
 - Stroke 1.5 at 20 and 24 px, 1.75 at 16 px, so the line stays near one device pixel.
-- Butt caps and mitre joins. Straight terminals and 45 degree cuts echo the Cornerstone Q; no rounded line ends.
+- Butt caps and mitre joins. Straight terminals and square corners echo the stone in the Set Stone symbol; no rounded line ends.
 - Drawn as a single stroked path with `fill: none` and `currentColor`, so icons inherit text colour and theme.
 
 ## Sizes

@@ -22,7 +22,7 @@ a { color: inherit; }
 /* ------------------------------------------------------------------ brand */
 .qs-symbol, .qs-lockup, .qs-wordmark { fill: currentColor; flex: none; }
 .qs-symbol { color: var(--qs-symbol); }
-.qs-symbol__tip--accent { fill: var(--qs-symbol-accent); }
+.qs-symbol__stone--accent { fill: var(--qs-symbol-accent); }
 .qs-lockup__symbol { fill: var(--qs-symbol); }
 .qs-lockup__wordmark, .qs-lockup__descriptor, .qs-wordmark { fill: var(--qs-wordmark); }
 .qs-capability { display: inline-flex; align-items: center; gap: var(--qs-space-1-5); font-size: var(--qs-text-small); font-weight: 500; color: var(--qs-text-secondary); }
@@ -114,7 +114,8 @@ code, .qs-mono { font-family: var(--qs-font-mono); font-size: 0.92em; }
 .qs-select { position: relative; display: block; }
 .qs-select__control { appearance: none; padding-inline-end: var(--qs-space-10); cursor: pointer; }
 .qs-select .qs-icon { position: absolute; inset-inline-end: var(--qs-space-3); top: 50%; translate: 0 -50%; pointer-events: none; color: var(--qs-text-secondary); }
-.qs-search { display: flex; align-items: center; gap: var(--qs-space-2); color: var(--qs-text-tertiary); }
+.qs-search { display: flex; align-items: stretch; gap: var(--qs-space-2); color: var(--qs-text-tertiary); }
+.qs-search > .qs-icon, .qs-search > .qs-kbd { align-self: center; }
 .qs-search:focus-within { border-color: var(--qs-focus-color); box-shadow: 0 0 0 1px var(--qs-focus-color); }
 .qs-search__input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--qs-text-primary); font: inherit; font-size: var(--qs-text-ui); outline: none; }
 .qs-search__input:focus-visible { outline: none; }

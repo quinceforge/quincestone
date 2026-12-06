@@ -63,7 +63,7 @@ export function Skeleton({ width = "100%", height = 12, className }: { width?: n
   return <span className={cx("qs-skeleton", className)} style={{ width, height }} aria-hidden="true" />;
 }
 
-/** Indeterminate progress, drawn as the Cornerstone ring with its cut. Static under reduced motion. */
+/** Indeterminate progress: an open ring. Static under reduced motion. */
 export function Spinner({ label = "Loading", size = 20 }: { label?: string; size?: 16 | 20 | 24 | 32 }) {
   return (
     <span className="qs-spinner-wrap" role="status">

@@ -1,37 +1,40 @@
 # Brand: symbol, wordmark and lockups
 
-Status: **PLANNED**. Geometry comes from the Cornerstone Q source in [PR #171](../brand/identity-proposal/README.md). This document covers how the design system consumes it. Board: [11-logo](boards/11-logo.png).
+Status: **PLANNED**. Geometry comes from the Set Stone refinement ([refinement README](../brand/identity-proposal/refinement/README.md)) of the identity proposed in [PR #171](../brand/identity-proposal/README.md). This document covers how the design system consumes it. Board: [11-logo](boards/11-logo.png).
+
+The #171 Cornerstone Q (a ring with a cut, projecting lower-right corner) is kept in `docs/brand/identity-proposal/assets` for comparison only. The library no longer draws it.
 
 ## Symbol
 
-The Cornerstone Q is a squared Q with a cut lower-right corner and a separate tip. The library draws it from generated path data (`engineering/packages/ui/src/brand/paths.ts`, produced by `source/gen_brand.py`), never from raster files.
+The Set Stone is a ring with a square stone inlaid across its lower-right quarter, held by an axis-aligned mortar joint. The outline stays a circle. The library draws it from generated path data (`engineering/packages/ui/src/brand/paths.ts`, produced by `source/gen_brand.py` from `refinement/source/refined.py`), never from raster files.
 
-| Drawing | Used at | Cut gap (800-unit viewBox) | Why |
+| Drawing | Used at | Joint | Why |
 | --- | --- | --- | --- |
-| Master | 32 px rendered height and above | 2u = 40 units | Reads as a precise cut at display sizes |
-| Micro | below 32 px | 3.5u = 70 units | Keeps the cut open at small sizes |
+| Master | 32 px rendered size and above | 2u (40 of 800 units) | Precise joint at display sizes |
+| Micro | 20 to 31 px | 3u | Keeps the joint open after pixel snapping |
+| 16 px drawing | below 20 px | 1 px on a 16 x 16 grid | Joints land on whole pixels at 16, 32 and 48 |
 
-`QuincestoneSymbol` switches drawings automatically (`size < 32`) and records the choice in `data-variant`.
+`QuincestoneSymbol` switches drawings automatically and records the choice in `data-variant` (`px16`, `micro`, `master`). The 16 px drawing uses its own `0 0 1000 1000` viewBox, so it renders about 9% smaller than the master at the same box size; that margin is part of the pixel-grid design.
 
-Small-size evidence (`verification/verification.md`, symbol section): the selected drawing keeps a visible cut at 16 to 48 px at DPR 1 and 2. At 16 px DPR 1 the micro gap is 1.4 device pixels with minimum ink 0.38, which is visible but marginal. Recommendation: favicons and app chrome use the symbol at 20 px or larger on DPR 1 screens, or 16 px only where DPR 2 is expected. The master drawing at 24 px DPR 1 would fail (minimum ink 0.62), which is why the micro drawing exists.
+Small-size evidence (`verification/verification.md`, symbol joint section): at the drawing the library selects, the stone stays a separate ink region from the ring at 16 to 48 px on DPR 1 and 2. The refinement screening adds grey edge share and a blur test; the 16 px drawing measures 0.26 grey edge share at 16 px DPR 1 against 0.41 for the #171 micro drawing.
 
 ## Colour of the mark
 
-Colour is applied through `--qs-symbol` and `--qs-symbol-accent`, so themes recolour the mark without new assets.
+Colour is applied through `--qs-symbol` and `--qs-symbol-accent`, so themes recolour the mark without new assets. `accent` colours the stone only.
 
-| Theme | Body | Tip |
+| Theme | Ring | Stone |
 | --- | --- | --- |
 | Light | Forest `#146B5A` | Forest (no separate accent) |
 | Dark | Chalk `#F5F2E9` (stone-50) | Quince `#D9AA47` |
 
-Quince is permitted only on Charcoal `#18221E` or Deep Forest `#10231D`. Computed contrast (`verification/contrast.md`):
+Quince is permitted only on Charcoal `#18221E` or Deep Forest `#10231D` (7.61:1 and 7.65:1). Computed contrast (`verification/contrast.md`):
 
-- Quince on Forest is 2.98:1, below the 3:1 non-text minimum. **This retires the Forest background plus Quince tip app icon variant proposed in #171.** The Forest icon keeps a Chalk or White symbol.
+- Quince on Forest is 2.98:1, below the 3:1 non-text minimum. **The Forest and Quince colourway proposed in #171 is SUPERSEDED.** The Forest icon keeps a Chalk or White symbol.
 - Quince on Chalk is 1.92:1 and is prohibited.
 
 ## Wordmark and lockups
 
-The wordmark is custom monoline lettering from #171 (no font dependency). `QuincestoneLockup` combines symbol and wordmark with an optional app descriptor:
+The wordmark is the custom monoline lettering from #171 (no font dependency), with a Q that repeats the inlaid stone. `QuincestoneLockup` combines symbol and wordmark with an optional app descriptor:
 
 | `app` | Descriptor |
 | --- | --- |
@@ -55,4 +58,4 @@ Quincestone Core and Edge are capabilities, not apps. They never get a lockup or
 
 ## Misuse
 
-Do not: place Quince on Forest or Chalk; stretch, rotate or outline the symbol; use the master drawing below 32 px; add effects; combine the symbol with another company mark inside one container; use "Cornerstone Q" as a public name (see [trademark.md](trademark.md)).
+Do not: place Quince on Forest or Chalk; stretch, rotate or outline the symbol; use the master drawing below 32 px or the micro drawing below 20 px; add effects; combine the symbol with another company mark inside one container; use "Cornerstone Q" or "Set Stone" as a public name (see [trademark.md](trademark.md)).

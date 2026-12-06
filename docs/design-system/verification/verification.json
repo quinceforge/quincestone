@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T13:57:40.884Z",
+  "generated": "2026-12-06T15:51:56.454Z",
   "overflow": [
     {
       "app": "web",
@@ -295,19 +295,34 @@
       "target": "web",
       "width": 1440,
       "violations": [],
-      "incomplete": []
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 22
+        }
+      ]
     },
     {
       "target": "web",
       "width": 390,
       "violations": [],
-      "incomplete": []
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 14
+        }
+      ]
     },
     {
       "target": "shop",
       "width": 1440,
       "violations": [],
-      "incomplete": []
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 6
+        }
+      ]
     },
     {
       "target": "shop",
@@ -316,7 +331,7 @@
       "incomplete": [
         {
           "id": "color-contrast",
-          "nodes": 1
+          "nodes": 8
         }
       ]
     },
@@ -727,180 +742,240 @@
         "size": 16,
         "variant": "master",
         "selected": false,
-        "gapDevicePx": 0.8,
-        "minInkAlongAxis": 0.38,
-        "cutVisible": true
+        "parts": 1,
+        "stoneSeparate": false
       },
       {
         "dpr": 1,
         "size": 16,
         "variant": "micro",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 16,
+        "variant": "px16",
         "selected": true,
-        "gapDevicePx": 1.4,
-        "minInkAlongAxis": 0.38,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 1,
         "size": 20,
         "variant": "master",
         "selected": false,
-        "gapDevicePx": 1,
-        "minInkAlongAxis": 0.19,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 1,
         "size": 20,
         "variant": "micro",
         "selected": true,
-        "gapDevicePx": 1.75,
-        "minInkAlongAxis": 0.06,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 20,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 1,
         "size": 24,
         "variant": "master",
         "selected": false,
-        "gapDevicePx": 1.2,
-        "minInkAlongAxis": 0.62,
-        "cutVisible": false
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 1,
         "size": 24,
         "variant": "micro",
         "selected": true,
-        "gapDevicePx": 2.1,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 24,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 1,
         "size": 32,
         "variant": "master",
         "selected": true,
-        "gapDevicePx": 1.6,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 1,
         "size": 32,
         "variant": "micro",
         "selected": false,
-        "gapDevicePx": 2.8,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 32,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 1,
         "size": 48,
         "variant": "master",
         "selected": true,
-        "gapDevicePx": 2.4,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 1,
         "size": 48,
         "variant": "micro",
         "selected": false,
-        "gapDevicePx": 4.2,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 48,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 16,
         "variant": "master",
         "selected": false,
-        "gapDevicePx": 1.6,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 16,
         "variant": "micro",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 16,
+        "variant": "px16",
         "selected": true,
-        "gapDevicePx": 2.8,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 20,
         "variant": "master",
         "selected": false,
-        "gapDevicePx": 2,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 20,
         "variant": "micro",
         "selected": true,
-        "gapDevicePx": 3.5,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 20,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 24,
         "variant": "master",
         "selected": false,
-        "gapDevicePx": 2.4,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 24,
         "variant": "micro",
         "selected": true,
-        "gapDevicePx": 4.2,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 24,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 32,
         "variant": "master",
         "selected": true,
-        "gapDevicePx": 3.2,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 32,
         "variant": "micro",
         "selected": false,
-        "gapDevicePx": 5.6,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 32,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 48,
         "variant": "master",
         "selected": true,
-        "gapDevicePx": 4.8,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
       },
       {
         "dpr": 2,
         "size": 48,
         "variant": "micro",
         "selected": false,
-        "gapDevicePx": 8.4,
-        "minInkAlongAxis": 0,
-        "cutVisible": true
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 48,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
       }
     ],
     "pass": true

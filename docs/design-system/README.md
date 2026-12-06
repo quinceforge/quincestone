@@ -2,7 +2,7 @@
 
 Status: **PLANNED**. This is a proposal for review. Nothing here is wired into an app, a package or production. The production authority remains QVS 3 in `packages/config/src/brand.css` until an owner approves a migration.
 
-The system extends the Cornerstone Q identity proposed in [PR #171](../brand/identity-proposal/README.md) into one design language for all six Quincestone surfaces: Corporate web, Shop, Account, Business OS, Deals and Admin. Quincestone Core and Edge are capabilities inside those surfaces, not separate apps, so they get capability marks rather than app shells.
+The system extends the identity proposed in [PR #171](../brand/identity-proposal/README.md), as refined into the Set Stone symbol ([refinement](../brand/identity-proposal/refinement/README.md)), into one design language for all six Quincestone surfaces: Corporate web, Shop, Account, Business OS, Deals and Admin. Quincestone Core and Edge are capabilities inside those surfaces, not separate apps, so they get capability marks rather than app shells.
 
 ## What is here
 
@@ -19,17 +19,20 @@ The system extends the Cornerstone Q identity proposed in [PR #171](../brand/ide
 | [`imagery.md`](imagery.md) | Photography, product media, placeholders, illustration | PLANNED |
 | [`states.md`](states.md) | Empty, loading, error, offline, permission and pending states | PLANNED |
 | [`accessibility-i18n.md`](accessibility-i18n.md) | WCAG 2.2 AA rules, internationalisation, RTL, formatting | PLANNED |
-| [`shop-architecture.md`](shop-architecture.md) | Five Shop departments mapped onto the current catalogue | PLANNED, owner decision open |
+| [`shop-architecture.md`](shop-architecture.md) | Five Shop departments mapped onto the current catalogue; launch checks | PLANNED, owner decision open |
+| [`catalogue/`](catalogue/taxonomy-reconciliation.md) | Taxonomy reconciliation across #145, #155, #166, #167; Option A; draft SQL that aborts and rolls back | PLANNED; database phases BLOCKED |
+| [`research/`](research/reference-study.md) | Reference study of 27 pages with 10 principles applied to the compositions | Research input |
+| [`hostnames-and-repository.md`](hostnames-and-repository.md) | Deals hostname evidence and repository identity | Owner decision open |
 | [`engineering.md`](engineering.md) | Package architecture, QVS 3 migration, server and client boundaries | PLANNED |
 | [`testing.md`](testing.md) | Visual regression and certification plan | PLANNED |
 | [`governance.md`](governance.md) | Ownership, change process, versioning, deprecation | PLANNED |
 | [`evidence.md`](evidence.md) | What was computed, what is judgement, what is not verified | Evidence index |
-| [`trademark.md`](trademark.md) | Preliminary search findings. Not legal clearance | Research only |
+| [`trademark.md`](trademark.md) | Preliminary search findings and Set Stone screening. Not legal clearance | Research input |
 | `engineering/packages/config/src/` | `tokens.css`, `tokens.ts`, `quincestone.tokens.json` (DTCG), `fonts.css`, `fonts/` | IMPLEMENTED as proposal source, not CONNECTED |
 | `engineering/packages/ui/src/` | React component library, icons, logo components, `styles/components.css` | IMPLEMENTED as proposal source, not CONNECTED |
 | `compositions/` | 18 PNGs: six surfaces at desktop, tablet and mobile | Rendered from source |
 | `boards/` | 12 review boards | Rendered from source |
-| `verification/` | Computed contrast, QVS 3 coverage, overflow, axe, keyboard, focus, motion and font evidence | Computed |
+| `verification/` | Computed contrast, QVS 3 coverage, overflow, axe, keyboard, focus, motion and font evidence; [acceptance](verification/acceptance.md) | Computed |
 | `source/` | Generators, composition pages, boards, render and verification harness | Tooling |
 
 The `engineering/` tree mirrors the paths the files would take in `packages/config` and `packages/ui`, so adoption is a reviewed copy rather than a rewrite. It is deliberately outside the pnpm workspace globs (`apps/*`, `packages/*`), so nothing builds, lints or ships it today.
@@ -77,6 +80,7 @@ INTER_FONT_PATTERN=/path/Inter-{}.ttf python3 source/gen_brand.py   # ui/src/bra
 node source/render.mjs [app ...]      # compositions/*.png
 node source/render-boards.mjs [nn]    # boards/*.png
 node source/verify.mjs                # verification/verification.{md,json}, reduced-motion.json (run after the boards)
+node source/acceptance.mjs            # verification/acceptance.{md,json}
 npx tsc -p tsconfig.json              # type-check the library, pages and boards
 ```
 

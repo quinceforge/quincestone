@@ -1,6 +1,6 @@
 # Visual regression and testing
 
-Status: **PLANNED**. The proposal's own checks run in `source/verify.mjs` (see [evidence.md](evidence.md)). This document is the plan for running equivalent checks against the real apps.
+Status: **PLANNED**. The proposal's own checks run in `source/verify.mjs` and `source/acceptance.mjs` (see [evidence.md](evidence.md)). This document is the plan for running equivalent checks against the real apps.
 
 ## What exists today
 
@@ -18,6 +18,7 @@ Status: **PLANNED**. The proposal's own checks run in `source/verify.mjs` (see [
 | Kitchen sink | Playwright on a built kitchen-sink page | every PR touching `packages/ui` | axe 0 violations, keyboard script, focus visible at every stop |
 | Visual regression | Playwright `toHaveScreenshot` on the kitchen sink and one page per app | every PR | Diff threshold 0.1 percent of pixels; reviewed baselines |
 | App certification | extend `certify-render.mjs` to all six apps | every PR | Existing overflow and axe checks at 320 to 1920 |
+| Acceptance | port `source/acceptance.mjs`: pixel-sampled contrast for axe "needs review" items, accessibility tree, throttled font timing, responsive sweep | every PR touching a shell or home page | 0 contrast failures, one h1, no unnamed controls, skip link first, CLS under 0.1 |
 
 ## Visual regression details
 
@@ -32,4 +33,5 @@ Status: **PLANNED**. The proposal's own checks run in `source/verify.mjs` (see [
 - VoiceOver (Safari, iOS) and NVDA (Firefox, Windows) on the main task of the surface.
 - 200 percent zoom and 400 percent reflow.
 - Windows High Contrast (forced colours).
-- The 11 axe "incomplete" contrast items in `verification/verification.json`.
+- Any axe "needs review" item that pixel sampling cannot resolve (text over photography).
+- The favicon in real Chrome, Safari and Firefox tab strips, light and dark, at DPR 1 and 2.

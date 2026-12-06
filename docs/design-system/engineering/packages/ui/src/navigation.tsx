@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { Icon, type IconName } from "./icons/icon";
 import { QuincestoneLockup, QuincestoneSymbol, type QuincestoneApp } from "./brand/logo";
 import { cx } from "./cx";
+import { SkipLink } from "./primitives";
 
 export type NavItem = { label: string; href: string; icon?: IconName; current?: boolean; badge?: ReactNode };
 export type NavGroup = { label?: string; items: NavItem[] };
@@ -68,6 +69,7 @@ export function AppShell({ app, groups, context, topActions, environment, childr
   const [open, setOpen] = useState(false);
   return (
     <div className="qs-app-shell" data-nav-open={open || undefined}>
+      <SkipLink />
       {environment ? <div className="qs-app-shell__environment" role="note">{environment}</div> : null}
       <aside className="qs-app-shell__sidebar" aria-label="Application">
         <div className="qs-app-shell__sidebar-inner">

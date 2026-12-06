@@ -210,7 +210,7 @@ function ComponentsBoard({ theme }: { theme: "light" | "dark" }) {
 function IconsBoard() {
   const names = Object.keys(ICONS) as IconName[];
   return (
-    <Frame n="06" title="Iconography" intro="One outline family on a 24 px grid with a 1.5 px stroke at 24, butt caps and mitred corners that echo the Cornerstone Q. Icons support a label; they never replace one, except in icon buttons that carry an accessible name.">
+    <Frame n="06" title="Iconography" intro="One outline family on a 24 px grid with a 1.5 px stroke at 24, butt caps and mitred corners that echo the square stone of the Set Stone symbol. Icons support a label; they never replace one, except in icon buttons that carry an accessible name.">
       <div className="b-grid" style={{ gridTemplateColumns: "240px 1fr" }}>
         <div className="b-cell"><div className="icon-grid"><span className="icon-zoom"><Icon name="drive" size={24} decorative /></span></div><span className="b-caption">Construction grid · 24 units · 2 unit padding</span>
           <div className="b-row mt-4">{([16, 20, 24] as const).map((s) => <div key={s} className="b-cell"><Icon name="agreement" size={s} decorative /><span className="b-caption">{s}</span></div>)}</div>
@@ -348,12 +348,12 @@ function LogoBoard() {
   const sizes = [16, 20, 24, 32, 48, 96];
   const apps: QuincestoneApp[] = ["corporate", "shop", "account", "business-os", "deals", "admin"];
   return (
-    <Frame n="11" title="Logo in product" intro="The Cornerstone Q switches to its micro drawing below 32 px so the cut stays at least one device pixel wide. Lockups name the application in the descriptor, never in styled text beside the mark.">
-      <H note="micro below 32 px, master at 32 px and above">Symbol sizes</H>
+    <Frame n="11" title="Logo in product" intro="The Set Stone symbol switches to its pixel-grid drawing below 20 px and its micro drawing below 32 px, so the mortar joint stays open. Lockups name the application in the descriptor, never in styled text beside the mark.">
+      <H note="16 px drawing below 20 px, micro below 32 px, master from 32 px">Symbol sizes</H>
       {(["light", "dark"] as const).map((t) => (
         <div key={t} data-qs-theme={t} className="b-panel mt-3">
-          <div className="logo-row"><span className="b-caption">{t}</span>{sizes.map((s) => <div key={s} className="b-cell"><QuincestoneSymbol size={s} title={`Quincestone symbol at ${s} px`} /><span className="b-caption">{s} px · {s < 32 ? "micro" : "master"}</span></div>)}</div>
-          <div className="logo-row"><span className="b-caption">accent tip<br />{t === "light" ? "Forest in light" : "Quince in dark"}</span>{sizes.map((s) => <div key={s}><QuincestoneSymbol size={s} accent decorative /></div>)}</div>
+          <div className="logo-row"><span className="b-caption">{t}</span>{sizes.map((s) => <div key={s} className="b-cell"><QuincestoneSymbol size={s} title={`Quincestone symbol at ${s} px`} /><span className="b-caption">{s} px · {s < 20 ? "16 px drawing" : s < 32 ? "micro" : "master"}</span></div>)}</div>
+          <div className="logo-row"><span className="b-caption">accent stone<br />{t === "light" ? "Forest in light" : "Quince in dark"}</span>{sizes.map((s) => <div key={s}><QuincestoneSymbol size={s} accent decorative /></div>)}</div>
         </div>
       ))}
       <H>Application lockups</H>
@@ -362,7 +362,7 @@ function LogoBoard() {
       <div className="lockups">
         <div className="on-forest"><QuincestoneLockup height={28} /><span className="b-caption">White on Forest</span></div>
         <div className="on-charcoal"><QuincestoneLockup height={28} /><span className="b-caption">Chalk on Charcoal</span></div>
-        <div className="on-charcoal"><QuincestoneSymbol size={48} accent decorative /><QuincestoneWordmark height={18} decorative /><span className="b-caption">Quince tip only on Charcoal or Deep Forest</span></div>
+        <div className="on-charcoal"><QuincestoneSymbol size={48} accent decorative /><QuincestoneWordmark height={18} decorative /><span className="b-caption">Quince stone only on Charcoal or Deep Forest</span></div>
       </div>
     </Frame>
   );
