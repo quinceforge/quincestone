@@ -81,6 +81,8 @@ The implementation returns a configuration error when required server secrets ar
 
 V1 does not automatically place supplier orders. A paid order creates a `FULFILLMENT_REQUIRED` record for human review. Future supplier/3PL integrations can attach behind that boundary without changing customer-facing authority.
 
+Stock is held per location in an append-only movement ledger. Checkout reserves tracked stock for the pending order before creating the payment session; payment capture converts the hold, shipment consumes it, and returns may restock it. Purchase orders require an approved supplier with current verified evidence. See [commerce operations reference engineering](reference-engineering/commerce-operations.md) for the model, its evidence and what remains DEFERRED.
+
 ## Media
 
 Public media must live under Quincestone-controlled storage/CDN and carry approved rights/publication state. Restricted or unverified supplier media cannot enter the public catalog.
