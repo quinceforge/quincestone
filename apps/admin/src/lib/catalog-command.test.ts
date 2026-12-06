@@ -12,3 +12,10 @@ describe("catalog commands",()=>{
   it("rejects a missing publication confirmation",()=>expect(()=>parseCatalogCommand(form({action:"publish",confirm:"no"}))).toThrow());
   it("requires admin and exact reviewed version for publishing",()=>expect(parseCatalogCommand(form({action:"publish",confirm:"yes"}))).toMatchObject({name:"commerce_publish_reviewed_product",admin:true,args:{expected_version:base.version}}));
 });
+describe("supplier evidence commands",()=>{
+  const supplier="c4000000-0000-4000-8000-000000000001",variant="c3000000-0000-4000-8000-000000000001";
+  it("requires evidence to record a supplier",()=>expect(()=>parseCatalogCommand(form({action:"supplier-record",supplierName:"Supplier",source:"Source",evidence:"short"}))).toThrow());
+  it("requires admin approval",()=>expect(parseCatalogCommand(form({action:"supplier-approve",supplier,evidence:"Evidence reference 123"})).admin).toBe(true));
+  it("rejects unpriced supplier quote",()=>expect(()=>parseCatalogCommand(form({action:"supplier-select",supplier,variant,cost:"0",currency:"NGN",supplierSku:"SKU",evidence:"Evidence reference 123"}))).toThrow());
+  it("records integer quote with exact variant",()=>expect(parseCatalogCommand(form({action:"supplier-select",supplier,variant,cost:"5000",currency:"NGN",supplierSku:"SKU",evidence:"Evidence reference 123"}))).toMatchObject({name:"commerce_select_supplier",args:{target_cost:5000,target_variant:variant,target_supplier:supplier},admin:false}));
+});
