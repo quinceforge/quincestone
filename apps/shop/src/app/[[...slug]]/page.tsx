@@ -14,8 +14,8 @@ const collectionRoutes: Record<string, string | undefined> = {
   products: "products",
   travel: "travel",
   drive: "drive",
-  companion: "companion",
-  "home-outdoor": "home-outdoor",
+  pet: "pet",
+  home: "home",
   work: "work",
 };
 
@@ -30,8 +30,10 @@ function OrderReturn() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const path = (await params).slug ?? [];
   if (path[0] === "product" && path[1]) return { title: "Product", alternates: { canonical: `/product/${path[1]}` } };
-  const titles: Record<string, string> = { search: "Search", bag: "Bag", products: "Products", travel: "Travel", drive: "Drive", companion: "Pet", "home-outdoor": "Home", work: "Work" };
-  return path[0] ? { title: titles[path[0]] ?? "Shop", alternates: { canonical: `/${path.join("/")}` } } : {};
+  if (path[0] === "companion") return {title:"Pet",alternates:{canonical:"/pet"}};
+  if (path[0] === "home-outdoor") return {title:"Home",alternates:{canonical:"/home"}};
+  const titles: Record<string, string> = { search: "Search", bag: "Bag", products: "Products", travel: "Travel", drive: "Drive", pet: "Pet", home: "Home", work: "Work" };
+  return path[0] ? { title: Object.hasOwn(titles,path[0]) ? titles[path[0]] : "Shop", alternates: { canonical: `/${path.join("/")}` } } : {};
 }
 
 export default async function ShopPage({ params }: PageProps) {
@@ -40,7 +42,9 @@ export default async function ShopPage({ params }: PageProps) {
   if (path[0] === "shop" && path[1] === "product" && path[2]) redirect(`/product/${path[2]}`);
   if (path[0] === "shop" || path[0] === "account") redirect("/");
   if (path[0] === "cart") redirect("/bag");
-  if (path[0] in collectionRoutes) return <ShopEliteCollection collection={collectionRoutes[path[0]]} />;
+  if (path[0] === "companion") redirect("/pet");
+  if (path[0] === "home-outdoor") redirect("/home");
+  if (Object.hasOwn(collectionRoutes,path[0])) return <ShopEliteCollection collection={collectionRoutes[path[0]]} />;
   if (path[0] === "field-notes") return <ShopFieldNotesPage />;
   if (path[0] === "product" && path[1]) return <ShopEliteProduct slug={path[1]} />;
   if (path[0] === "search") return <ShopEliteSearch />;
