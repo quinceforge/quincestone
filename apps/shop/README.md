@@ -17,3 +17,9 @@ Anonymous browsing remains available. New authentication transitions use the can
 | Domain | `shop.quincestone.com` |
 
 Variable names are in `.env.example`. Do not detach the current domain until the standalone preview and environment contract are verified.
+
+### Canonical storefront departments
+
+Drive, Home, Pet, Travel and Work use canonical URLs `/drive`, `/home`, `/pet`, `/travel`, `/work`. Older `/home-outdoor` and `/companion` links redirect to Home and Pet. While upgrading, Shop accepts legacy and canonical collection values without showing duplicate inventory. Empty departments remain honest; an unavailable catalogue is not treated as zero inventory.
+
+Deploy compatible readers before changing persisted collection keys. The proposed canonical departments migration converts legacy keys without changing IDs, SKU or ownership, and normalizes old-client writes. Current publication triggers are not bypassed; resolve an invalid existing published record before considering the migration. Reconcile the pending Commerce OS migration tree and #163's private authoring API before enabling Work authoring. Test in an isolated Quincestone environment and obtain production migration authorization separately.
