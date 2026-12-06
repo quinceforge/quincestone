@@ -1,40 +1,55 @@
-export type ReturnDestination = "shop" | "account" | "app";
-export type CallbackErrorCode = "missing_callback_code" | "callback_failed";
+import { QUINCESTONE_SURFACE_ORIGINS, isReturnSurface, resolveReturnDestination, safeRelativePath, type ReturnSurface } from "@quincestone/types/auth";
 
-const RETURN_DESTINATIONS: Record<ReturnDestination, string> = {
-  shop: "https://shop.quincestone.com",
-  account: "https://account.quincestone.com",
-  app: "https://app.quincestone.com",
-};
+export type CallbackErrorCode = "missing_callback_code" | "callback_failed";
 
 const CALLBACK_ERROR_MESSAGES: Record<CallbackErrorCode, string> = {
   missing_callback_code: "This sign-in or verification link is incomplete. Please request a new link and try again.",
   callback_failed: "This sign-in or verification link could not be completed. It may have expired; please try again.",
 };
 
-export function parseReturnDestination(value: string | null | undefined): ReturnDestination {
-  if (value === "shop" || value === "app" || value === "account") return value;
-  return "account";
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function first(value: string | string[] | undefined | null): string | null {
+  return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
 }
 
-export function returnDestinationUrl(value: string | null | undefined, continuation?: string | null) {
-  const base = RETURN_DESTINATIONS[parseReturnDestination(value)];
-  if (!continuation || !continuation.startsWith("/") || continuation.startsWith("//")) return base;
-  try {
-    const parsed = new URL(continuation, base);
-    return parsed.origin === new URL(base).origin ? parsed.toString() : base;
-  } catch { return base; }
+export interface AuthReturn {
+  returnTo: ReturnSurface | null;
+  next: string | null;
 }
 
-export function parseSafeAccountPath(value: string | null | undefined): string | null {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
-  try {
-    const parsed = new URL(value, "https://account.quincestone.com");
-    if (parsed.origin !== "https://account.quincestone.com") return null;
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
-  } catch {
-    return null;
-  }
+/**
+ * Reads the return intent Account accepts: a named surface (return_to) and a
+ * same-origin path on that surface (next; legacy name continue). Anything that is
+ * not allowlisted is dropped here, before it reaches a form or an email link.
+ */
+export function readAuthReturn(params: SearchParams | URLSearchParams): AuthReturn {
+  const get = (name: string) => (params instanceof URLSearchParams ? params.get(name) : first(params[name]));
+  const rawReturnTo = get("return_to");
+  const returnTo = isReturnSurface(rawReturnTo) ? rawReturnTo : null;
+  const origin = QUINCESTONE_SURFACE_ORIGINS[returnTo ?? "account"];
+  const next = safeRelativePath(get("next") ?? get("continue"), origin);
+  return { returnTo, next };
+}
+
+/**
+ * Where to send a person after authentication. Account paths stay relative so
+ * local and preview hosts work; other surfaces resolve to their canonical origin.
+ */
+export function accountRedirectTarget(input: { returnTo?: string | null; next?: string | null }): string {
+  const resolved = resolveReturnDestination(input, { fallback: "account", allowLoopback: process.env.NODE_ENV !== "production" });
+  if (resolved.surface !== "account") return resolved.url;
+  const url = new URL(resolved.url);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+/** Query string that carries a validated return intent between Account pages and email links. */
+export function authReturnQuery(intent: AuthReturn): string {
+  const query = new URLSearchParams();
+  if (intent.returnTo) query.set("return_to", intent.returnTo);
+  if (intent.next) query.set("next", intent.next);
+  const value = query.toString();
+  return value ? `?${value}` : "";
 }
 
 export function callbackErrorMessage(value: string | null | undefined): string {
