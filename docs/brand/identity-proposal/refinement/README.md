@@ -27,7 +27,7 @@ Review of #171 raised three problems:
 
 A square stone is set into the ring across its lower-right quarter and held by a mortar joint ([board R2](boards/r2-construction.png)). The ring reads as the letter; the inlaid stone makes it a Q and names the company. The outline stays a circle, so nothing reaches into the corner of the bounding square, which is where the bubble and pin readings came from.
 
-| Part | Master (32 px and up, print) | Micro (20 to 31 px) | 16 px drawing |
+| Part | Master (32 px and up, print) | Micro (20 to 31 px) | 16 px drawing (below 20 px) |
 | --- | --- | --- | --- |
 | Grid | u = 20 on a 1000 artboard | same | 16 x 16, 1 px = 62.5 units |
 | Ring | outer 20u, counter 10.5u | same | outer 7.25 px, counter 3.25 px |
@@ -42,7 +42,7 @@ The wordmark's Q repeats the idea: a small square stone inlaid across the stroke
 
 | Rendered size | Drawing | File |
 | --- | --- | --- |
-| 16 px (and exact multiples 32, 48 in favicons) | 16 px drawing | `favicon.svg`, `favicon-16/32/48.png`, `favicon.ico` |
+| Below 20 px (and the 32 and 48 px favicon entries, exact multiples of the 16 px grid) | 16 px drawing | `favicon.svg`, `favicon-16/32/48.png`, `favicon.ico` |
 | 20 to 31 px | micro | `quincestone-symbol-micro-*.svg`, `favicon-24.png` |
 | 32 px and up | master | `quincestone-symbol-*.svg`, `favicon-64.png`, app icons |
 
