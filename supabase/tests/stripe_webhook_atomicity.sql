@@ -12,6 +12,8 @@ declare
   v_result jsonb;
   v_status text;
   v_count integer;
+  v_invalid jsonb;
+  v_invalid_index integer := 0;
   v_now bigint := extract(epoch from now())::bigint;
 begin
   insert into public.commerce_orders (
@@ -103,6 +105,7 @@ begin
     'data', jsonb_build_object('object', jsonb_build_object(
       'payment_intent', 'pi_atomicity_test_1',
       'amount', 5000,
+      'currency', 'usd',
       'amount_refunded', 2000
     ))
   ));
@@ -120,6 +123,7 @@ begin
     'data', jsonb_build_object('object', jsonb_build_object(
       'payment_intent', 'pi_atomicity_test_1',
       'amount', 5000,
+      'currency', 'usd',
       'amount_refunded', 5000
     ))
   ));
@@ -182,6 +186,77 @@ begin
     raise exception 'Failed reconciliation changed payment status to %', v_status;
   end if;
 
+  -- Required fields must be present, non-null and exactly equal recorded money.
+  for v_invalid in select value from jsonb_array_elements(
+    '[{"currency":"usd"}, {"amount_total":1000}, {"amount_total":null,"currency":"usd"}, {"amount_total":1000,"currency":null}, {"amount_total":1000,"currency":"eur"}, {"amount_total":"1000","currency":"usd"}]'::jsonb
+  ) loop
+    v_invalid_index := v_invalid_index + 1;
+    begin
+      perform public.process_stripe_webhook_event(jsonb_build_object(
+        'id', 'evt_atomicity_missing_money_' || v_invalid_index,
+        'type', 'checkout.session.completed',
+        'created', v_now + 5,
+        'data', jsonb_build_object('object', jsonb_build_object(
+          'id', 'cs_atomicity_test_bad', 'payment_status', 'paid',
+          'metadata', jsonb_build_object('order_id', v_bad_order_id::text)
+        ) || v_invalid)
+      ));
+      raise exception 'Expected required money validation failure: %', v_invalid;
+    exception when check_violation then null;
+    end;
+  end loop;
+  select count(*) into v_count from public.commerce_stripe_events
+    where event_id like 'evt_atomicity_missing_money_%';
+  if v_count <> 0 then raise exception 'Invalid money committed event claims'; end if;
+  select status into v_status from public.commerce_payments where id = v_bad_payment_id;
+  if v_status <> 'pending' then raise exception 'Invalid money changed payment'; end if;
+
+  -- A paid provider session for a cancelled order must produce review evidence,
+  -- without reviving the order or creating fulfillment.
+  update public.commerce_orders set status = 'cancelled' where id = v_bad_order_id;
+  v_result := public.process_stripe_webhook_event(jsonb_build_object(
+    'id', 'evt_atomicity_paid_cancelled', 'type', 'checkout.session.completed',
+    'created', v_now + 6,
+    'data', jsonb_build_object('object', jsonb_build_object(
+      'id', 'cs_atomicity_test_bad', 'payment_status', 'paid',
+      'amount_total', 1000, 'currency', 'usd',
+      'metadata', jsonb_build_object('order_id', v_bad_order_id::text)
+    ))
+  ));
+  if v_result ->> 'review' is distinct from 'true'
+    or v_result ->> 'reconciled' is distinct from 'false' then
+    raise exception 'Expected manual review for cancelled order: %', v_result;
+  end if;
+  select status into v_status from public.commerce_orders where id = v_bad_order_id;
+  if v_status <> 'cancelled' then raise exception 'Cancelled order revived'; end if;
+  select count(*) into v_count from public.commerce_fulfillments where order_id = v_bad_order_id;
+  if v_count <> 0 then raise exception 'Cancelled order created fulfillment'; end if;
+  select count(*) into v_count from public.commerce_audit_events
+    where action = 'payment.not_payable' and resource_id = v_bad_order_id::text
+      and metadata ->> 'event_id' = 'evt_atomicity_paid_cancelled';
+  if v_count <> 1 then raise exception 'Missing terminal payment review evidence'; end if;
+
+  -- An unrelated currency or gross charge amount cannot be used to calculate refunds.
+  for v_invalid in select value from jsonb_array_elements(
+    '[{"amount":5000,"amount_refunded":1000,"currency":"eur"}, {"amount":4000,"amount_refunded":1000,"currency":"usd"}, {"amount":5000,"amount_refunded":1000}]'::jsonb
+  ) loop
+    v_invalid_index := v_invalid_index + 1;
+    begin
+      perform public.process_stripe_webhook_event(jsonb_build_object(
+        'id', 'evt_atomicity_refund_invalid_' || v_invalid_index,
+        'type', 'charge.refunded', 'created', v_now + 7,
+        'data', jsonb_build_object('object', jsonb_build_object(
+          'payment_intent', 'pi_atomicity_test_1'
+        ) || v_invalid)
+      ));
+      raise exception 'Expected refund money validation failure: %', v_invalid;
+    exception when check_violation then null;
+    end;
+  end loop;
+  select count(*) into v_count from public.commerce_stripe_events
+    where event_id like 'evt_atomicity_refund_invalid_%';
+  if v_count <> 0 then raise exception 'Invalid refund committed event claims'; end if;
+
   -- A refund may be delivered before the Checkout success event has persisted
   -- the PaymentIntent ID. It must remain retryable, not be silently acknowledged.
   begin
@@ -192,6 +267,7 @@ begin
       'data', jsonb_build_object('object', jsonb_build_object(
         'payment_intent', 'pi_atomicity_test_not_yet_linked',
         'amount', 5000,
+        'currency', 'usd',
         'amount_refunded', 1000
       ))
     ));
@@ -206,6 +282,6 @@ begin
     raise exception 'Unmatched refund left a committed event claim';
   end if;
 end;
-$;
+$$;
 
 rollback;

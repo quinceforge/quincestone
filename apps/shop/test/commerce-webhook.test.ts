@@ -18,7 +18,7 @@ const event = {
   id: "evt_test_123",
   type: "checkout.session.completed",
   created: 1795000000,
-  data: { object: { id: "cs_test_123", payment_status: "paid", metadata: { order_id: "11111111-1111-4111-8111-111111111111" } } },
+  data: { object: { id: "cs_test_123", payment_status: "paid", amount_total: 5000, currency: "usd", metadata: { order_id: "11111111-1111-4111-8111-111111111111" } } },
 };
 
 function request(payload: string, method = "POST", validSignature = true) {
@@ -84,6 +84,14 @@ describe("Stripe commerce webhook boundary", () => {
     await handler(request(JSON.stringify(event)) as never, res as never);
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ received: true, duplicate: true });
+  });
+
+  it("reports manual reconciliation without implying a successful order transition", async () => {
+    rpcMock.mockResolvedValue({ data: { received: true, reconciled: false, review: true }, error: null });
+    const res = response();
+    await handler(request(JSON.stringify(event)) as never, res as never);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ received: true, reconciled: false, review: true });
   });
 
   it("returns a retryable server response when the transaction fails", async () => {

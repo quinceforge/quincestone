@@ -65,12 +65,14 @@ begin
       raise exception using errcode = 'P0002', message = 'Payment record not found for checkout session';
     end if;
 
-    if v_object ? 'amount_total'
-      and (v_object ->> 'amount_total')::bigint <> v_payment.amount then
+    -- Missing or null money fields are not proof of payment.
+    if jsonb_typeof(v_object -> 'amount_total') is distinct from 'number'
+      or (v_object ->> 'amount_total') !~ '^[0-9]+$'
+      or (v_object ->> 'amount_total')::bigint is distinct from v_payment.amount then
       raise exception using errcode = '23514', message = 'Stripe checkout amount does not match recorded payment';
     end if;
-    if v_object ? 'currency'
-      and lower(v_object ->> 'currency') <> lower(v_payment.currency) then
+    if jsonb_typeof(v_object -> 'currency') is distinct from 'string'
+      or lower(v_object ->> 'currency') is distinct from lower(v_payment.currency) then
       raise exception using errcode = '23514', message = 'Stripe checkout currency does not match recorded payment';
     end if;
 
@@ -78,6 +80,19 @@ begin
     from public.commerce_orders where id = v_order_id for update;
     if not found then
       raise exception using errcode = 'P0002', message = 'Order record not found';
+    end if;
+
+    -- A valid Stripe payment against a cancelled/refunded/returned order or
+    -- terminal payment needs operator reconciliation, never automatic fulfillment.
+    if v_order_status in ('cancelled', 'refunded', 'returned')
+      or v_payment.status in ('cancelled', 'refunded', 'partially_refunded') then
+      insert into public.commerce_audit_events(action, resource_type, resource_id, metadata)
+      values ('payment.not_payable', 'order', v_order_id::text,
+        jsonb_build_object('event_id', v_event_id, 'payment_id', v_payment.id,
+          'payment_status', v_payment.status, 'order_status', v_order_status,
+          'checkout_session_id', v_object ->> 'id', 'payment_intent_id', v_object ->> 'payment_intent',
+          'amount', v_payment.amount, 'currency', v_payment.currency));
+      return jsonb_build_object('received', true, 'reconciled', false, 'review', true);
     end if;
 
     if v_payment.provider_event_created_at is null
@@ -152,10 +167,19 @@ begin
       end if;
 
       if found then
-        v_amount := coalesce((v_object ->> 'amount')::bigint, 0);
-        v_total_refunded := coalesce((v_object ->> 'amount_refunded')::bigint, 0);
-        if v_amount <= 0 or v_total_refunded < 0 or v_total_refunded > v_amount then
+        if jsonb_typeof(v_object -> 'amount') is distinct from 'number'
+          or jsonb_typeof(v_object -> 'amount_refunded') is distinct from 'number'
+          or (v_object ->> 'amount') !~ '^[0-9]+$'
+          or (v_object ->> 'amount_refunded') !~ '^[0-9]+$' then
           raise exception using errcode = '22023', message = 'Invalid Stripe refund amounts';
+        end if;
+        v_amount := (v_object ->> 'amount')::bigint;
+        v_total_refunded := (v_object ->> 'amount_refunded')::bigint;
+        if v_amount <= 0 or v_total_refunded <= 0 or v_total_refunded > v_amount
+          or v_amount is distinct from v_payment.amount
+          or jsonb_typeof(v_object -> 'currency') is distinct from 'string'
+          or lower(v_object ->> 'currency') is distinct from lower(v_payment.currency) then
+          raise exception using errcode = '23514', message = 'Stripe refund money does not match recorded payment';
         end if;
 
         if v_payment.provider_event_created_at is null or v_payment.provider_event_created_at <= v_occurred_at then
