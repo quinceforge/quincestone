@@ -1,0 +1,170 @@
+[
+ {
+  "kind": "archetype",
+  "reference": "speech bubble ring",
+  "171-master": 0.926,
+  "set-master": 0.817,
+  "171-master:feature": 0.646,
+  "set-master:feature": 0.549
+ },
+ {
+  "kind": "archetype",
+  "reference": "ring with diagonal tail (generic Q)",
+  "171-master": 0.844,
+  "set-master": 0.841,
+  "171-master:feature": 0.499,
+  "set-master:feature": 0.67
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "quora.com",
+  "171-master": 0.82,
+  "set-master": 0.744,
+  "171-master:feature": 0.756,
+  "set-master:feature": 0.566
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "quizlet.com",
+  "171-master": 0.79,
+  "set-master": 0.713,
+  "171-master:feature": 0.426,
+  "set-master:feature": 0.175
+ },
+ {
+  "kind": "archetype",
+  "reference": "rounded-square ring",
+  "171-master": 0.761,
+  "set-master": 0.7,
+  "171-master:feature": 0.353,
+  "set-master:feature": 0.268
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "csod.com",
+  "171-master": 0.733,
+  "set-master": 0.759,
+  "171-master:feature": 0.313,
+  "set-master:feature": 0.66
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "quip.com",
+  "171-master": 0.704,
+  "set-master": 0.639,
+  "171-master:feature": 0.736,
+  "set-master:feature": 0.335
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "qonto.com",
+  "171-master": 0.667,
+  "set-master": 0.597,
+  "171-master:feature": 0.361,
+  "set-master:feature": 0.243
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "qover.com",
+  "171-master": 0.66,
+  "set-master": 0.674,
+  "171-master:feature": 0.423,
+  "set-master:feature": 0.291
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "questrade.com",
+  "171-master": 0.538,
+  "set-master": 0.566,
+  "171-master:feature": 0.275,
+  "set-master:feature": 0.145
+ },
+ {
+  "kind": "archetype",
+  "reference": "map pin",
+  "171-master": 0.46,
+  "set-master": 0.5,
+  "171-master:feature": 0.066,
+  "set-master:feature": 0.12
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "quantexa.com",
+  "171-master": 0.459,
+  "set-master": 0.469,
+  "171-master:feature": 0.283,
+  "set-master:feature": 0.182
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "qred.com",
+  "171-master": 0.37,
+  "set-master": 0.398,
+  "171-master:feature": 0.156,
+  "set-master:feature": 0.09
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "onequince.com",
+  "171-master": 0.351,
+  "set-master": 0.354,
+  "171-master:feature": 0.084,
+  "set-master:feature": 0.147
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "quartr.com",
+  "171-master": 0.31,
+  "set-master": 0.342,
+  "171-master:feature": 0.178,
+  "set-master:feature": 0.212
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "quickbooks.intuit.com",
+  "171-master": 0.296,
+  "set-master": 0.331,
+  "171-master:feature": 0.021,
+  "set-master:feature": 0.038
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "qualtrics.com",
+  "171-master": 0.289,
+  "set-master": 0.299,
+  "171-master:feature": 0.112,
+  "set-master:feature": 0.198
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "qwant.com",
+  "171-master": 0.244,
+  "set-master": 0.288,
+  "171-master:feature": 0.054,
+  "set-master:feature": 0.084
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "quidd.co",
+  "171-master": 0.22,
+  "set-master": 0.234,
+  "171-master:feature": 0.102,
+  "set-master:feature": 0.117
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "q-park.com",
+  "171-master": 0.146,
+  "set-master": 0.151,
+  "171-master:feature": 0.062,
+  "set-master:feature": 0.111
+ },
+ {
+  "kind": "third-party favicon",
+  "reference": "qobuz.com",
+  "171-master": 0.073,
+  "set-master": 0.078,
+  "171-master:feature": 0.043,
+  "set-master:feature": 0.0
+ }
+]
