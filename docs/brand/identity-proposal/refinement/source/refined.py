@@ -19,7 +19,7 @@ Why this replaces the diagonal cut of #171:
 Drawings:
   master   32 px and above, print
   micro    20 to 31 px: 3u joints
-  px16     16 px (and its exact multiples 32, 48): authored on a 16 x 16 grid,
+  px16     below 20 px (and the 32, 48 px favicon entries): authored on a 16 x 16 grid,
            ring 4 px, stone 5 px, joints 1 px on whole pixels. To stay a whole-pixel
            square the stone's corner reaches about 1.2 px past the curve.
 
@@ -212,7 +212,7 @@ def build_paths_module():
         "master": {"ring": to_d(MASTER[0]), "stone": to_d(MASTER[1])},
         "micro": {"ring": to_d(MICRO[0]), "stone": to_d(MICRO[1])},
         "px16": {"viewBox": "0 0 1000 1000", "ring": to_d(PX16[0]), "stone": to_d(PX16[1])},
-        "microBelowPx": 32, "px16AtOrBelowPx": 16,
+        "microBelowPx": 32, "px16BelowPx": 20,
     }
     os.makedirs(BUILD, exist_ok=True)
     json.dump(data, open(os.path.join(BUILD, "set-stone.json"), "w"), indent=1)
