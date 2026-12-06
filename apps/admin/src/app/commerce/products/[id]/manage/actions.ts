@@ -16,7 +16,7 @@ export async function runCatalogCommand(_previous:{error:string}, form:FormData)
     const {data,error}=await supabase.rpc(command.name,command.args);
     if (error?.code==="40001") return {error:"Product changed. Reload before retrying."};
     if (error?.code==="23514") return {error:"Publication gates are incomplete. Verify supplier, content, QA, media and SKU evidence."};
-    if (error?.code==="23505") return {error:"That SKU already exists."};
+    if (error?.code==="23505") return {error:"That SKU or supplier record already exists."};
     if (error || (data!==true && !(command.name==="commerce_save_private_variant" && typeof data==="string"))) return {error:"The change could not be confirmed. Reload and inspect before retrying."};
   } catch { return {error:"The change could not be confirmed. Reload and inspect before retrying."}; }
   const path=`/commerce/products/${command.args.target_product}`;
