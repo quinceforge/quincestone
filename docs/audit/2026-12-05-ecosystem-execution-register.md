@@ -131,7 +131,7 @@ User-supplied Edge business installation and six-surface wording matches remote 
 
 | Scope | Priority | PR / exact head | State | CI / release gate |
 |---|---|---|---|---|
-| Operator-only draft product intake | High | [#163](https://github.com/quinceforge/quincestone/pull/163) · `944560060976fad6767e46c32109d6f12681e744` | TESTED — NOT MERGED | [Quality #456](https://github.com/quinceforge/quincestone/actions/runs/47628273192) in progress at registration; preview and canonical Supabase integration pending |
+| Operator-only draft product intake | High | [#163](https://github.com/quinceforge/quincestone/pull/163) · `944560060976fad6767e46c32109d6f12681e744` | TESTED — NOT MERGED | [Quality #456](https://github.com/quinceforge/quincestone/actions/runs/47628273192) completed successfully; preview and canonical Supabase integration pending |
 
 - Exact main baseline `c37f024be78cf051e09844a73e871392b06a623b`. Admin previously exposed read-only catalog evidence, without draft creation. Added an operator-gated form and authenticated atomic RPC for research/draft product, blocked QA, content, optional draft SKU and price, and caller-bound audit. Duplicate slug/SKU and invalid input fail with no partial writes. No invented inventory, public publication, or service-role mutation. Read-only Admin evidence grants are explicit; reconcile overlapping #153 grants and #159 caller-bound role wrappers before merge.
 - Existing canonical database department keys retained: drive, home-outdoor, companion, travel. Home/Pet use existing keys; Work is disabled until taxonomy migration reconciled with #145. List/detail now distinguish database errors from empty results, show stored SKU/pricing evidence and avoid a misleading ready badge.
