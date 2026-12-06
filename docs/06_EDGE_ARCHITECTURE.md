@@ -4,6 +4,8 @@
 
 Edge has two governed intake paths: authenticated Business OS intake (`edge-workspace`) and public business-channel intake (`edge-channel-gateway`). A public request supplies an opaque installation key and idempotency key. The gateway resolves the installation and workspace server-side, validates its active state and exact configured origin, applies durable rate control, then calls the same server-only operating pipeline used by authenticated intake. Browser-supplied workspace, role, policy, provider and authority claims are ignored.
 
+Both intake paths enforce the 8,192-byte request limit on the streamed body, not just its declared length. A replay must match the original source, installation, channel session, customer and message within the workspace; conflicts return 409. Because the current multi-write pipeline is not atomic, failed interactions require reconciliation before retry rather than silently creating another trace or review. Public receipts contain only a reference and fixed received acknowledgement, never a stored internal outcome or policy. These are source contracts; runtime deployment and end-to-end verification remain separate release gates.
+
 The embed is a framework-independent script with isolated styles. It retains failed input and the same idempotency key for safe retry. A returned reference means the canonical interaction was persisted; it does not mean the business approved or executed an action.
 
 The first slice is single-message intake. Classification is deterministic and knowledge matching is lexical. It is not semantic RAG, autonomous execution or binding advice. Future channel adapters must enter through the same installation, workspace, event and human-authority contracts.

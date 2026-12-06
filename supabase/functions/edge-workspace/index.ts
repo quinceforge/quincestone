@@ -1,13 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { runEdgePipeline } from "../_shared/edge-pipeline.ts";
+import { EdgeIntakeError, readEdgeJson } from "../_shared/edge-intake.ts";
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" } });
+const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" } });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json(null, 204);
   if (req.method !== "POST") return json({ error: { code: "method_not_allowed", message: "Use POST." } }, 405);
-  if (Number(req.headers.get("content-length") ?? 0) > 8192) return json({ error: { code: "request_too_large", message: "Request is too large." } }, 413);
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: { code: "unauthorized", message: "Authentication is required." } }, 401);
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -17,7 +17,10 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await admin.auth.getUser(token);
   if (userError || !userData.user) return json({ error: { code: "unauthorized", message: "The session could not be verified." } }, 401);
   let body: unknown;
-  try { body = await req.json(); } catch { return json({ error: { code: "invalid_json", message: "Request body must be valid JSON." } }, 400); }
+  try { body = await readEdgeJson(req); } catch (error) {
+    const tooLarge = error instanceof EdgeIntakeError && error.status === 413;
+    return json({ error: { code: tooLarge ? "request_too_large" : "invalid_json", message: tooLarge ? "Request is too large." : "Request body must be valid JSON." } }, tooLarge ? 413 : 400);
+  }
   const input = body && typeof body === "object" ? body as Record<string, unknown> : {};
   const workspaceId = typeof input.workspace_id === "string" ? input.workspace_id : "";
   const message = typeof input.message === "string" ? input.message.trim() : "";
@@ -37,6 +40,10 @@ Deno.serve(async (req) => {
   try {
     return json(await runEdgePipeline({ admin, workspace, message, customerId, idempotencyKey, source: "app" }));
   } catch (error) {
+    if (error instanceof EdgeIntakeError) {
+      return json({ error: { code: error.code, message: error.status === 409
+        ? "This request identifier cannot be reused." : "The interaction requires reconciliation before retry." } }, error.status);
+    }
     console.error(JSON.stringify({ code: "workspace_edge_failed", error: error instanceof Error ? error.message : "unknown" }));
     return json({ error: { code: "runtime_failure", message: "The workspace intelligence runtime could not complete this request." } }, 500);
   }

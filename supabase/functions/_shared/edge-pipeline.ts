@@ -1,3 +1,5 @@
+import { EdgeIntakeError } from "./edge-intake.ts";
+
 type AdminClient = any;
 
 export type EdgePipelineInput = {
@@ -50,37 +52,47 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
   const customerId = input.customerId ?? null;
   const installationId = input.installationId ?? null;
 
-  const existing = await admin.from("interactions")
-    .select("id, customer_id, trace_id, status, outcome")
+  // The database keeps workspace-wide uniqueness. A collision is not authority
+  // to read/reuse an interaction from another channel, customer or payload.
+  const lookup = () => admin.from("interactions")
+    .select("id, customer_id, trace_id, status, outcome, source, installation_id, channel_session_id, message")
     .eq("workspace_id", workspace.id).eq("idempotency_key", idempotencyKey).maybeSingle();
-  let interactionId: string;
-  if (existing.data) {
-    if (existing.data.status !== "failed") return { duplicate: true, interaction: existing.data };
-    const reset = await admin.from("interactions").update({ status: "received", outcome: {} })
-      .eq("id", existing.data.id).eq("workspace_id", workspace.id).eq("status", "failed");
-    if (reset.error) throw new Error("INTERACTION_RETRY_FAILED");
-    interactionId = existing.data.id as string;
-  } else {
-    const inserted = await admin.from("interactions").insert({
-      workspace_id: workspace.id,
-      customer_id: customerId,
-      installation_id: installationId,
-      channel_session_id: input.channelSessionId ?? null,
-      source,
-      status: "received",
-      message,
-      idempotency_key: idempotencyKey,
-    }).select("id").single();
-    if (inserted.error || !inserted.data) {
-      if (inserted.error?.code === "23505") {
-        const duplicate = await admin.from("interactions").select("id, customer_id, trace_id, status, outcome")
-          .eq("workspace_id", workspace.id).eq("idempotency_key", idempotencyKey).maybeSingle();
-        if (duplicate.data) return { duplicate: true, interaction: duplicate.data };
-      }
-      throw new Error("INTERACTION_CREATE_FAILED");
+  const replay = (row: any) => {
+    if (row.source !== source || row.installation_id !== installationId ||
+      row.channel_session_id !== (input.channelSessionId ?? null) ||
+      row.customer_id !== customerId || row.message !== message) {
+      throw new EdgeIntakeError("idempotency_conflict", 409);
     }
-    interactionId = inserted.data.id as string;
+    // A failed attempt may have persisted a trace or review before failure.
+    // Do not rerun non-transactional side effects until explicitly reconciled.
+    if (row.status === "failed") throw new EdgeIntakeError("interaction_recovery_required", 503);
+    return { duplicate: true as const, interaction: {
+      id: row.id, customer_id: row.customer_id, trace_id: row.trace_id,
+      status: row.status, outcome: row.outcome,
+    } };
+  };
+  const existing = await lookup();
+  if (existing.error) throw new Error("INTERACTION_LOOKUP_FAILED");
+  if (existing.data) return replay(existing.data);
+
+  const inserted = await admin.from("interactions").insert({
+    workspace_id: workspace.id,
+    customer_id: customerId,
+    installation_id: installationId,
+    channel_session_id: input.channelSessionId ?? null,
+    source,
+    status: "received",
+    message,
+    idempotency_key: idempotencyKey,
+  }).select("id").single();
+  if (inserted.error || !inserted.data) {
+    if (inserted.error?.code === "23505") {
+      const duplicate = await lookup();
+      if (!duplicate.error && duplicate.data) return replay(duplicate.data);
+    }
+    throw new Error("INTERACTION_CREATE_FAILED");
   }
+  const interactionId = inserted.data.id as string;
   const traceId = `qn_${crypto.randomUUID()}`;
   let traceRecordId: string | null = null;
   try {
@@ -161,7 +173,7 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
     }).eq("id", interactionId).eq("workspace_id", workspace.id);
     if (updated.error) throw new Error("INTERACTION_UPDATE_FAILED");
     return {
-      duplicate: false,
+      duplicate: false as const,
       trace: { traceId, workspaceId: workspace.id, interactionId, customerId, executionVersion: "edge-workspace-4", intent, qualification, knowledge, policy, workflow, escalation, actionProposal, outcome },
     };
   } catch (error) {
