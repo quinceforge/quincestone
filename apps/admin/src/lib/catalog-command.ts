@@ -31,6 +31,17 @@ export function parseCatalogCommand(form: FormData) {
     if (!["yes","no"].includes(active) || (active === "yes" && !price) || (price && (!/^\d+$/.test(price) || Number(price)<1 || Number(price)>2147483647))) throw new Error("Use a positive integer minor-unit price for an active variant.");
     return { name:"commerce_save_private_variant",args:{...base,target_variant:variant||null,target_sku:sku,target_currency:currency,target_price:price?Number(price):null,target_active:active==="yes"},admin:false };
   }
+  if (action === "supplier-record") return {name:"commerce_record_supplier",args:{...base,target_name:required("supplierName",160),target_platform:required("source",160),evidence_note:required("evidence",2000,10)},admin:false};
+  if (action === "supplier-approve") {
+    const supplier=get("supplier");
+    if(!uuid.test(supplier)) throw new Error("Select a recorded supplier.");
+    return {name:"commerce_approve_supplier",args:{...base,target_supplier:supplier,evidence_note:required("evidence",2000,10)},admin:true};
+  }
+  if (action === "supplier-select") {
+    const supplier=get("supplier"),variant=get("variant"),cost=get("cost"),currency=get("currency");
+    if(!uuid.test(supplier)||!uuid.test(variant)||!["NGN","USD","GBP","AED"].includes(currency)||!/^\d+$/.test(cost)||Number(cost)<1||Number(cost)>2147483647) throw new Error("Select a supplier and SKU, and enter a positive quoted minor-unit cost.");
+    return {name:"commerce_select_supplier",args:{...base,target_variant:variant,target_supplier:supplier,target_supplier_sku:required("supplierSku",160),target_currency:currency,target_cost:Number(cost),evidence_note:required("evidence",2000,10)},admin:false};
+  }
   if (action === "review") {
     const gate = get("gate"), pass = get("pass");
     if (!reviewGates.some(([key])=>key===gate) || !["yes","no"].includes(pass)) throw new Error("Select a review gate and decision.");
