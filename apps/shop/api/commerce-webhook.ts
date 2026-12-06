@@ -100,6 +100,7 @@ export default async function handler(req: any, res: any) {
       received: true,
       ...(result.duplicate === true ? { duplicate: true } : {}),
       ...(result.reconciled === false ? { reconciled: false } : {}),
+      ...(result.review === true ? { review: true } : {}),
     });
   } catch {
     // Return a retryable response. The database transaction rolls back its event
