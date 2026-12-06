@@ -24,12 +24,13 @@ describe("QEU Phase 1 Shop boundaries", () => {
     render(<ShopEliteProduct slug="not-published" />);
     expect(await screen.findByText(/This product is not published/i)).toBeTruthy();
   });
-  it("routes durable customer identity through the canonical App Account", () => {
+  it("delegates identity to Quincestone Account with an allowlisted return", () => {
     const layout = readRepo("apps/shop/src/components/ShopLayout.tsx");
     const routes = readRepo("apps/shop/src/app/[[...slug]]/page.tsx");
-    expect(layout).toContain('const account = "https://app.quincestone.com"');
-    expect(layout).toContain('href="https://app.quincestone.com/account/businesses">Businesses</a>');
-    expect(routes).toContain('href="https://app.quincestone.com/account/orders"');
-    expect(`${layout}\n${routes}`).not.toContain("https://account.quincestone.com");
+    expect(layout).toContain("const account = QUINCESTONE_SURFACE_ORIGINS.account");
+    expect(layout).toContain('accountSignInUrl("shop", pathname)');
+    expect(layout).toContain("href={`${businessOs}/account/businesses`}>Businesses</a>");
+    expect(routes).toContain('href="https://account.quincestone.com/orders"');
+    expect(`${layout}\n${routes}`).not.toContain("https://app.quincestone.com/sign-in");
   });
 });
