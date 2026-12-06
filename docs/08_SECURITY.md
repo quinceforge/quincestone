@@ -2,7 +2,7 @@
 
 ## Public Edge channels
 
-The public gateway requires an active installation, an exact allowed Origin, bounded input, a client-generated idempotency key and durable rate-limit capacity. OPTIONS performs the same installation/origin validation and grants no authority. Responses exclude workspace IDs, policies, knowledge content, traces, operator notes and credentials. Raw client addresses are not persisted; only a one-way request-window fingerprint is stored. Origin is defense in depth, not authentication.
+The public gateway requires an active installation, an exact allowed Origin, bounded input, a client-generated idempotency key and durable rate-limit capacity. OPTIONS performs the same installation/origin validation and grants no authority. Responses exclude workspace IDs, policies, knowledge content, traces, operator notes and credentials. Raw client addresses are not persisted; only a one-way request-window fingerprint is stored. Origin is defense in depth, not authentication. The public key and opaque session/idempotency identifiers confer no authority. Replays must match the originating channel and request, including after a uniqueness race; a conflicting key returns 409 without disclosing record details. Public receipts use fixed text rather than persisted outcome content. Failed partial processing is fail-closed pending reconciliation; transactional trace/review recovery and trusted proxy/rate-limit configuration remain release gates.
 
 ## Purpose
 
