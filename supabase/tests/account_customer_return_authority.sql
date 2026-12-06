@@ -1,4 +1,5 @@
--- Disposable database only. Synthetic fixtures rollback.
+-- Disposable database only. Synthetic fixtures rollback. Ported from the PGlite
+-- fixture of PR #162 to real Supabase roles and request.jwt.claims.
 begin;
 insert into auth.users (id,email) values
  ('10000000-0000-4000-8000-000000000001','account-a@example.invalid'),
@@ -6,7 +7,7 @@ insert into auth.users (id,email) values
 insert into public.commerce_customers (id,auth_user_id,name,email) values
  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','B','account-b@example.invalid');
 set local role authenticated;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims',json_build_object('sub','10000000-0000-4000-8000-000000000001','role','authenticated','aal','aal1')::text,true);
 do $$ begin
   begin
     insert into public.commerce_customers(auth_user_id,email,name) values (auth.uid(),'forged@example.invalid','A');
@@ -70,7 +71,7 @@ do $$ declare changed integer; begin
     raise exception 'direct return insert allowed';
   exception when insufficient_privilege then null; end;
 end $$;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims',json_build_object('sub','10000000-0000-4000-8000-000000000002','role','authenticated','aal','aal1')::text,true);
 do $$ begin
   if exists(select id from public.commerce_returns) or exists(select return_id from public.commerce_return_items) then
     raise exception 'other customer or mismatched return exposed to second identity';
