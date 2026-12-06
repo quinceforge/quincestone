@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { runEdgePipeline } from "../_shared/edge-pipeline.ts";
-import { EdgeIntakeError, readEdgeJson } from "../_shared/edge-intake.ts";
+import { EDGE_INTAKE_ERROR_MESSAGES, EdgeIntakeError, readEdgeJson } from "../_shared/edge-intake.ts";
 
 const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" } });
 
@@ -41,8 +41,7 @@ Deno.serve(async (req) => {
     return json(await runEdgePipeline({ admin, workspace, message, customerId, idempotencyKey, source: "app" }));
   } catch (error) {
     if (error instanceof EdgeIntakeError) {
-      return json({ error: { code: error.code, message: error.status === 409
-        ? "This request identifier cannot be reused." : "The interaction requires reconciliation before retry." } }, error.status);
+      return json({ error: { code: error.code, message: EDGE_INTAKE_ERROR_MESSAGES[error.code] } }, error.status);
     }
     console.error(JSON.stringify({ code: "workspace_edge_failed", error: error instanceof Error ? error.message : "unknown" }));
     return json({ error: { code: "runtime_failure", message: "The workspace intelligence runtime could not complete this request." } }, 500);

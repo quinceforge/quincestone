@@ -1,4 +1,4 @@
-import { EdgeIntakeError } from "./edge-intake.ts";
+import { EdgeIntakeError, edgeIntakeErrorFromSqlState } from "./edge-intake.ts";
 
 type AdminClient = any;
 
@@ -47,139 +47,166 @@ function overlapScore(message: string, content: string) {
   return overlap;
 }
 
+const EXECUTION_VERSION = "edge-workspace-5";
+const LEASE_SECONDS = 60;
+
+type Received = { interaction_id: string; state: string; duplicate: boolean };
+type Claimed = { claim_token: string | null; attempt: number; state: string };
+type Completed = { state: string; trace_id: string | null; duplicate: boolean };
+
+async function rpc<T>(admin: AdminClient, fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await admin.rpc(fn, args);
+  if (error) throw edgeIntakeErrorFromSqlState(error.code) ?? new Error(`${fn.toUpperCase()}_FAILED`);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (row === undefined || row === null) throw new Error(`${fn.toUpperCase()}_EMPTY`);
+  return row as T;
+}
+
+/**
+ * Durable intake: receive (idempotent), claim (lease), decide (read-only), complete
+ * (one transaction). See docs/06_EDGE_ARCHITECTURE.md for the state machine. A crash at
+ * any point leaves either nothing or a resumable job; retrying with the same idempotency
+ * key resumes it instead of duplicating traces or reviews.
+ */
 export async function runEdgePipeline(input: EdgePipelineInput) {
   const { admin, workspace, message, idempotencyKey, source } = input;
   const customerId = input.customerId ?? null;
   const installationId = input.installationId ?? null;
 
-  // The database keeps workspace-wide uniqueness. A collision is not authority
-  // to read/reuse an interaction from another channel, customer or payload.
-  const lookup = () => admin.from("interactions")
-    .select("id, customer_id, trace_id, status, outcome, source, installation_id, channel_session_id, message")
-    .eq("workspace_id", workspace.id).eq("idempotency_key", idempotencyKey).maybeSingle();
-  const replay = (row: any) => {
-    if (row.source !== source || row.installation_id !== installationId ||
-      row.channel_session_id !== (input.channelSessionId ?? null) ||
-      row.customer_id !== customerId || row.message !== message) {
-      throw new EdgeIntakeError("idempotency_conflict", 409);
-    }
-    // A failed attempt may have persisted a trace or review before failure.
-    // Do not rerun non-transactional side effects until explicitly reconciled.
-    if (row.status === "failed") throw new EdgeIntakeError("interaction_recovery_required", 503);
-    return { duplicate: true as const, interaction: {
-      id: row.id, customer_id: row.customer_id, trace_id: row.trace_id,
-      status: row.status, outcome: row.outcome,
-    } };
+  const received = await rpc<Received>(admin, "edge_intake_receive", {
+    target_workspace_id: workspace.id,
+    target_idempotency_key: idempotencyKey,
+    target_source: source,
+    target_message: message,
+    target_installation_id: installationId,
+    target_channel_session_id: input.channelSessionId ?? null,
+    target_customer_id: customerId,
+  });
+  const interactionId = received.interaction_id;
+  const replay = async () => {
+    const { data, error } = await admin.from("interactions")
+      .select("id, customer_id, trace_id, status, outcome")
+      .eq("id", interactionId).eq("workspace_id", workspace.id).maybeSingle();
+    if (error || !data) throw new Error("INTERACTION_LOOKUP_FAILED");
+    return { duplicate: true as const, interaction: data as { id: string; customer_id: string | null; trace_id: string | null; status: string; outcome: unknown } };
   };
-  const existing = await lookup();
-  if (existing.error) throw new Error("INTERACTION_LOOKUP_FAILED");
-  if (existing.data) return replay(existing.data);
+  if (received.state === "processed") return replay();
 
-  const inserted = await admin.from("interactions").insert({
-    workspace_id: workspace.id,
-    customer_id: customerId,
-    installation_id: installationId,
-    channel_session_id: input.channelSessionId ?? null,
-    source,
-    status: "received",
-    message,
-    idempotency_key: idempotencyKey,
-  }).select("id").single();
-  if (inserted.error || !inserted.data) {
-    if (inserted.error?.code === "23505") {
-      const duplicate = await lookup();
-      if (!duplicate.error && duplicate.data) return replay(duplicate.data);
-    }
-    throw new Error("INTERACTION_CREATE_FAILED");
+  const claim = await rpc<Claimed>(admin, "edge_intake_claim", {
+    target_interaction_id: interactionId, target_workspace_id: workspace.id, lease_seconds: LEASE_SECONDS,
+  });
+  if (!claim.claim_token) {
+    if (claim.state === "processed") return replay();
+    if (claim.state === "processing") throw new EdgeIntakeError("interaction_in_progress", 409);
+    throw new EdgeIntakeError("interaction_recovery_required", 409);
   }
-  const interactionId = inserted.data.id as string;
-  const traceId = `qn_${crypto.randomUUID()}`;
-  let traceRecordId: string | null = null;
-  try {
-    const { data: businessContextRow } = await admin.from("workspace_business_context")
-      .select("description, offerings, primary_customers, operating_region, website, updated_at")
-      .eq("workspace_id", workspace.id).maybeSingle();
-    const businessContext = businessContextRow ?? null;
-    const intent = classify(message, businessContext?.offerings ?? []);
-    const qualification = {
-      status: intent.clarificationRequired ? "needs_clarification" : "qualified",
-      reasonCodes: intent.clarificationRequired ? ["LOW_CONFIDENCE_INTENT"] : [intent.primary.toUpperCase(), ...(intent.offeringMatches.length ? ["BUSINESS_OFFERING_MATCH"] : [])],
-      nextRequiredInformation: intent.clarificationRequired ? ["specific request details"] : [],
-    };
-    const { data: knowledgeRows } = await admin.from("knowledge_documents")
-      .select("id, title, content, version").eq("workspace_id", workspace.id).eq("status", "active")
-      .order("updated_at", { ascending: false }).limit(20);
-    const knowledge = {
-      matches: (knowledgeRows ?? []).map((row: any) => ({ ...row, score: overlapScore(message, row.content) }))
-        .filter((row: any) => row.score > 0).sort((a: any, b: any) => b.score - a.score).slice(0, 5)
-        .map(({ id, title, version, score }: any) => ({ id, title, version, score })),
-    };
-    const { data: policyRows } = await admin.from("policies")
-      .select("id, name, description, effect, priority, status").eq("workspace_id", workspace.id)
-      .eq("status", "active").order("priority", { ascending: true }).limit(20);
-    const policies = policyRows ?? [];
-    const strongestEffect = policies.some((p: any) => p.effect === "deny") ? "deny"
-      : policies.some((p: any) => p.effect === "constrain") ? "constrain"
-      : policies.some((p: any) => p.effect === "require_review") ? "require_review" : "allow";
-    const policy = {
-      source: policies.length ? "workspace" : "system-default",
-      decisions: policies.length
-        ? policies.map((p: any) => ({ id: p.id, result: p.effect, explanation: p.description, priority: p.priority }))
-        : [{ id: "system-human-boundary-v1", result: "require_review", explanation: "No workspace policy has authorized autonomous external side effects; proposed actions remain reviewable.", priority: 100 }],
-    };
-    const workflowName = intent.primary === "booking_request" ? "booking-intake"
-      : intent.primary === "quote_request" ? "quote-intake"
-      : intent.primary === "support_request" ? "support-intake"
-      : intent.primary === "service_request" ? "service-intake" : "general-inquiry";
-    const workflow = { name: workflowName, route: intent.primary, status: qualification.status };
-    const consequential = ["booking_request", "quote_request", "support_request"].includes(intent.primary);
-    const humanReviewRequired = intent.clarificationRequired || consequential || strongestEffect !== "allow";
-    const escalation = {
-      required: humanReviewRequired,
-      reason: intent.clarificationRequired ? "Low-confidence interpretation" : consequential ? "Proposed action may affect a customer or external system" : strongestEffect !== "allow" ? "Workspace policy requires review or constrains execution" : null,
-      priority: intent.urgency === "high" ? "high" : humanReviewRequired ? "normal" : "low",
-      safeNextAction: humanReviewRequired ? "Present the proposed next step for human review." : "Record the interaction without external side effects.",
-    };
-    const actionProposal = {
-      kind: humanReviewRequired ? "human_review" : "record_only", execute: false,
-      authorizationRequired: consequential, externalSideEffect: false,
-      description: humanReviewRequired ? `Review the ${workflowName} proposal before any external action.` : `Record ${workflowName} without external side effects.`,
-    };
-    const outcome = qualification.status === "needs_clarification"
-      ? { status: "needs_information", summary: "More information is required before the business can determine a next step." }
-      : humanReviewRequired
-        ? { status: "ready_for_review", summary: "The request was received and routed for business review." }
-        : { status: "recorded", summary: "The request was received by the business." };
+  const claimToken = claim.claim_token;
 
-    const traceInsert = await admin.from("intelligence_traces").insert({
-      trace_id: traceId, mode: "workspace", tenant_key: `workspace:${workspace.id}`,
-      workspace_id: workspace.id, interaction_id: interactionId, customer_id: customerId,
-      execution_version: "edge-workspace-4", observed_facts: { source, installationId, messageLength: message.length, messageReceived: true, businessContext: businessContext ? { available: true, description: businessContext.description, offerings: businessContext.offerings, primaryCustomers: businessContext.primary_customers, operatingRegion: businessContext.operating_region, website: businessContext.website, updatedAt: businessContext.updated_at, offeringMatches: intent.offeringMatches } : { available: false, offeringMatches: [] } },
-      intent, qualification, policy, workflow, escalation, action_proposal: actionProposal, outcome,
-      status: "completed", duration_ms: 0,
-    }).select("id").single();
-    if (traceInsert.error || !traceInsert.data) throw new Error("TRACE_CREATE_FAILED");
-    traceRecordId = traceInsert.data.id as string;
-    if (humanReviewRequired) {
-      const review = await admin.from("human_reviews").insert({
-        workspace_id: workspace.id, interaction_id: interactionId, customer_id: customerId,
-        trace_id: traceRecordId, status: "pending", priority: escalation.priority,
-        reason: escalation.reason ?? "Human review is required by the governed action boundary.", proposed_action: actionProposal,
-      });
-      if (review.error) throw new Error("REVIEW_CREATE_FAILED");
-    }
-    const updated = await admin.from("interactions").update({
-      status: humanReviewRequired ? "escalated" : "qualified", intent, qualification, outcome, trace_id: traceId,
-    }).eq("id", interactionId).eq("workspace_id", workspace.id);
-    if (updated.error) throw new Error("INTERACTION_UPDATE_FAILED");
-    return {
-      duplicate: false as const,
-      trace: { traceId, workspaceId: workspace.id, interactionId, customerId, executionVersion: "edge-workspace-4", intent, qualification, knowledge, policy, workflow, escalation, actionProposal, outcome },
-    };
+  let decision: Awaited<ReturnType<typeof decide>>;
+  let completed: Completed;
+  try {
+    decision = await decide(admin, workspace, message, source, installationId);
+    completed = await rpc<Completed>(admin, "edge_intake_complete", {
+      target_interaction_id: interactionId,
+      target_claim_token: claimToken,
+      target_interaction_status: decision.humanReviewRequired ? "escalated" : "qualified",
+      target_trace: decision.trace,
+      target_review: decision.review,
+    });
   } catch (error) {
-    await admin.from("interactions").update({ status: "failed", outcome: { status: "failed", summary: "Processing did not complete." } })
-      .eq("id", interactionId).eq("workspace_id", workspace.id);
-    if (traceRecordId) await admin.from("intelligence_traces").update({ status: "failed" }).eq("id", traceRecordId);
+    if (!(error instanceof EdgeIntakeError)) {
+      // Release the claim so a retry can resume. If this also fails, the lease expires.
+      await admin.rpc("edge_intake_fail", {
+        target_interaction_id: interactionId, target_claim_token: claimToken,
+        target_error_code: "processing_error", target_retryable: true,
+      }).then(() => undefined, () => undefined);
+    }
     throw error;
   }
+  if (completed.state === "failed_terminal") throw new EdgeIntakeError("installation_unavailable", 404);
+  if (completed.duplicate) return replay();
+  const { intent, qualification, knowledge, policy, workflow, escalation, actionProposal, outcome } = decision.result;
+  return {
+    duplicate: false as const,
+    trace: {
+      traceId: completed.trace_id as string, workspaceId: workspace.id, interactionId, customerId,
+      executionVersion: EXECUTION_VERSION, intent, qualification, knowledge, policy, workflow, escalation, actionProposal, outcome,
+    },
+  };
+}
+
+// Deterministic decision from durable workspace context. Read-only: every write happens in
+// edge_intake_complete. A failed read fails the attempt (retryable) instead of silently
+// deciding without knowledge or policy.
+async function decide(admin: AdminClient, workspace: EdgePipelineInput["workspace"], message: string,
+  source: EdgePipelineInput["source"], installationId: string | null) {
+  const context = await admin.from("workspace_business_context")
+    .select("description, offerings, primary_customers, operating_region, website, updated_at")
+    .eq("workspace_id", workspace.id).maybeSingle();
+  if (context.error) throw new Error("CONTEXT_READ_FAILED");
+  const businessContext = context.data ?? null;
+  const intent = classify(message, businessContext?.offerings ?? []);
+  const qualification = {
+    status: intent.clarificationRequired ? "needs_clarification" : "qualified",
+    reasonCodes: intent.clarificationRequired ? ["LOW_CONFIDENCE_INTENT"] : [intent.primary.toUpperCase(), ...(intent.offeringMatches.length ? ["BUSINESS_OFFERING_MATCH"] : [])],
+    nextRequiredInformation: intent.clarificationRequired ? ["specific request details"] : [],
+  };
+  const knowledgeRows = await admin.from("knowledge_documents")
+    .select("id, title, content, version").eq("workspace_id", workspace.id).eq("status", "active")
+    .order("updated_at", { ascending: false }).limit(20);
+  if (knowledgeRows.error) throw new Error("KNOWLEDGE_READ_FAILED");
+  const knowledge = {
+    matches: (knowledgeRows.data ?? []).map((row: any) => ({ ...row, score: overlapScore(message, row.content) }))
+      .filter((row: any) => row.score > 0).sort((a: any, b: any) => b.score - a.score).slice(0, 5)
+      .map(({ id, title, version, score }: any) => ({ id, title, version, score })),
+  };
+  const policyRows = await admin.from("policies")
+    .select("id, name, description, effect, priority, status").eq("workspace_id", workspace.id)
+    .eq("status", "active").order("priority", { ascending: true }).limit(20);
+  if (policyRows.error) throw new Error("POLICY_READ_FAILED");
+  const policies = policyRows.data ?? [];
+  const strongestEffect = policies.some((p: any) => p.effect === "deny") ? "deny"
+    : policies.some((p: any) => p.effect === "constrain") ? "constrain"
+    : policies.some((p: any) => p.effect === "require_review") ? "require_review" : "allow";
+  const policy = {
+    source: policies.length ? "workspace" : "system-default",
+    decisions: policies.length
+      ? policies.map((p: any) => ({ id: p.id, result: p.effect, explanation: p.description, priority: p.priority }))
+      : [{ id: "system-human-boundary-v1", result: "require_review", explanation: "No workspace policy has authorized autonomous external side effects; proposed actions remain reviewable.", priority: 100 }],
+  };
+  const workflowName = intent.primary === "booking_request" ? "booking-intake"
+    : intent.primary === "quote_request" ? "quote-intake"
+    : intent.primary === "support_request" ? "support-intake"
+    : intent.primary === "service_request" ? "service-intake" : "general-inquiry";
+  const workflow = { name: workflowName, route: intent.primary, status: qualification.status };
+  const consequential = ["booking_request", "quote_request", "support_request"].includes(intent.primary);
+  const humanReviewRequired = intent.clarificationRequired || consequential || strongestEffect !== "allow";
+  const escalation = {
+    required: humanReviewRequired,
+    reason: intent.clarificationRequired ? "Low-confidence interpretation" : consequential ? "Proposed action may affect a customer or external system" : strongestEffect !== "allow" ? "Workspace policy requires review or constrains execution" : null,
+    priority: intent.urgency === "high" ? "high" : humanReviewRequired ? "normal" : "low",
+    safeNextAction: humanReviewRequired ? "Present the proposed next step for human review." : "Record the interaction without external side effects.",
+  };
+  const actionProposal = {
+    kind: humanReviewRequired ? "human_review" : "record_only", execute: false,
+    authorizationRequired: consequential, externalSideEffect: false,
+    description: humanReviewRequired ? `Review the ${workflowName} proposal before any external action.` : `Record ${workflowName} without external side effects.`,
+  };
+  const outcome = qualification.status === "needs_clarification"
+    ? { status: "needs_information", summary: "More information is required before the business can determine a next step." }
+    : humanReviewRequired
+      ? { status: "ready_for_review", summary: "The request was received and routed for business review." }
+      : { status: "recorded", summary: "The request was received by the business." };
+  return {
+    humanReviewRequired,
+    result: { intent, qualification, knowledge, policy, workflow, escalation, actionProposal, outcome },
+    trace: {
+      execution_version: EXECUTION_VERSION,
+      observed_facts: { source, installationId, messageLength: message.length, messageReceived: true, businessContext: businessContext ? { available: true, description: businessContext.description, offerings: businessContext.offerings, primaryCustomers: businessContext.primary_customers, operatingRegion: businessContext.operating_region, website: businessContext.website, updatedAt: businessContext.updated_at, offeringMatches: intent.offeringMatches } : { available: false, offeringMatches: [] } },
+      intent, qualification, policy, workflow, escalation, action_proposal: actionProposal, outcome, duration_ms: 0,
+    },
+    review: humanReviewRequired
+      ? { priority: escalation.priority, reason: escalation.reason ?? "Human review is required by the governed action boundary.", proposed_action: actionProposal }
+      : null,
+  };
 }

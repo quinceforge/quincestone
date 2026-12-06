@@ -54,6 +54,8 @@ Before any production release:
 
 Deploy the database migration before the gateway and updated authenticated function. Deploy `edge-channel-gateway` with platform JWT verification disabled because it performs its own installation/origin gate; keep `edge-workspace` JWT verification enabled. Configure the Business OS with the verified asset and gateway URLs, then test one marked installation from an approved and an unapproved origin. Disable or revoke the installation to stop new public intake. Do not reuse a production installation for preview.
 
+Migrations `20261207020000_edge_intake_processing_state.sql` and `20261207020100_edge_installation_rate_limits.sql` must be applied before `edge-channel-gateway`, `edge-workspace` and `edge-intelligence` are redeployed from the same source, because the functions call `edge_intake_*` and `consume_edge_installation_quota`. Functions deployed from older source keep working against the superseded `consume_edge_intake_quota` and their old direct writes until redeployed, but interactions they write after the migration have no job row and replay as 409, so redeploy all three functions immediately after the migration. After deployment, probe one request to confirm `CF-Connecting-IP` reaches the gateway, and review `private.edge_intake_jobs` rows backfilled as `failed_terminal` for reconciliation.
+
 ## Historical Vercel snapshot from 2026-09-23
 
 **Evidence status:** **SUPERSEDED** by the 2026-11-22 inventory. The following records describe the original inspection.
