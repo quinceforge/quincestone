@@ -2,7 +2,7 @@
   "name": "@quincestone/types",
   "private": true,
   "version": "1.0.0",
-  "exports": { "./intelligence": "./src/intelligence.ts", "./tenant": "./src/tenant.ts" },
+  "exports": { "./auth": "./src/auth.ts", "./intelligence": "./src/intelligence.ts", "./tenant": "./src/tenant.ts" },
   "scripts": { "lint": "tsc --noEmit", "typecheck": "tsc --noEmit", "test": "vitest run --passWithNoTests", "check": "pnpm lint && pnpm typecheck && pnpm test" },
   "dependencies": { "zod": "^3.25.0" },
   "devDependencies": { "typescript": "^5.5.0", "vitest": "^3.0.0" }
