@@ -1,34 +1,40 @@
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { createAdminServerClient } from "@/lib/supabase/server";
+import { authorityCode, decidePlatformAccess, type PlatformAccess, type PlatformAuthorityCode, type PlatformRole } from "@/lib/platform-access";
 
-export type PlatformRole = "admin" | "operator";
+export type { PlatformRole };
 
-async function getServerClient() {
-  const cookieStore = await cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll(); },
-        setAll(cookiesToSet) {
-          try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); } catch {}
-        },
-      },
-    },
-  );
+export class PlatformAuthorityError extends Error {
+  constructor(readonly code: PlatformAuthorityCode) {
+    super(code);
+    this.name = "PlatformAuthorityError";
+  }
 }
 
+// Asks the database, as the signed-in identity, for its own platform authority. Any
+// configuration, network or RPC failure resolves to forbidden.
+async function readPlatformAccess(required: PlatformRole) {
+  try {
+    const supabase = await createAdminServerClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) return { user: null, access: { status: "unauthenticated" } as PlatformAccess };
+    const { data, error } = await supabase.rpc("platform_session_authority");
+    return { user, access: decidePlatformAccess({ authenticated: true, authority: error ? null : data }, required) };
+  } catch {
+    return { user: null, access: { status: "forbidden" } as PlatformAccess };
+  }
+}
+
+export async function resolvePlatformAccess(required: PlatformRole = "operator") {
+  return (await readPlatformAccess(required)).access;
+}
+
+// Throws PlatformAuthorityError (message Unauthenticated, MfaRequired or Forbidden) unless the
+// caller holds the required role in an aal2 session.
 export async function requirePlatformRole(required: PlatformRole = "admin") {
-  const supabase = await getServerClient();
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) throw new Error("Unauthenticated");
-
-  const functionName = required === "admin" ? "is_platform_admin" : "is_platform_operator";
-  const { data: allowed, error } = await supabase.rpc(functionName, { target_user: user.id });
-  if (error || allowed !== true) throw new Error("Forbidden");
-
-  return { user, role: required };
+  const { user, access } = await readPlatformAccess(required);
+  const code = authorityCode(access);
+  if (code || access.status !== "authorized" || !user) throw new PlatformAuthorityError(code ?? "Forbidden");
+  return { user, role: access.role };
 }
 
 export async function recordPlatformAudit(input: {
@@ -37,9 +43,9 @@ export async function recordPlatformAudit(input: {
   resourceId?: string | null;
   metadata?: Record<string, unknown>;
 }) {
-  const supabase = await getServerClient();
+  const supabase = await createAdminServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) throw new Error("Unauthenticated");
+  if (userError || !user) throw new PlatformAuthorityError("Unauthenticated");
   const { data, error } = await supabase.rpc("record_platform_audit", {
     target_actor: user.id,
     target_action: input.action,
