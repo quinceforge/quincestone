@@ -1,0 +1,12 @@
+{
+  "reduce": {
+    "standard": "0ms",
+    "slow": "0ms",
+    "page": "0ms",
+    "distance": "0px",
+    "fast": "120ms",
+    "toastAnimation": "none"
+  },
+  "normalStandard": "200ms",
+  "pass": true
+}

@@ -1,0 +1,983 @@
+{
+  "generated": "2026-12-06T15:51:56.454Z",
+  "overflow": [
+    {
+      "app": "web",
+      "width": 320,
+      "pass": true,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "offenders": []
+    },
+    {
+      "app": "web",
+      "width": 390,
+      "pass": true,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "app": "web",
+      "width": 834,
+      "pass": true,
+      "scrollWidth": 834,
+      "clientWidth": 834,
+      "offenders": []
+    },
+    {
+      "app": "web",
+      "width": 1024,
+      "pass": true,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "offenders": []
+    },
+    {
+      "app": "web",
+      "width": 1440,
+      "pass": true,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "app": "web",
+      "width": 1920,
+      "pass": true,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "offenders": []
+    },
+    {
+      "app": "shop",
+      "width": 320,
+      "pass": true,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "offenders": []
+    },
+    {
+      "app": "shop",
+      "width": 390,
+      "pass": true,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "app": "shop",
+      "width": 834,
+      "pass": true,
+      "scrollWidth": 834,
+      "clientWidth": 834,
+      "offenders": []
+    },
+    {
+      "app": "shop",
+      "width": 1024,
+      "pass": true,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "offenders": []
+    },
+    {
+      "app": "shop",
+      "width": 1440,
+      "pass": true,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "app": "shop",
+      "width": 1920,
+      "pass": true,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "offenders": []
+    },
+    {
+      "app": "account",
+      "width": 320,
+      "pass": true,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "offenders": []
+    },
+    {
+      "app": "account",
+      "width": 390,
+      "pass": true,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "app": "account",
+      "width": 834,
+      "pass": true,
+      "scrollWidth": 834,
+      "clientWidth": 834,
+      "offenders": []
+    },
+    {
+      "app": "account",
+      "width": 1024,
+      "pass": true,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "offenders": []
+    },
+    {
+      "app": "account",
+      "width": 1440,
+      "pass": true,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "app": "account",
+      "width": 1920,
+      "pass": true,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "offenders": []
+    },
+    {
+      "app": "business-os",
+      "width": 320,
+      "pass": true,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "offenders": []
+    },
+    {
+      "app": "business-os",
+      "width": 390,
+      "pass": true,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "app": "business-os",
+      "width": 834,
+      "pass": true,
+      "scrollWidth": 834,
+      "clientWidth": 834,
+      "offenders": []
+    },
+    {
+      "app": "business-os",
+      "width": 1024,
+      "pass": true,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "offenders": []
+    },
+    {
+      "app": "business-os",
+      "width": 1440,
+      "pass": true,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "app": "business-os",
+      "width": 1920,
+      "pass": true,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "offenders": []
+    },
+    {
+      "app": "deals",
+      "width": 320,
+      "pass": true,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "offenders": []
+    },
+    {
+      "app": "deals",
+      "width": 390,
+      "pass": true,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "app": "deals",
+      "width": 834,
+      "pass": true,
+      "scrollWidth": 834,
+      "clientWidth": 834,
+      "offenders": []
+    },
+    {
+      "app": "deals",
+      "width": 1024,
+      "pass": true,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "offenders": []
+    },
+    {
+      "app": "deals",
+      "width": 1440,
+      "pass": true,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "app": "deals",
+      "width": 1920,
+      "pass": true,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "offenders": []
+    },
+    {
+      "app": "admin",
+      "width": 320,
+      "pass": true,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "offenders": []
+    },
+    {
+      "app": "admin",
+      "width": 390,
+      "pass": true,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "app": "admin",
+      "width": 834,
+      "pass": true,
+      "scrollWidth": 834,
+      "clientWidth": 834,
+      "offenders": []
+    },
+    {
+      "app": "admin",
+      "width": 1024,
+      "pass": true,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "offenders": []
+    },
+    {
+      "app": "admin",
+      "width": 1440,
+      "pass": true,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "app": "admin",
+      "width": 1920,
+      "pass": true,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "offenders": []
+    }
+  ],
+  "axe": [
+    {
+      "target": "web",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 22
+        }
+      ]
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 14
+        }
+      ]
+    },
+    {
+      "target": "shop",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 6
+        }
+      ]
+    },
+    {
+      "target": "shop",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 8
+        }
+      ]
+    },
+    {
+      "target": "account",
+      "width": 1440,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "target": "account",
+      "width": 390,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "target": "business-os",
+      "width": 1440,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "target": "business-os",
+      "width": 390,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "target": "deals",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 2
+        }
+      ]
+    },
+    {
+      "target": "deals",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 2
+        }
+      ]
+    },
+    {
+      "target": "admin",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 4
+        }
+      ]
+    },
+    {
+      "target": "admin",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 7
+        }
+      ]
+    },
+    {
+      "target": "board-04-components-light",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "target": "board-04-components-light",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 46
+        }
+      ]
+    },
+    {
+      "target": "board-05-components-dark",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "target": "board-05-components-dark",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 46
+        }
+      ]
+    },
+    {
+      "target": "board-07-states",
+      "width": 1440,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "target": "board-07-states",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 24
+        }
+      ]
+    },
+    {
+      "target": "board-12-i18n",
+      "width": 1440,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "target": "board-12-i18n",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 10
+        }
+      ]
+    }
+  ],
+  "keyboard": [
+    {
+      "name": "First Tab reaches the skip link",
+      "pass": true,
+      "detail": {
+        "tag": "A",
+        "role": null,
+        "text": "Skip to content",
+        "cls": "qs-skip-link"
+      }
+    },
+    {
+      "name": "Skip link moves focus to main",
+      "pass": true,
+      "detail": "main"
+    },
+    {
+      "name": "Tabs: ArrowRight selects and focuses the next tab, shows its panel",
+      "pass": true,
+      "detail": {
+        "sel": "Two",
+        "foc": "Two",
+        "panelVisible": [
+          "Panel two"
+        ]
+      }
+    },
+    {
+      "name": "Tabs: End moves to the last tab",
+      "pass": true,
+      "detail": "Three"
+    },
+    {
+      "name": "Tabs: ArrowRight wraps to the first tab",
+      "pass": true,
+      "detail": "One"
+    },
+    {
+      "name": "Menu: ArrowDown opens the menu and focuses the first item",
+      "pass": true,
+      "detail": {
+        "tag": "BUTTON",
+        "role": "menuitem",
+        "text": "Rename",
+        "cls": "qs-menu__item"
+      }
+    },
+    {
+      "name": "Menu: ArrowDown moves to the next item",
+      "pass": true,
+      "detail": {
+        "tag": "BUTTON",
+        "role": "menuitem",
+        "text": "Duplicate",
+        "cls": "qs-menu__item"
+      }
+    },
+    {
+      "name": "Menu: ArrowUp wraps to the last item",
+      "pass": true,
+      "detail": {
+        "tag": "BUTTON",
+        "role": "menuitem",
+        "text": "Delete",
+        "cls": "qs-menu__item is-destructive"
+      }
+    },
+    {
+      "name": "Menu: Escape closes and returns focus to the button",
+      "pass": true,
+      "detail": {
+        "expanded": "false",
+        "focusIsButton": true
+      }
+    },
+    {
+      "name": "Dialog: opening moves focus into the dialog",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "name": "Dialog: Tab never reaches content behind the modal",
+      "pass": true,
+      "detail": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "Dialog: Escape closes and returns focus to the opener",
+      "pass": true,
+      "detail": {
+        "open": false,
+        "focus": "open-dialog"
+      }
+    },
+    {
+      "name": "Switch: Space toggles aria-checked",
+      "pass": true,
+      "detail": "true"
+    },
+    {
+      "name": "Table: sort button sets aria-sort and reorders rows",
+      "pass": true,
+      "detail": {
+        "sort": "ascending",
+        "first": "Alpha"
+      }
+    },
+    {
+      "name": "No runtime errors on the hydrated page",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "focus": {
+    "stops": 38,
+    "invisible": [],
+    "pass": true
+  },
+  "reducedMotion": {
+    "reduce": {
+      "standard": "0ms",
+      "slow": "0ms",
+      "page": "0ms",
+      "distance": "0px",
+      "fast": "120ms",
+      "toastAnimation": "none"
+    },
+    "normalStandard": "200ms",
+    "pass": true
+  },
+  "fonts": {
+    "files": [
+      {
+        "file": "InterVariable-cyrillic.woff2",
+        "bytes": 19240
+      },
+      {
+        "file": "InterVariable-greek.woff2",
+        "bytes": 26344
+      },
+      {
+        "file": "InterVariable-latin-ext.woff2",
+        "bytes": 86632
+      },
+      {
+        "file": "InterVariable-latin.woff2",
+        "bytes": 73864
+      },
+      {
+        "file": "JetBrainsMono-Medium-latin.woff2",
+        "bytes": 34524
+      },
+      {
+        "file": "JetBrainsMono-Regular-latin.woff2",
+        "bytes": 33820
+      }
+    ],
+    "originalInterVariableWoff2": 352240,
+    "perPage": [
+      {
+        "app": "web",
+        "requested": [
+          "InterVariable-latin.woff2"
+        ],
+        "bytes": 73864,
+        "loaded": [
+          "Inter Variable 400 600"
+        ]
+      },
+      {
+        "app": "shop",
+        "requested": [
+          "InterVariable-latin.woff2"
+        ],
+        "bytes": 73864,
+        "loaded": [
+          "Inter Variable 400 600"
+        ]
+      },
+      {
+        "app": "account",
+        "requested": [
+          "InterVariable-latin.woff2"
+        ],
+        "bytes": 73864,
+        "loaded": [
+          "Inter Variable 400 600"
+        ]
+      },
+      {
+        "app": "business-os",
+        "requested": [
+          "InterVariable-latin.woff2",
+          "JetBrainsMono-Regular-latin.woff2"
+        ],
+        "bytes": 107684,
+        "loaded": [
+          "Inter Variable 400 600",
+          "JetBrains Mono 400"
+        ]
+      },
+      {
+        "app": "deals",
+        "requested": [
+          "InterVariable-latin.woff2",
+          "JetBrainsMono-Medium-latin.woff2"
+        ],
+        "bytes": 108388,
+        "loaded": [
+          "Inter Variable 400 600",
+          "JetBrains Mono 500"
+        ]
+      },
+      {
+        "app": "admin",
+        "requested": [
+          "InterVariable-latin.woff2",
+          "JetBrainsMono-Regular-latin.woff2"
+        ],
+        "bytes": 107684,
+        "loaded": [
+          "Inter Variable 400 600",
+          "JetBrains Mono 400"
+        ]
+      }
+    ],
+    "pass": true
+  },
+  "rawColours": {
+    "counts": {
+      "components.css": {
+        "hex": 0,
+        "rgb": 0
+      },
+      "compositions.css": {
+        "hex": 0,
+        "rgb": 0
+      },
+      "boards.css": {
+        "hex": 0,
+        "rgb": 0
+      }
+    },
+    "pass": true
+  },
+  "logo": {
+    "rows": [
+      {
+        "dpr": 1,
+        "size": 16,
+        "variant": "master",
+        "selected": false,
+        "parts": 1,
+        "stoneSeparate": false
+      },
+      {
+        "dpr": 1,
+        "size": 16,
+        "variant": "micro",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 16,
+        "variant": "px16",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 20,
+        "variant": "master",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 20,
+        "variant": "micro",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 20,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 24,
+        "variant": "master",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 24,
+        "variant": "micro",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 24,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 32,
+        "variant": "master",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 32,
+        "variant": "micro",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 32,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 48,
+        "variant": "master",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 48,
+        "variant": "micro",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 1,
+        "size": 48,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 16,
+        "variant": "master",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 16,
+        "variant": "micro",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 16,
+        "variant": "px16",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 20,
+        "variant": "master",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 20,
+        "variant": "micro",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 20,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 24,
+        "variant": "master",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 24,
+        "variant": "micro",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 24,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 32,
+        "variant": "master",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 32,
+        "variant": "micro",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 32,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 48,
+        "variant": "master",
+        "selected": true,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 48,
+        "variant": "micro",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      },
+      {
+        "dpr": 2,
+        "size": 48,
+        "variant": "px16",
+        "selected": false,
+        "parts": 2,
+        "stoneSeparate": true
+      }
+    ],
+    "pass": true
+  }
+}

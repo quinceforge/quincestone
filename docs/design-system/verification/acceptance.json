@@ -1,0 +1,1849 @@
+{
+  "generated": "2026-12-06T15:52:01.902Z",
+  "contrast": [
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".qs-text--lead",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Quincestone connects what people need wi",
+      "size": 21,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 7830,
+      "min": 7.21,
+      "p10": 7.21,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".qs-button--primary.qs-button--large[href$=\"discover\"] > .qs-button__label",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "See how it works",
+      "size": 16,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 678,
+      "min": 6.4,
+      "p10": 6.4,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".qs-button--secondary.qs-button--large[href$=\"shop.quincestone.com\"] > .qs-button__label",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Visit Shop",
+      "size": 16,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 411,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".ex-hero__concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 331,
+      "min": 14.24,
+      "p10": 14.24,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "figcaption",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Fig. 1 A foundation laid in courses. Con",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2425,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "figcaption > .ex-num",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Fig. 1",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 117,
+      "min": 7.21,
+      "p10": 7.21,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".ex-thread__step:nth-child(1) > .ex-thread__n",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "01",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 75,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".ex-thread__step:nth-child(1) > h3",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "Understand demand",
+      "size": 16,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 1021,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".ex-thread__step:nth-child(2) > .ex-thread__n",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "02",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 82,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".ex-thread__step:nth-child(2) > h3",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "Build the experience",
+      "size": 16,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 983,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".ex-thread__step:nth-child(3) > .ex-thread__n",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "03",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 84,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".ex-thread__step:nth-child(3) > h3",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "Operate the work",
+      "size": 16,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 811,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".ex-thread__step:nth-child(4) > .ex-thread__n",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "04",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 81,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": ".ex-thread__step:nth-child(4) > h3",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "Learn from outcomes",
+      "size": 16,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 947,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "article:nth-child(1) > figure > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.34,
+      "p10": 6.34,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "article:nth-child(1) > .qs-heading--h3.qs-heading",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Shop",
+      "size": 22,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 434,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "article:nth-child(2) > figure > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.41,
+      "p10": 6.41,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "article:nth-child(2) > .qs-heading--h3.qs-heading",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Account",
+      "size": 22,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 626,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "article:nth-child(3) > figure > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.34,
+      "p10": 6.34,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "article:nth-child(3) > .qs-heading--h3.qs-heading",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Business OS",
+      "size": 22,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 1006,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "article:nth-child(4) > figure > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 331,
+      "min": 14.66,
+      "p10": 14.66,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 1440,
+      "selector": "article:nth-child(4) > .qs-heading--h3.qs-heading",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Deals",
+      "size": 22,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 477,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": ".ex-hero__concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 331,
+      "min": 14.22,
+      "p10": 14.39,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "figcaption",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Fig. 1 A foundation laid in courses. Con",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2425,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "figcaption > .ex-num",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Fig. 1",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 117,
+      "min": 7.21,
+      "p10": 7.21,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(1) > figure > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.34,
+      "p10": 6.34,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(1) > .qs-heading--h3.qs-heading",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Shop",
+      "size": 20.0005,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 384,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(1) > p",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Products chosen to a published standard,",
+      "size": 14,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2300,
+      "min": 7.21,
+      "p10": 7.21,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(2) > figure > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.41,
+      "p10": 6.41,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(2) > .qs-heading--h3.qs-heading",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Account",
+      "size": 20.0005,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 550,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(2) > p",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "One identity for orders, saved items, ad",
+      "size": 14,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2624,
+      "min": 7.21,
+      "p10": 7.21,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(2) > .qs-link[href$=\"account\"]",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Open Account",
+      "size": 14,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 558,
+      "min": 8.12,
+      "p10": 8.12,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(3) > figure > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 310,
+      "min": 6.34,
+      "p10": 6.34,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": ".qs-link[href$=\"business\"]",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "About Business OS",
+      "size": 14,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 775,
+      "min": 8.12,
+      "p10": 8.12,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(4) > figure > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 331,
+      "min": 14.66,
+      "p10": 14.66,
+      "result": "pass"
+    },
+    {
+      "target": "web",
+      "width": 390,
+      "selector": "article:nth-child(4) > .qs-heading--h3.qs-heading",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Deals",
+      "size": 20.0005,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 409,
+      "min": 15.63,
+      "p10": 15.63,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 1440,
+      "selector": ".sx-hero__concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.41,
+      "p10": 6.41,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 1440,
+      "selector": ".sx-dept[href$=\"drive\"] > .concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.41,
+      "p10": 6.41,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 1440,
+      "selector": ".sx-dept[href$=\"living\"] > .concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.34,
+      "p10": 6.34,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 1440,
+      "selector": ".sx-dept[href$=\"travel\"] > .concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.07,
+      "p10": 6.07,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 1440,
+      "selector": ".is-arriving.sx-dept:nth-child(4) > .is-muted.concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.35,
+      "p10": 6.35,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 1440,
+      "selector": ".is-arriving.sx-dept:nth-child(5) > .is-muted.concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 308,
+      "min": 6.76,
+      "p10": 6.76,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 390,
+      "selector": "li:nth-child(5) > .is-unavailable > .qs-department-nav__soon[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because it's partially obscured by another element",
+      "text": "Soon",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 184,
+      "min": 5.14,
+      "p10": 5.14,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 390,
+      "selector": ".sx-hero__concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.41,
+      "p10": 6.41,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 390,
+      "selector": "figcaption",
+      "reason": "Element's background color could not be determined because it is overlapped by another element",
+      "text": "Conceptual still life. Not a Quincestone",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 1173,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 390,
+      "selector": ".sx-dept[href$=\"drive\"] > .concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.41,
+      "p10": 6.41,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 390,
+      "selector": ".sx-dept[href$=\"living\"] > .concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.34,
+      "p10": 6.34,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 390,
+      "selector": ".sx-dept[href$=\"travel\"] > .concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.07,
+      "p10": 6.07,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 390,
+      "selector": ".is-arriving.sx-dept:nth-child(4) > .is-muted.concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 307,
+      "min": 6.35,
+      "p10": 6.35,
+      "result": "pass"
+    },
+    {
+      "target": "shop",
+      "width": 390,
+      "selector": ".is-arriving.sx-dept:nth-child(5) > .is-muted.concept > .concept__frame > .concept__tag[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined because element contains an image node",
+      "text": "Conceptual image",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 308,
+      "min": 6.76,
+      "p10": 6.76,
+      "result": "pass"
+    },
+    {
+      "target": "deals",
+      "width": 1440,
+      "selector": ".is-accent > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "deals",
+      "width": 1440,
+      "selector": ".qs-timeline__event:nth-child(2) > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "deals",
+      "width": 390,
+      "selector": ".is-accent > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "deals",
+      "width": 390,
+      "selector": ".qs-timeline__event:nth-child(2) > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 1440,
+      "selector": ".qs-side-nav__badge",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "2",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 30,
+      "min": 9.02,
+      "p10": 9.02,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 1440,
+      "selector": "#\\:R2l\\:-t0 > .qs-tabs__count",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "2",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 26,
+      "min": 6.05,
+      "p10": 6.05,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 1440,
+      "selector": ".is-error > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 6.05,
+      "p10": 6.05,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 1440,
+      "selector": ".is-success > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 6.05,
+      "p10": 6.05,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 390,
+      "selector": "#\\:R2l\\:-t0 > .qs-tabs__count",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "2",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 26,
+      "min": 6.05,
+      "p10": 6.05,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 390,
+      "selector": "#\\:R2l\\:-t3",
+      "reason": "Element's background color could not be determined because it's partially obscured by another element",
+      "text": "Changes requested1",
+      "size": 14,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 700,
+      "min": 9.61,
+      "p10": 9.61,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 390,
+      "selector": "#\\:R2l\\:-t3 > .qs-tabs__count",
+      "reason": "Element content is too short to determine if it is actual text content",
+      "text": "1",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 23,
+      "min": 6.05,
+      "p10": 6.05,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 390,
+      "selector": "#\\:R2l\\:-t4",
+      "reason": "Element's background color could not be determined because it's partially obscured by another element",
+      "text": "Rejected0",
+      "size": 14,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 371,
+      "min": 9.61,
+      "p10": 9.61,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 390,
+      "selector": "#\\:R2l\\:-t4 > .qs-tabs__count",
+      "reason": "Element content is too short to determine if it is actual text content",
+      "text": "0",
+      "size": 11,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 38,
+      "min": 6.05,
+      "p10": 6.05,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 390,
+      "selector": ".is-error > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 6.05,
+      "p10": 6.05,
+      "result": "pass"
+    },
+    {
+      "target": "admin",
+      "width": 390,
+      "selector": ".is-success > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 6.05,
+      "p10": 6.05,
+      "result": "pass"
+    },
+    {
+      "target": "board-04-components-light",
+      "width": 1440,
+      "selector": ".is-accent > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 5.13,
+      "p10": 5.13,
+      "result": "pass"
+    },
+    {
+      "target": "board-05-components-dark",
+      "width": 1440,
+      "selector": ".is-accent > .qs-timeline__content > .qs-timeline__meta > span[aria-hidden=\"true\"]",
+      "reason": "Element's background color could not be determined due to a pseudo element",
+      "text": "·",
+      "size": 13,
+      "large": false,
+      "need": 4.5,
+      "glyphPixels": 2,
+      "min": 6.05,
+      "p10": 6.05,
+      "result": "pass"
+    }
+  ],
+  "tree": [
+    {
+      "app": "web",
+      "landmarks": [
+        "header",
+        "nav \"Primary\"",
+        "nav \"Primary, mobile\"",
+        "main",
+        "section",
+        "section",
+        "section",
+        "section",
+        "section",
+        "section",
+        "section",
+        "footer",
+        "nav \"Platform\"",
+        "nav \"Products\"",
+        "nav \"Account\"",
+        "nav \"Company\""
+      ],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Intent into outcomes."
+        },
+        {
+          "level": 2,
+          "text": "One operating idea, carried through four disciplines."
+        },
+        {
+          "level": 3,
+          "text": "Understand demand"
+        },
+        {
+          "level": 3,
+          "text": "Build the experience"
+        },
+        {
+          "level": 3,
+          "text": "Operate the work"
+        },
+        {
+          "level": 3,
+          "text": "Learn from outcomes"
+        },
+        {
+          "level": 2,
+          "text": "The Quincestone ecosystem."
+        },
+        {
+          "level": 3,
+          "text": "Shop"
+        },
+        {
+          "level": 3,
+          "text": "Account"
+        },
+        {
+          "level": 3,
+          "text": "Business OS"
+        },
+        {
+          "level": 3,
+          "text": "Deals"
+        },
+        {
+          "level": 2,
+          "text": "Standards before scale."
+        },
+        {
+          "level": 3,
+          "text": "A claim comes with its source."
+        },
+        {
+          "level": 3,
+          "text": "Edge recommends. People decide."
+        },
+        {
+          "level": 3,
+          "text": "One record for each real thing."
+        },
+        {
+          "level": 2,
+          "text": "Core and Edge work underneath every product."
+        },
+        {
+          "level": 2,
+          "text": "Start with what you need today."
+        },
+        {
+          "level": 2,
+          "text": "Platform"
+        },
+        {
+          "level": 2,
+          "text": "Products"
+        },
+        {
+          "level": 2,
+          "text": "Account"
+        },
+        {
+          "level": 2,
+          "text": "Company"
+        }
+      ],
+      "h1": 1,
+      "skips": 0,
+      "unnamed": [],
+      "images": [
+        "Quincestone",
+        "Conceptual image: courses of stone with one gold stone set on top, a ring rising behind",
+        "Conceptual image: three unbranded forms on a plinth",
+        "Conceptual image: one figure before a row of doorways, one of them open",
+        "Conceptual image: a floor plan of rooms, two in use, one marked",
+        "Conceptual image: two lines meeting and continuing as one",
+        "Quincestone"
+      ],
+      "skipLinkFirst": true,
+      "tabOrder": [
+        "a: Skip to content",
+        "a: Quincestone",
+        "a: Platform",
+        "a: Edge",
+        "a: Business",
+        "a: Commerce",
+        "a: Deals",
+        "button: Search",
+        "a: Sign in",
+        "a: Create account",
+        "a: See how it works",
+        "a: Visit Shop"
+      ],
+      "snapshotLines": 193,
+      "snapshotHead": "- link \"Skip to content\":\n  - /url: \"#main\"\n- note:\n  - strong: Illustrative content.\n  - text: Copy is proposal wording for review. Images are conceptual drawings, not photographs. No claims, customers or metrics are shown.\n- banner:\n  - link \"Quincestone\":\n    - /url: /\n    - img \"Quincestone\"\n  - navigation \"Primary\":\n    - list:\n      - listitem:\n        - link \"Platform\":\n          - /url: /discover\n      - listitem:\n        - link \"Edge\":\n          - /url: /edge\n      - listitem:\n        - link \"Business\":\n          - /url: /business\n      - listitem:\n        - link \"Commerce\":\n          - /url: /commerce\n      - listitem:\n        - link \"Deals\":\n          - /url: /deal\n  - button \"Search\"\n  - link \"Sign in\":\n    - /url: /account\n  - link \"Create account\":\n    - /url: /account/create\n- main:\n  - region \"Intent into outcomes.\":\n    - paragraph: Quincestone\n    - heading \"Intent into outcomes.\" [level=1]\n    - paragraph: Quincestone connects what people need with the products, businesses and agreements that deliver it, and keeps one record of what happened.\n    - link \"See how it works\":\n      - /url: /discover\n    - link \"Visit Shop\":\n      - /url: https://shop.quincestone.com"
+    },
+    {
+      "app": "shop",
+      "landmarks": [
+        "header",
+        "nav \"Primary\"",
+        "search",
+        "nav \"Departments\"",
+        "nav \"Primary, mobile\"",
+        "main",
+        "section",
+        "section",
+        "section",
+        "section",
+        "section",
+        "footer",
+        "nav \"Shop\"",
+        "nav \"Help\"",
+        "nav \"Account\""
+      ],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Fewer things, checked properly."
+        },
+        {
+          "level": 2,
+          "text": "Departments"
+        },
+        {
+          "level": 2,
+          "text": "From sample to shelf."
+        },
+        {
+          "level": 3,
+          "text": "Sourced"
+        },
+        {
+          "level": 3,
+          "text": "Sampled and tested"
+        },
+        {
+          "level": 3,
+          "text": "Terms approved"
+        },
+        {
+          "level": 3,
+          "text": "Shown truthfully"
+        },
+        {
+          "level": 3,
+          "text": "Decided"
+        },
+        {
+          "level": 2,
+          "text": "New in Drive"
+        },
+        {
+          "level": 3,
+          "text": "Placeholder product A"
+        },
+        {
+          "level": 3,
+          "text": "Placeholder product B"
+        },
+        {
+          "level": 3,
+          "text": "Placeholder product C"
+        },
+        {
+          "level": 3,
+          "text": "Placeholder product D"
+        },
+        {
+          "level": 2,
+          "text": "After you order"
+        },
+        {
+          "level": 2,
+          "text": "Shop"
+        },
+        {
+          "level": 2,
+          "text": "Help"
+        },
+        {
+          "level": 2,
+          "text": "Account"
+        }
+      ],
+      "h1": 1,
+      "skips": 0,
+      "unnamed": [],
+      "images": [
+        "Quincestone Shop",
+        "Conceptual image: three unbranded forms on a plinth: a tall vessel, a box and a low bowl",
+        "Conceptual image: a road running to the horizon",
+        "Conceptual image: an arched window with a plant",
+        "Conceptual image: a low sun over water and a flight path",
+        "Conceptual image: a desk with a lamp",
+        "Conceptual image: a handheld device under signal arcs",
+        "Image placeholder: Product image A",
+        "Image placeholder: Product image B",
+        "Image placeholder: Product image C",
+        "Image placeholder: Product image D",
+        "Quincestone Shop"
+      ],
+      "skipLinkFirst": true,
+      "tabOrder": [
+        "a: Skip to content",
+        "a: Quincestone Shop",
+        "a: Shop all",
+        "a: Our standard",
+        "a: Help",
+        "input: ",
+        "button: Account",
+        "button: Bag, 0 items",
+        "a: Drive",
+        "a: Living",
+        "a: Travel",
+        "a: Shop all"
+      ],
+      "snapshotLines": 222,
+      "snapshotHead": "- link \"Skip to content\":\n  - /url: \"#main\"\n- note:\n  - strong: Illustrative content.\n  - text: Placeholder products and conceptual drawings. No Quincestone product is published yet, so no names, prices, stock or reviews are shown.\n- banner:\n  - link \"Quincestone Shop\":\n    - /url: /\n    - img \"Quincestone Shop\"\n  - navigation \"Primary\":\n    - list:\n      - listitem:\n        - link \"Shop all\":\n          - /url: /products\n      - listitem:\n        - link \"Our standard\":\n          - /url: /standard\n      - listitem:\n        - link \"Help\":\n          - /url: /support\n  - search:\n    - text: Search products\n    - searchbox \"Search products\"\n  - button \"Account\"\n  - button \"Bag, 0 items\"\n  - navigation \"Departments\":\n    - list:\n      - listitem:\n        - link \"Drive\":\n          - /url: /drive\n      - listitem:\n        - link \"Living\":\n          - /url: /living\n      - listitem:\n        - link \"Travel\":\n          - /url: /travel\n      - listitem: Work (not yet available)\n      - listitem: Tech (not yet available)\n- main:\n  - region \"Fewer things, checked properly.\":"
+    },
+    {
+      "app": "account",
+      "landmarks": [
+        "aside \"Application\"",
+        "nav \"Main\"",
+        "main",
+        "section",
+        "section",
+        "section"
+      ],
+      "headings": [
+        {
+          "level": 2,
+          "text": "Settings"
+        },
+        {
+          "level": 1,
+          "text": "Overview"
+        },
+        {
+          "level": 2,
+          "text": "Recent ordersAll orders"
+        },
+        {
+          "level": 2,
+          "text": "BusinessesManage"
+        },
+        {
+          "level": 2,
+          "text": "Security"
+        }
+      ],
+      "h1": 1,
+      "skips": 0,
+      "unnamed": [],
+      "images": [
+        "Quincestone Account"
+      ],
+      "skipLinkFirst": true,
+      "tabOrder": [
+        "a: Skip to content",
+        "a: Quincestone Account",
+        "a: Overview",
+        "a: Orders",
+        "a: Saved",
+        "a: Addresses",
+        "a: Businesses",
+        "a: Support",
+        "a: Profile",
+        "a: Security",
+        "a: Payments",
+        "button: Switch Quincestone app"
+      ],
+      "snapshotLines": 101,
+      "snapshotHead": "- link \"Skip to content\":\n  - /url: \"#main\"\n- complementary \"Application\":\n  - link \"Quincestone Account\":\n    - /url: /\n    - img \"Quincestone Account\"\n  - navigation \"Main\":\n    - list:\n      - listitem:\n        - link \"Overview\":\n          - /url: /account\n      - listitem:\n        - link \"Orders\":\n          - /url: /account/orders\n      - listitem:\n        - link \"Saved\":\n          - /url: /account/saved\n      - listitem:\n        - link \"Addresses\":\n          - /url: /account/addresses\n      - listitem:\n        - link \"Businesses\":\n          - /url: /account/businesses\n      - listitem:\n        - link \"Support\":\n          - /url: /account/support\n    - heading \"Settings\" [level=2]\n    - list:\n      - listitem:\n        - link \"Profile\":\n          - /url: /account/profile\n      - listitem:\n        - link \"Security\":\n          - /url: /account/security\n      - listitem:\n        - link \"Payments\":\n          - /url: /account/payments\n- button \"Switch Quincestone app\"\n- button \"Notifications\"\n- main:"
+    },
+    {
+      "app": "business-os",
+      "landmarks": [
+        "aside \"Application\"",
+        "nav \"Main\"",
+        "search",
+        "main",
+        "section",
+        "section",
+        "section"
+      ],
+      "headings": [
+        {
+          "level": 2,
+          "text": "Operate"
+        },
+        {
+          "level": 2,
+          "text": "Govern"
+        },
+        {
+          "level": 2,
+          "text": "Platform"
+        },
+        {
+          "level": 1,
+          "text": "Command Center"
+        },
+        {
+          "level": 2,
+          "text": "EscalationsView all"
+        },
+        {
+          "level": 2,
+          "text": "Human review"
+        },
+        {
+          "level": 2,
+          "text": "Operational signalsAll"
+        }
+      ],
+      "h1": 1,
+      "skips": 0,
+      "unnamed": [],
+      "images": [
+        "Quincestone Business OS"
+      ],
+      "skipLinkFirst": true,
+      "tabOrder": [
+        "a: Skip to content",
+        "a: Quincestone Business OS",
+        "a: Command Center",
+        "a: Interactions",
+        "a: Traces",
+        "a: Escalations3",
+        "a: Operational signals",
+        "a: Knowledge",
+        "a: Policies",
+        "a: Workflows",
+        "a: Integrations",
+        "a: Settings"
+      ],
+      "snapshotLines": 154,
+      "snapshotHead": "- link \"Skip to content\":\n  - /url: \"#main\"\n- complementary \"Application\":\n  - link \"Quincestone Business OS\":\n    - /url: /\n    - img \"Quincestone Business OS\"\n  - navigation \"Main\":\n    - heading \"Operate\" [level=2]\n    - list:\n      - listitem:\n        - link \"Command Center\":\n          - /url: /dashboard\n      - listitem:\n        - link \"Interactions\":\n          - /url: /interactions\n      - listitem:\n        - link \"Traces\":\n          - /url: /traces\n      - listitem:\n        - link \"Escalations 3\":\n          - /url: /escalations\n      - listitem:\n        - link \"Operational signals\":\n          - /url: /signals\n    - heading \"Govern\" [level=2]\n    - list:\n      - listitem:\n        - link \"Knowledge\":\n          - /url: /knowledge\n      - listitem:\n        - link \"Policies\":\n          - /url: /policies\n      - listitem:\n        - link \"Workflows\":\n          - /url: /workflows\n    - heading \"Platform\" [level=2]\n    - list:\n      - listitem:\n        - link \"Integrations\":\n          - /url: /integrations"
+    },
+    {
+      "app": "deals",
+      "landmarks": [
+        "aside \"Application\"",
+        "nav \"Main\"",
+        "main",
+        "nav \"Breadcrumb\"",
+        "section",
+        "section",
+        "section",
+        "section"
+      ],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Supply agreement with Counterparty B"
+        },
+        {
+          "level": 2,
+          "text": "Term mapDeal Diff"
+        },
+        {
+          "level": 2,
+          "text": "Counteroffer"
+        },
+        {
+          "level": 2,
+          "text": "Offer history"
+        },
+        {
+          "level": 2,
+          "text": "Approval"
+        }
+      ],
+      "h1": 1,
+      "skips": 0,
+      "unnamed": [],
+      "images": [
+        "Quincestone Deals"
+      ],
+      "skipLinkFirst": true,
+      "tabOrder": [
+        "a: Skip to content",
+        "a: Quincestone Deals",
+        "a: Deals",
+        "a: Inbox2",
+        "a: Trust",
+        "button: WAWorkspace A",
+        "button: Create deal",
+        "button: Switch Quincestone app",
+        "a: Deals",
+        "button: Counteroffer",
+        "button: Accept offer",
+        "a: Deal Diff"
+      ],
+      "snapshotLines": 131,
+      "snapshotHead": "- link \"Skip to content\":\n  - /url: \"#main\"\n- complementary \"Application\":\n  - link \"Quincestone Deals\":\n    - /url: /\n    - img \"Quincestone Deals\"\n  - navigation \"Main\":\n    - list:\n      - listitem:\n        - link \"Deals\":\n          - /url: /deals\n      - listitem:\n        - link \"Inbox 2\":\n          - /url: /inbox\n      - listitem:\n        - link \"Trust\":\n          - /url: /security\n- button \"Workspace A\"\n- button \"Create deal\"\n- button \"Switch Quincestone app\"\n- main:\n  - note:\n    - strong: Illustrative content.\n    - text: Placeholder deal. Parties, amounts and dates are not real; figures shown as 00 are intentionally blank.\n  - navigation \"Breadcrumb\":\n    - list:\n      - listitem:\n        - link \"Deals\":\n          - /url: /deals\n      - listitem: /QSD-0000\n  - paragraph: QSD-0000\n  - heading \"Supply agreement with Counterparty B\" [level=1]\n  - text: Negotiating Round 3 · Offer expires in 2 days\n  - button \"Counteroffer\"\n  - button \"Accept offer\"\n  - list \"Deal progress\":\n    - listitem: Draft , Complete\n    - listitem: Proposed , Complete\n    - listitem: Negotiating , Current step Round 3\n    - listitem: Internal review , Not started"
+    },
+    {
+      "app": "admin",
+      "landmarks": [
+        "aside \"Application\"",
+        "nav \"Main\"",
+        "main",
+        "section",
+        "search",
+        "section",
+        "section"
+      ],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Edge assessments"
+        },
+        {
+          "level": 2,
+          "text": "Queue"
+        },
+        {
+          "level": 2,
+          "text": "Launch gatesPlaceholder product A"
+        },
+        {
+          "level": 2,
+          "text": "Audit log"
+        }
+      ],
+      "h1": 1,
+      "skips": 0,
+      "unnamed": [],
+      "images": [
+        "Quincestone Admin"
+      ],
+      "skipLinkFirst": true,
+      "tabOrder": [
+        "a: Skip to content",
+        "a: Quincestone Admin",
+        "a: Overview",
+        "a: Edge assessments2",
+        "a: Implementation proposals",
+        "a: Commerce",
+        "a: Media review",
+        "button: Human review2",
+        "input: ",
+        "select: Policy",
+        "button: Reference",
+        "button: Assessment"
+      ],
+      "snapshotLines": 141,
+      "snapshotHead": "- link \"Skip to content\":\n  - /url: \"#main\"\n- note:\n  - strong: Production\n  - text: Platform operator session. Every action is audited.\n- complementary \"Application\":\n  - link \"Quincestone Admin\":\n    - /url: /\n    - img \"Quincestone Admin\"\n  - navigation \"Main\":\n    - list:\n      - listitem:\n        - link \"Overview\":\n          - /url: /\n      - listitem:\n        - link \"Edge assessments 2\":\n          - /url: /assessments\n      - listitem:\n        - link \"Implementation proposals\":\n          - /url: /proposals\n      - listitem:\n        - link \"Commerce\":\n          - /url: /commerce\n      - listitem:\n        - link \"Media review\":\n          - /url: /media\n- text: Quincestone Admin Operator\n- main:\n  - note:\n    - strong: Illustrative content.\n    - text: Names, figures and records are placeholders, not Quincestone data.\n  - heading \"Edge assessments\" [level=1]\n  - text: Recommendations from Edge awaiting a platform decision\n  - tablist \"Assessment state\":\n    - tab \"Human review 2\" [selected]\n    - tab \"In review 0\"\n    - tab \"Approved 1\"\n    - tab \"Changes requested 1\"\n    - tab \"Rejected 0\"\n  - region \"Queue\":"
+    }
+  ],
+  "fonts": [
+    {
+      "app": "web",
+      "fcp": 1116,
+      "lcp": 1116,
+      "fontsEnd": 1127,
+      "cls": 0,
+      "runs": [
+        {
+          "fcp": 1124,
+          "lcp": 1124,
+          "cls": 0,
+          "shifts": [],
+          "fonts": [
+            {
+              "file": "InterVariable-latin.woff2",
+              "end": 1127,
+              "bytes": 74164
+            }
+          ],
+          "fontsEnd": 1127
+        },
+        {
+          "fcp": 1116,
+          "lcp": 1116,
+          "cls": 0,
+          "shifts": [],
+          "fonts": [
+            {
+              "file": "InterVariable-latin.woff2",
+              "end": 1127,
+              "bytes": 74164
+            }
+          ],
+          "fontsEnd": 1127
+        },
+        {
+          "fcp": 1116,
+          "lcp": 1116,
+          "cls": 0,
+          "shifts": [],
+          "fonts": [
+            {
+              "file": "InterVariable-latin.woff2",
+              "end": 1127,
+              "bytes": 74164
+            }
+          ],
+          "fontsEnd": 1127
+        }
+      ]
+    },
+    {
+      "app": "shop",
+      "fcp": 1180,
+      "lcp": 1180,
+      "fontsEnd": 1185,
+      "cls": 0.0002,
+      "runs": [
+        {
+          "fcp": 1176,
+          "lcp": 1176,
+          "cls": 0.0002,
+          "shifts": [
+            {
+              "t": 1205,
+              "v": 0.0002
+            }
+          ],
+          "fonts": [
+            {
+              "file": "InterVariable-latin.woff2",
+              "end": 1185,
+              "bytes": 74164
+            }
+          ],
+          "fontsEnd": 1185
+        },
+        {
+          "fcp": 1180,
+          "lcp": 1180,
+          "cls": 0.0002,
+          "shifts": [
+            {
+              "t": 1207,
+              "v": 0.0002
+            }
+          ],
+          "fonts": [
+            {
+              "file": "InterVariable-latin.woff2",
+              "end": 1184,
+              "bytes": 74164
+            }
+          ],
+          "fontsEnd": 1184
+        },
+        {
+          "fcp": 1184,
+          "lcp": 1184,
+          "cls": 0.0002,
+          "shifts": [
+            {
+              "t": 1207,
+              "v": 0.0002
+            }
+          ],
+          "fonts": [
+            {
+              "file": "InterVariable-latin.woff2",
+              "end": 1185,
+              "bytes": 74164
+            }
+          ],
+          "fontsEnd": 1185
+        }
+      ]
+    },
+    {
+      "app": "business-os",
+      "fcp": 1120,
+      "lcp": 1120,
+      "fontsEnd": 1127,
+      "cls": 0,
+      "runs": [
+        {
+          "fcp": 1116,
+          "lcp": 1116,
+          "cls": 0,
+          "shifts": [],
+          "fonts": [
+            {
+              "file": "InterVariable-latin.woff2",
+              "end": 1127,
+              "bytes": 74164
+            }
+          ],
+          "fontsEnd": 1127
+        },
+        {
+          "fcp": 1120,
+          "lcp": 1120,
+          "cls": 0,
+          "shifts": [],
+          "fonts": [
+            {
+              "file": "InterVariable-latin.woff2",
+              "end": 1127,
+              "bytes": 74164
+            }
+          ],
+          "fontsEnd": 1127
+        },
+        {
+          "fcp": 1120,
+          "lcp": 1120,
+          "cls": 0,
+          "shifts": [],
+          "fonts": [
+            {
+              "file": "InterVariable-latin.woff2",
+              "end": 1127,
+              "bytes": 74164
+            }
+          ],
+          "fontsEnd": 1127
+        }
+      ]
+    }
+  ],
+  "responsive": [
+    {
+      "app": "web",
+      "width": 320,
+      "overflow": false,
+      "scrollWidth": 320,
+      "vw": 320,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 329,
+      "h1AboveFold": true
+    },
+    {
+      "app": "web",
+      "width": 360,
+      "overflow": false,
+      "scrollWidth": 360,
+      "vw": 360,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 310,
+      "h1AboveFold": true
+    },
+    {
+      "app": "web",
+      "width": 390,
+      "overflow": false,
+      "scrollWidth": 390,
+      "vw": 390,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 310,
+      "h1AboveFold": true
+    },
+    {
+      "app": "web",
+      "width": 414,
+      "overflow": false,
+      "scrollWidth": 414,
+      "vw": 414,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 293,
+      "h1AboveFold": true
+    },
+    {
+      "app": "web",
+      "width": 768,
+      "overflow": false,
+      "scrollWidth": 768,
+      "vw": 768,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 356,
+      "h1AboveFold": true
+    },
+    {
+      "app": "web",
+      "width": 834,
+      "overflow": false,
+      "scrollWidth": 834,
+      "vw": 834,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 360,
+      "h1AboveFold": true
+    },
+    {
+      "app": "web",
+      "width": 1024,
+      "overflow": false,
+      "scrollWidth": 1024,
+      "vw": 1024,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 394,
+      "h1AboveFold": true
+    },
+    {
+      "app": "web",
+      "width": 1280,
+      "overflow": false,
+      "scrollWidth": 1280,
+      "vw": 1280,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 390,
+      "h1AboveFold": true
+    },
+    {
+      "app": "web",
+      "width": 1440,
+      "overflow": false,
+      "scrollWidth": 1440,
+      "vw": 1440,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 398,
+      "h1AboveFold": true
+    },
+    {
+      "app": "web",
+      "width": 1920,
+      "overflow": false,
+      "scrollWidth": 1920,
+      "vw": 1920,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 398,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 320,
+      "overflow": false,
+      "scrollWidth": 320,
+      "vw": 320,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 411,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 360,
+      "overflow": false,
+      "scrollWidth": 360,
+      "vw": 360,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 392,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 390,
+      "overflow": false,
+      "scrollWidth": 390,
+      "vw": 390,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 392,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 414,
+      "overflow": false,
+      "scrollWidth": 414,
+      "vw": 414,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 394,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 768,
+      "overflow": false,
+      "scrollWidth": 768,
+      "vw": 768,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 504,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 834,
+      "overflow": false,
+      "scrollWidth": 834,
+      "vw": 834,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 486,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 1024,
+      "overflow": false,
+      "scrollWidth": 1024,
+      "vw": 1024,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 520,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 1280,
+      "overflow": false,
+      "scrollWidth": 1280,
+      "vw": 1280,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 593,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 1440,
+      "overflow": false,
+      "scrollWidth": 1440,
+      "vw": 1440,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 641,
+      "h1AboveFold": true
+    },
+    {
+      "app": "shop",
+      "width": 1920,
+      "overflow": false,
+      "scrollWidth": 1920,
+      "vw": 1920,
+      "smallTargets": [],
+      "smallTargetCount": 0,
+      "minText": 11,
+      "h1Bottom": 641,
+      "h1AboveFold": true
+    }
+  ]
+}
