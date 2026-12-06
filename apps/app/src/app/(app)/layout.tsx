@@ -1,21 +1,15 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
-import { createClient } from "@/lib/supabase/server";
+import { resolveWorkspaceSelection } from "@/lib/workspace-context";
 
+export const dynamic = "force-dynamic";
+
+// Every Business OS page renders inside the workspace bound to this session.
+// The database re-checks membership, verified email and MFA on each read.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/sign-in");
-
-  const { count } = await supabase
-    .from("workspace_members")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
-
-  if ((count ?? 0) === 0) redirect("/onboarding");
-
+  const selection = await resolveWorkspaceSelection();
+  if (selection.status === "unauthenticated") redirect("/sign-in?next=/dashboard");
+  if (selection.status === "none") redirect("/onboarding");
+  if (selection.status !== "selected") redirect(`/account/businesses?notice=${selection.status}`);
   return <AppShell>{children}</AppShell>;
 }
