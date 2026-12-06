@@ -58,6 +58,8 @@ flowchart TB
 - **Operations:** Quincestone Business OS and Quincestone Admin.
 - **Independent verification:** Artemis.
 
+Edge business installations are workspace-bound intake channels on approved business websites, not additional product surfaces. Public installation keys identify a channel and grant no identity, role or authorization. Anonymous traffic uses `edge-channel-gateway`; authenticated members use `edge-workspace`. Both converge on the shared governed pipeline and canonical backend. See [Edge architecture](06_EDGE_ARCHITECTURE.md).
+
 Shop and Deals are peers. Shop owns fixed-price commerce; Deals owns negotiated commerce. QDE owns the deal experience; Quincestone Core owns governed execution.
 
 ## Six-layer map
