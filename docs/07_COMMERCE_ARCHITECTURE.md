@@ -73,7 +73,7 @@ The first ten requested products are seeded as internal `RESEARCH` records only.
 
 `apps/web/api/commerce-checkout.ts` recalculates sellability and price from database state before creating a Stripe Checkout Session. The checkout session is linked to a pending order and payment record.
 
-`apps/web/api/commerce-webhook.ts` verifies the Stripe signature, reconciles successful payments, is idempotent against provider event IDs, and creates a fulfillment requirement. Refund events reconcile payment/order state without deleting financial history.
+`apps/shop/api/commerce-webhook.ts` verifies the Stripe signature and makes one call to `public.process_stripe_webhook_event`, which reconciles payment, refund, order and fulfillment state in one transaction per event against a durable payment event ledger. See [Shop payment architecture](commerce/payment-architecture.md).
 
 The implementation returns a configuration error when required server secrets are absent rather than silently falling back to client-side authority.
 
