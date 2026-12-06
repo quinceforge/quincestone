@@ -87,15 +87,20 @@ export default async function handler(req: any, res: any) {
       auth: { persistSession: false },
     });
 
-    // The database function claims the unique event ID and performs every related
-    // commerce write in one PostgreSQL transaction. Concurrent replays serialize
-    // on the event primary key; failed transactions leave the event retryable.
+    // The single database call. It claims the event in the durable payment event
+    // ledger and performs every related commerce write in one PostgreSQL transaction.
+    // Concurrent replays serialize on the ledger row. A failed attempt rolls back its
+    // commerce writes, records attempts/last_error and answers retry=true.
     const { data, error } = await supabase.rpc("process_stripe_webhook_event", {
       p_event: event,
     });
     if (error) throw error;
 
-    const result = data && typeof data === "object" ? data as Record<string, unknown> : {};
+    const result = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : null;
+    // Acknowledge only an outcome the database committed as terminal.
+    if (!result || result.received !== true || result.retry === true || result.state === "failed") {
+      throw new Error("Webhook event was not reconciled");
+    }
     return res.status(200).json({
       received: true,
       ...(result.duplicate === true ? { duplicate: true } : {}),
@@ -103,8 +108,8 @@ export default async function handler(req: any, res: any) {
       ...(result.review === true ? { review: true } : {}),
     });
   } catch {
-    // Return a retryable response. The database transaction rolls back its event
-    // claim together with payment/order/fulfillment/refund writes on any failure.
+    // Return a retryable response. A failed attempt left no payment, order,
+    // fulfillment or refund write behind; the ledger row stays retryable.
     return res.status(500).json({ error: "Webhook reconciliation failed; Stripe may safely retry this event." });
   }
 }
