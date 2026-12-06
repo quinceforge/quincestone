@@ -1,15 +1,9 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentWorkspaceMembership } from "@/lib/workspaces";
+import { resolveWorkspaceSelection } from "@/lib/workspace-context";
 
 export default async function HomePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/sign-in");
-
-  const membership = await getCurrentWorkspaceMembership();
-  redirect(membership ? "/dashboard" : "/onboarding");
+  const selection = await resolveWorkspaceSelection();
+  if (selection.status === "unauthenticated") redirect("/sign-in");
+  if (selection.status === "none") redirect("/onboarding");
+  redirect(selection.status === "selected" ? "/dashboard" : "/account/businesses");
 }

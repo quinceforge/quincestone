@@ -1,18 +1,12 @@
 import { redirect } from "next/navigation";
 import OnboardingForm from "./OnboardingForm";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentWorkspaceMembership } from "@/lib/workspaces";
+import { resolveWorkspaceSelection } from "@/lib/workspace-context";
 
 export default async function OnboardingPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/sign-in");
-
-  const membership = await getCurrentWorkspaceMembership();
-  if (membership) redirect("/dashboard");
+  const selection = await resolveWorkspaceSelection();
+  if (selection.status === "unauthenticated") redirect("/sign-in?next=/onboarding");
+  if (selection.status === "selected") redirect("/dashboard");
+  if (selection.status !== "none") redirect(`/account/businesses?notice=${selection.status}`);
 
   return (
     <main className="auth">

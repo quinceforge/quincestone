@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentWorkspace, selectWorkspace } from "@/lib/workspace-context";
 
 function slugify(value: string) {
   return value
@@ -10,47 +11,9 @@ function slugify(value: string) {
 }
 
 export async function getCurrentWorkspaceMembership() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-
-  // Keep membership resolution as two explicit reads. The previous embedded
-  // `workspaces(...)` relation made the auth boundary depend on the related
-  // table's RLS policy and could turn a valid no-workspace state into a 500.
-  const { data: membership, error: membershipError } = await supabase
-    .from("workspace_members")
-    .select("workspace_id, role")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (membershipError) {
-    throw new Error("We couldn't resolve your Quincestone workspace.");
-  }
-
-  if (!membership) return null;
-
-  const { data: workspace, error: workspaceError } = await supabase
-    .from("workspaces")
-    .select("id, name, slug")
-    .eq("id", membership.workspace_id)
-    .maybeSingle();
-
-  if (workspaceError) {
-    throw new Error("We couldn't resolve your Quincestone workspace.");
-  }
-
-  if (!workspace) return null;
-
-  return {
-    workspace_id: membership.workspace_id,
-    role: membership.role,
-    workspaces: workspace,
-  };
+  const context = await getCurrentWorkspace();
+  if (!context) return null;
+  return { workspace_id: context.workspace.id, role: context.role, workspaces: context.workspace };
 }
 
 export async function createWorkspace(name: string) {
@@ -74,9 +37,13 @@ export async function createWorkspace(name: string) {
       .select("id")
       .single();
 
-    if (!error && workspace) return workspace.id as string;
+    if (!error && workspace) {
+      // Creation makes the caller the owner; bind this session to the new workspace.
+      await selectWorkspace(workspace.id as string);
+      return workspace.id as string;
+    }
     if (error?.code === "23505") continue;
-    if (error?.code === "42501") throw new Error("Workspace creation is not authorized for this account.");
+    if (error?.code === "42501") throw new Error("Workspace creation is not authorized for this account. Verify your email address first.");
     throw new Error(error?.message ?? "The workspace could not be created.");
   }
 

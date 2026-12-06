@@ -7,7 +7,9 @@ export async function proxy(request: NextRequest) {
   const { response, user } = await updateSession(request);
 
   if (protectedPath.test(request.nextUrl.pathname) && !user) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
+    const signIn = new URL("/sign-in", request.url);
+    signIn.searchParams.set("next", request.nextUrl.pathname);
+    return NextResponse.redirect(signIn);
   }
 
   return response;
