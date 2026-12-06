@@ -40,6 +40,8 @@ insert into public.commerce_variants(id,product_id,sku,status,price_amount,curre
 insert into public.commerce_suppliers(id,name,status) values ('f4000000-0000-4000-8000-000000000001','Synthetic supplier','approved');
 insert into public.commerce_supplier_products(supplier_id,variant_id,is_selected) values ('f4000000-0000-4000-8000-000000000001','f5000000-0000-4000-8000-000000000001',true);
 update public.commerce_product_qa set sourcing_status='verified',exact_sku_verified=true,sample_status='approved',quality_result='pass',functional_result='pass',packaging_result='pass',media_verification='approved',economics_approval=true,shipping_terms_approval=true,returns_warranty_approval=true,price_approval=true,content_approval=true,final_decision='ready' where product_id='f2000000-0000-4000-8000-000000000001';
+-- Supabase Storage blocks direct SQL deletes unless this transaction-local guard is set.
+select set_config('storage.allow_delete_query','true',true);
 delete from storage.objects where bucket_id='commerce-product-media-private';
 set local role authenticated;
 do $$ begin
