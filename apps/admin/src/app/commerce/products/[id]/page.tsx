@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePlatformRole } from "@/lib/platform-authority";
+import { adminCollectionLabel } from "@/lib/catalogue";
 import { createCommerceAuthorityClient, gatePassed, launchGateLabels } from "@/lib/commerce";
 import { reviewProductMedia } from "./actions";
 
@@ -23,7 +24,7 @@ export default async function CommerceProductPage({ params }: { params: Promise<
   const passed = qa ? launchGateLabels.filter(([key]) => gatePassed(key, (qa as Record<string, unknown>)[key])).length : 0;
   const launchReady = passed === launchGateLabels.length && qa?.final_decision === "ready";
   return <main className="main"><div className="content">
-    <div className="header"><div><Link className="text-link" href="/commerce">← Commerce</Link><div className="eyebrow">PRODUCT CONTROL / {product.collection.toUpperCase()}</div><h1>{product.name}</h1><p className="lede">{product.slug}</p></div><div className="status"><div className="status-label">Publication</div><div className="status-value">{status(product.publication_state)}</div></div></div>
+    <div className="header"><div><Link className="text-link" href="/commerce">← Commerce</Link><div className="eyebrow">PRODUCT CONTROL / {adminCollectionLabel(product.collection)}</div><h1>{product.name}</h1><p className="lede">{product.slug}</p></div><div className="status"><div className="status-label">Publication</div><div className="status-value">{status(product.publication_state)}</div></div></div>
     <div className="notice"><strong>{launchReady ? "ENGINEERING READY / COMMERCIAL READY" : "PUBLICATION BLOCKED"}</strong><span>{passed}/{launchGateLabels.length} launch gates pass. Database publication triggers remain authoritative.</span></div>
     <div className="grid"><section className="section"><span className="nav-label">LIFECYCLE</span><h2>{status(product.lifecycle_status)}</h2><p>Merchandising: {status(product.merchandising_status)} · Publication: {status(product.publication_state)}</p></section><section className="section"><span className="nav-label">VARIANTS</span><h2>{variants?.length ?? 0}</h2><p>Only active priced variants can participate in a final launch.</p></section><section className="section"><span className="nav-label">MEDIA</span><h2>{media?.length ?? 0}</h2><p>Every public asset requires rights, verification and publication state.</p></section><section className="section"><span className="nav-label">CONTENT</span><h2>{content ? "PRESENT" : "MISSING"}</h2><p>Public content is data-driven and remains subject to content approval.</p></section></div>
     <section className="section commerce-table"><div className="section-heading"><div><div className="eyebrow">LAUNCH READINESS</div><h2>Authoritative gates</h2></div><span>{passed}/{launchGateLabels.length}</span></div><div className="commerce-product-list">{launchGateLabels.map(([key,label]) => { const value = qa ? (qa as Record<string, unknown>)[key] : undefined; const ok = gatePassed(key,value); return <div className="commerce-product-row" key={key}><div><strong>{label}</strong><p>{key}</p></div><div className="product-lifecycle"><strong>{ok ? "PASS" : "BLOCKED"}</strong><small>{status(value)}</small></div></div>; })}</div></section>
