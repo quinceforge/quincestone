@@ -1,8 +1,9 @@
 export const draftDepartments = [
   { value: "drive", label: "Drive" },
-  { value: "home-outdoor", label: "Home" },
-  { value: "companion", label: "Pet" },
+  { value: "home", label: "Home" },
+  { value: "pet", label: "Pet" },
   { value: "travel", label: "Travel" },
+  { value: "work", label: "Work" },
 ] as const;
 export const draftCurrencies = ["NGN", "USD", "GBP", "AED"] as const;
 
@@ -12,7 +13,8 @@ export function parseProductDraft(form: FormData) {
     if (typeof value !== "string") throw new Error("Invalid form field.");
     return value.trim();
   };
-  const slug = field("slug"), name = field("name"), collection = field("collection");
+  const slug = field("slug"), name = field("name"), requestedCollection = field("collection");
+  const collection = requestedCollection === "companion" ? "pet" : requestedCollection === "home-outdoor" ? "home" : requestedCollection;
   const description = field("description"), headline = field("headline");
   const sku = field("sku"), currency = field("currency"), price = field("price");
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 100)

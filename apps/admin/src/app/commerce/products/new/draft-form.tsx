@@ -14,7 +14,7 @@ export function DraftForm() {
       <legend>Product identity</legend>
       <label>Product name<input name="name" required maxLength={160} value={fields.name} onChange={change("name")} /></label>
       <label>Unique slug<input name="slug" required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={fields.slug} onChange={change("slug")} aria-describedby="slug-tip" /><small id="slug-tip">Lowercase letters, numbers and hyphens. This becomes the stable product identifier.</small></label>
-      <label>Department<select name="collection" required value={fields.collection} onChange={change("collection")}><option value="">Select department</option>{draftDepartments.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}</select><small>Work is unavailable until the canonical department migration is reconciled.</small></label>
+      <label>Department<select name="collection" required value={fields.collection} onChange={change("collection")}><option value="">Select department</option>{draftDepartments.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}</select><small>Choose the canonical department. Drafts remain private.</small></label>
       <label>Draft headline<input name="headline" required maxLength={160} value={fields.headline} onChange={change("headline")} /></label>
       <label>Draft description<textarea name="description" required maxLength={2000} rows={5} value={fields.description} onChange={change("description")} /><small>Do not enter unverified specifications, promises or supplier claims as facts.</small></label>
     </fieldset>

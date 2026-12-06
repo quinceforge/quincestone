@@ -31,8 +31,8 @@ do $$ declare created uuid; begin
     raise exception 'duplicate SKU accepted';
   exception when unique_violation then null; end;
   begin
-    perform public.commerce_create_product_draft('qs-test-invalid','Test','work','Synthetic description','Synthetic headline',null,null,null);
-    raise exception 'unmigrated department accepted';
+    perform public.commerce_create_product_draft('qs-test-invalid','Test','unknown','Synthetic description','Synthetic headline',null,null,null);
+    raise exception 'invalid department accepted';
   exception when invalid_parameter_value then null; end;
   begin
     perform public.commerce_create_product_draft('qs-test-invalid','Test','drive','Synthetic description','Synthetic headline','QS-TEST-BAD','NGN',0);
