@@ -2,6 +2,8 @@
 
 **Status: PLANNED. Review only.** This directory is a proposal for approval. It does not change any production asset, component, application or design-system rule. The existing marks in `apps/web/public`, `apps/shop/public` and `packages/ui/src/brand-signature.tsx` stay authoritative until this proposal is approved and a separate migration PR lands. `docs/03_DESIGN_SYSTEM.md` continues to govern production use.
 
+> **Refinement (QVS 4):** the symbol is refined into the **Set Stone** in [`refinement/`](refinement/README.md): a square stone inlaid in the ring instead of a projecting cut corner, a dedicated 16 px drawing, and a clearance register. The Forest and Quince colourway below is **SUPERSEDED** (2.98:1 between the inks). The Cornerstone Q assets in `assets/` are kept unchanged for comparison.
+
 ## Contents
 
 | Path | What it holds |
@@ -128,6 +130,8 @@ The wordmark is custom monoline lettering in title case, drawn as outlines (no f
 
 Default pairings: Forest symbol with Charcoal wordmark on Chalk or White; Chalk on Charcoal or Deep Forest; single-colour Black or White for one-colour reproduction. Quince is never a full-symbol colour.
 
+**SUPERSEDED:** the Forest symbol with a Quince cornerstone (`*-forest-quince*` in `assets/symbol`, `assets/png/symbol` and `assets/app-icon/ios`). Quince on Forest measures 2.98:1, below the 3:1 minimum for graphical objects. Quince stays an accent only on Charcoal or Deep Forest. See [refinement](refinement/README.md#colour-board-r4).
+
 ## 8. Misuse
 
 See [board 11](boards/11-misuse.png). Do not stretch, rotate, recolour outside the palette, add gradients, shadows or bevels, outline the symbol, drop the cut at 32 px and up, enclose the symbol in another shape, rearrange the lockup, place it on low-contrast colour, retype the wordmark, crowd the clear space, or create product sub-symbols.
@@ -147,7 +151,7 @@ This proposal has **not** had a trademark search. Before approval, a professiona
 
 | Platform | Files | Spec |
 | --- | --- | --- |
-| iOS / iPadOS | `assets/app-icon/ios/` | 1024 px full-bleed square (the system applies the mask). Forest primary plus Forest-Quince, Charcoal, Deep Forest, Chalk, mono black and white. iOS 18 `dark` (transparent field, Chalk symbol, Quince cornerstone) and `tinted` (white symbol on black, which the system tints) variants. |
+| iOS / iPadOS | `assets/app-icon/ios/` | 1024 px full-bleed square (the system applies the mask). Forest primary plus Forest-Quince (SUPERSEDED), Charcoal, Deep Forest, Chalk, mono black and white. iOS 18 `dark` (transparent field, Chalk symbol, Quince cornerstone) and `tinted` (white symbol on black, which the system tints) variants. |
 | Android adaptive | `assets/app-icon/android/` | 108 dp layers exported at 432 px: `ic_launcher_foreground`, `ic_launcher_background`, `ic_launcher_monochrome` (themed icons). Symbol inside the 66 dp safe zone. Round legacy mipmaps mdpi to xxxhdpi. Play Store 512 px. |
 | PWA | `assets/app-icon/pwa/` | `any` and `maskable` at 192 and 512 px; maskable keeps the symbol inside the 40% safe radius. `manifest.icons.json` is a ready `icons` array (paths assume a future `/brand/` public directory). |
 | Desktop | `assets/app-icon/desktop/` | Squircle 48 to 1024 px. 16, 24 and 32 px use a full-bleed rounded square with the micro symbol at about 68% of the canvas. |
