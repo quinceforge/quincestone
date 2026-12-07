@@ -9,3 +9,6 @@ coverage/
 !.env.example
 .DS_Store
 *.local
+
+# Written by @quincestone/config/build at build time (QVS 4 candidate assets only); never committed.
+apps/*/public/_qs/

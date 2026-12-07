@@ -1,1 +1,34 @@
-{"name":"@quincestone/config","private":true,"version":"1.0.0","exports":{"./brand":"./src/brand.ts","./brand.css":"./src/brand.css"},"scripts":{"lint":"tsc --noEmit","typecheck":"tsc --noEmit","test":"vitest run --passWithNoTests","check":"pnpm lint && pnpm typecheck && pnpm test"},"devDependencies":{"typescript":"^5.5.0","vitest":"^3.0.0"}}
+{
+  "name": "@quincestone/config",
+  "private": true,
+  "version": "1.0.0",
+  "exports": {
+    "./brand": "./src/brand.ts",
+    "./brand.css": "./src/brand.css",
+    "./edition": "./src/edition.ts",
+    "./theme.css": "./src/brand.css",
+    "./theme-qvs4.css": "./src/theme-qvs4.css",
+    "./tokens": "./src/tokens.ts",
+    "./tokens.css": "./src/tokens.css",
+    "./tokens.json": "./src/quincestone.tokens.json",
+    "./fonts.css": "./src/fonts.css",
+    "./fonts/*": "./src/fonts/*",
+    "./build": {
+      "types": "./build/index.d.mts",
+      "default": "./build/index.mjs"
+    }
+  },
+  "scripts": {
+    "lint": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  },
+  "sideEffects": [
+    "*.css"
+  ]
+}

@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
+import { brandEdition } from "@quincestone/config/edition";
+import { QuincestoneLockup } from "@quincestone/ui/brand";
 import { ShopLink as Link, ShopNavLink as NavLink } from "../lib/navigation";
 
 const account = "https://app.quincestone.com";
 const worlds = [["Drive", "/drive"], ["Home", "/home-outdoor"], ["Pet", "/companion"], ["Travel", "/travel"], ["Work", "/products"]] as const;
 
 function Lockup() {
+  if (brandEdition === "qvs4") return <QuincestoneLockup app="shop" height={24} decorative />;
   return <span className="qs-lockup"><Image src="/quincestone-mark.svg" alt="" width={25} height={25} /><strong>QUINCESTONE</strong><i>SHOP</i></span>;
 }
 
