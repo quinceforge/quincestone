@@ -224,3 +224,44 @@ Source: remote main `6f76e84`. "Main" means what is in source on main; it does n
 ### Review independence
 
 Since 2026-12-05 these PRs carry commits by [code]smith sessions and so cannot be accepted on [code]smith review alone: #152 to #155, #171 to #185. #156 and #158 to #170 are authored by Mfoxdavid and are eligible for independent [code]smith review.
+
+### Acceptance review findings — 2026-12-07
+
+Exact-head reviews of three implementation PRs by a separate [code]smith review session. All three PRs contain [code]smith-authored commits, so these reviews are input to acceptance, not acceptance. None of the PRs is accepted. Each needs fixes by the implementer and an independent re-review.
+
+**#181 identity and workspace authority, head `3047f7b`: NOT ACCEPTED**
+- P1 open redirect. `packages/types/src/auth.ts:169-171` rejects `//` before normalising, so `/..//evil.com` becomes `//evil.com`. Deals sign-in (`apps/deals/src/app/sign-in/actions.ts:11,16`) redirects to it, and `resolveReturnDestination` can return an off-allowlist URL. Account and Business OS are protected only by second checks.
+- P1 admin escalation. `20261207050100_workspace_owner_protection.sql:35-40,93-121` guards only the owner role. A workspace admin can promote a member to admin, and can demote or delete other admins, which bypasses "only owners invite admins".
+- P2. Invitations survive removal of the inviter (`20261207050300`). Removed members still read and delete their deals (`20261207050400` scopes only INSERT/UPDATE). Shared `.quincestone.com` cookies clash with Admin's host-only cookies (`apps/admin/src/lib/platform-authority.ts:8-17`).
+- CI. `quality` fails at `apps/account/src/app/(account)/security/page.tsx:18:87`. `rendered-browser` fails because `scripts/certify-render.mjs:163-164` expects a sign-up page that now redirects to Account.
+
+**#178 platform authority and MFA, head `3397a60`: no P1, NOT ACCEPTED**
+- P2. `grant_platform_role` (`20261207042000_platform_role_governance.sql:152-153`) grants to identities with no verified TOTP factor. Anyone holding the password can then enrol a factor and reach aal2 operator authority. The bootstrap script already has the required checks.
+- P3:
+  - TRUNCATE on `platform_admins` bypasses the last-admin and audit triggers.
+  - The last-admin guard relies on READ COMMITTED.
+  - Revocation does not stop in-flight actions by the revoked admin.
+  - `record_platform_audit` accepts free-form events from admins.
+  - `migrations_pending/20260913070000` would undo the assessment-decision fix if promoted.
+
+**#180 inventory, reservations and operations, head `6a2d144`: NOT ACCEPTED**
+- P1 oversell after payment.
+  - Nothing calls `commerce_payment_captured`: #177 does not wire it.
+  - So a paid order's hold expires after 30 minutes and is resold.
+  - Checkout never sets the Stripe session `expires_at` (24-hour default against a 30-minute hold).
+  - Governed shipping needs `converted` holds, which nothing creates.
+- P2:
+  - Unauthenticated checkout can hold all tracked stock indefinitely.
+  - Expiry ignores payment state.
+  - Operators can still edit orders directly, bypassing the governed commands.
+- Integration with #177:
+  - No merge conflict, but no wiring: no capture hook, no refund release, no session-expiry release.
+  - #180's fulfillment state machine ignores #177's `hold_reason`.
+  - Migration filenames interleave, so landing order matters on the hosted ledger.
+- The `quality` failure is not #180's. `apps/shop/vitest.config.ts` has no `test.setupFiles`, so `apps/shop/test/setup.ts` cleanup never runs. A React effect from `ShopElite.tsx:42-52` then fires after teardown (`window is not defined`). It is intermittent and affects every Shop PR; fix it on main.
+
+**Main, `6f76e84`**
+- The Corporate assessment payment writes no canonical record and has no webhook.
+- `payment-status` exposes customer details to any holder of a session id. #156 fixes the disclosure.
+
+**Correct landing order, given the above:** #173, then #177 with #180's capture, refund and expiry hooks wired into the same reconciliation transaction, then #184, then #180. Do not land #180 before #177 is wired.
