@@ -175,3 +175,52 @@ Dependency order for landing: #173 → #177 → #184; #173 → #181; #173 → #1
 3. Entitlement model for Business OS driven by verified billing events (Phase 5 design), behind the build-versus-buy record.
 
 Blocked on the owner: legal entity and jurisdiction; access to the canonical Quincestone Stripe, Supabase and Vercel resources; brand approval for QVS 4.
+
+## Route, module and provider register — 2026-12-07
+
+Source: remote main `6f76e84`. "Main" means what is in source on main; it does not mean **DEPLOYED** or **VERIFIED**. Open PRs that change a row are listed; none is merged. Engineering roles are in [AGENTS](../../AGENTS.md#engineering-roles): Codex implements, [code]smith reviews and verifies, and a reviewer does not accept its own work.
+
+### Routes
+
+| Surface | Routes on main | State on main | Open work | Gaps found |
+|---|---|---|---|---|
+| Corporate `apps/web` (Vite) | `/`, `/about`, `/business`, `/commerce`, `/deal`, `/edge`, `/discover`, `/build`, `/operate`, `/scale`, `/product-discovery`, `/assessment`, `/pricing`, `/onboarding`, `/apply`, `/contact`, `/demo/experience`, `/demo/operations`, `/privacy`, `/terms`, `/cookies`, `/security`, `*` | IMPLEMENTED | #152 redesign | Assessment payment (`api/create-checkout.ts`, `api/payment-status.ts`) has no webhook and no canonical order or payment record; the paid state lives only in Stripe. `payment-status` returns customer email, name and company to anyone holding a session id (fixed by #156). No legal entity on legal pages (BLOCKED, owner input) |
+| Shop `apps/shop` (Next.js) | catch-all `[[...slug]]`: `/`, `/products`, `/drive`, `/home-outdoor`, `/companion`, `/travel`, `/search`, `/bag`, `/checkout`, `/product/:slug`, `/compare`, `/new`, `/standard`, `/shipping`, `/returns`, `/support`; API `commerce-catalog`, `commerce-checkout`, `commerce-webhook` | IMPLEMENTED; production catalogue empty | #145 (`/work`), #155 (homepage), #166, #175 (departments), #177, #184, #180 | Department taxonomy conflict (#175 vs #145/#155/Admin chain). No customer order view in Shop (delegated to Account) |
+| Account `apps/account` | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/callback`, `/`, `/profile`, `/addresses`, `/orders`, `/orders/[id]`, `/orders/returns`, `/payments`, `/saved`, `/notifications`, `/security`, `/settings`, `/support` | IMPLEMENTED | #181 (identity reconciliation), #140, #154, #162 | `apps/app` carries a second copy of every Account route under `/account/*` and its own sign-in, sign-up and callback: two identity surfaces for one Auth authority. #181 must name which one is canonical and redirect the other |
+| Business OS `apps/app` | `/`, `/onboarding`, `/business/[workspace]`, `/business/[workspace]/setup`, `/dashboard`, `/command-center`, `/operations`, `/workflows`, `/escalations`, `/policies`, `/knowledge`, `/integrations`, `/settings`, `/intelligence/interactions`, `/intelligence/traces`, catch-all; API `edge/*`, `human-reviews/[id]`, `interactions/run`, `onboarding/*` | IMPLEMENTED (Edge and review modules) | #181, #176, #139 | No customers, catalogue, inventory, orders, finance, suppliers, procurement, opportunities or subscriptions modules (PLANNED). Workspace routing exists only under `/business/[workspace]`; the operational routes are not workspace-scoped in the URL |
+| Deals `apps/deals` | `/`, `/deals`, `/deals/[dealId]`, `/inbox`, `/new`, `/security` | IMPLEMENTED (QDE 3.1 deal graph) | #179 (on #161) | No RFQ, quotation, purchase order or invoice/payment link. #179 `quality` red: server actions throw `DealCommandError` for stale-version (40001), authority (42501) and open-decision (55000) refusals instead of returning a plain message (`apps/deals/src/app/deals/[dealId]/actions.test.ts`) |
+| Admin `apps/admin` | `/`, `/assessments`, `/proposals`, `/products`, `/commerce`, `/commerce/products/[id]`, `/commerce/media`; API `platform/access`, `platform/audit` | IMPLEMENTED | #178 (on #159), #163 to #169 | No payment review, dispute, reconciliation, merchant moderation, integration health or event diagnostics queue (PLANNED). Provider event inspection should link to Stripe Workbench rather than copy payloads |
+
+### Modules and shared capabilities
+
+| Module | Location | State | Open work |
+|---|---|---|---|
+| Shared UI, config, types, intelligence | `packages/ui`, `packages/config`, `packages/types`, `packages/intelligence` | IMPLEMENTED | #171 → #172 → #183 (QVS 4 behind `QS_BRAND`) |
+| Core / Edge | `supabase/functions/edge-*`, `execute-action`, `apps/app/api/edge` | IMPLEMENTED | #176 (`quality` red: TS2345 in `apps/app/src/lib/edge-intake.test.ts:60`), #160 |
+| Calendar provider | `supabase/functions/*calendar*` | IMPLEMENTED; runtime NOT VERIFIED | none |
+| Commerce schema and catalogue lifecycle | `supabase/migrations/*commerce*` | IMPLEMENTED | #163 → #164 → #165 → #167 → #168 → #169, #170, #175 |
+| Inventory, reservations, purchasing, returns | none on main | PLANNED | #180 (`quality` red: shop Vitest reports one unhandled error) |
+| Payments ledger, refunds, disputes | `apps/shop/api/commerce-webhook.ts`; older reconciliation on main | IMPLEMENTED (older model) | #177, #184 |
+| Deal graph | `supabase/migrations/*qde_3_1*` | IMPLEMENTED | #161, #179 |
+| Platform authority and audit | `platform_admins`, `apps/admin/api/platform` | IMPLEMENTED | #159, #178 |
+| Opportunity Engine | none: the term appears only in Corporate copy and `apps/app/README.md` | PLANNED; Corporate copy must not present it as available | none |
+| Billing and entitlements | none | PLANNED | none |
+| Database CI (migration replay, SQL and concurrency tests) | none on main | PLANNED on main | #173 (green); every SQL PR depends on it |
+
+### Providers
+
+| Provider | Role | Source on main | Status | Blocker |
+|---|---|---|---|---|
+| Supabase `quincestone` | One backend | all apps | CONNECTED (2026-09-15); not visible to connected tooling since 2026-12-05 | Owner: restore access |
+| Stripe | PaymentProvider | Corporate and Shop checkout | IMPLEMENTED in source; account not visible since 2026-12-05 | Owner: account access, legal entity |
+| Paystack | Evaluated regional PaymentProvider | none | PLANNED | Legal entity |
+| Vercel | Hosting | six projects | CONFIGURED (2026-11-22 snapshot) | Owner: access |
+| Resend | Email | `send.quincestone.com` | CONFIGURED; delivery NOT VERIFIED | none in code |
+| Shopify | Downstream projection | migrations only | DEPLOYED schema; connection NOT VERIFIED | none |
+| Google Calendar | CalendarProvider | Edge Functions | DEPLOYED (2026-09-15); runtime NOT VERIFIED | none |
+| Colibrì, Ever Gauzy | Replaceable providers | none | PLANNED | none |
+| GitHub, Blacksmith | Source and CI | `.github/workflows` | CONNECTED; `quality`, `nextjs`, `controlled-width`, `open-code-review` on main; `database` arrives with #173 | `open-code-review` shows `startup_failure` on recent heads |
+
+### Review independence
+
+Since 2026-12-05 these PRs carry commits by [code]smith sessions and so cannot be accepted on [code]smith review alone: #152 to #155, #171 to #185. #156 and #158 to #170 are authored by Mfoxdavid and are eligible for independent [code]smith review.

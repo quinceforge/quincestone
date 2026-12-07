@@ -32,6 +32,13 @@ These rules apply repository-wide. More specific application instructions may ad
 - AI agents, Core and Edge may recommend and prepare commercial actions but never complete a payment or other consequential financial action without explicit authority, policy checks, spending limits, idempotency and audit evidence.
 - Record task status and exact evidence in the [execution register](docs/audit/2026-12-05-ecosystem-execution-register.md); extend it rather than creating a competing register.
 
+## Engineering roles
+
+- Codex is the primary implementation engineer. Blacksmith [code]smith is the independent reviewer and acceptance verifier. GitHub is the source authority; Blacksmith runners execute CI.
+- A reviewer does not accept work it authored. Work authored by a [code]smith session needs review by Codex or a human before acceptance.
+- Neither role may redefine the approved architecture in an implementation PR or a review. Architecture changes go through the authoritative documents with owner approval.
+- Passing CI is evidence, not acceptance. Acceptance needs an exact-head diff review, security-boundary review, test review and, for user-facing work, browser evidence.
+
 ## Engineering workflow
 
 Follow: **inspect reality → define authority → model state → implement vertically → verify evidence → document truth → release safely → learn from outcomes**.

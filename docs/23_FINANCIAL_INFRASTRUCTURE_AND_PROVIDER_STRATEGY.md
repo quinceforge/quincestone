@@ -100,6 +100,26 @@ Retrieved 2026-12-07 from public Stripe documentation. "Documented" means what S
 | Terminal | In-person sales | **Defer**; no in-person channel | 10 | Stripe Terminal docs |
 | Treasury, Issuing | Embedded finance | **Defer**; separate approval and authority | 10 | [Treasury](https://docs.stripe.com/treasury), [Issuing](https://docs.stripe.com/issuing) |
 
+### Capability status (2026-12-07)
+
+Status uses the canonical definitions. Research, the adoption decision and owner approval of this strategy are not activation.
+
+| Capability | Status | Evidence |
+|---|---|---|
+| Payments / Checkout (hosted), Corporate Edge Assessment | **IMPLEMENTED** in source (`apps/web/api/create-checkout.ts`, live price id hardcoded). Live product and price existed on 2026-09-15; current **DEPLOYED** and **CONNECTED** state unverified | No webhook and no canonical order or payment record: the paid state exists only in Stripe. `payment-status.ts` reads the session server-side; #156 restricts its response to minimal state |
+| Payments / Checkout (hosted), Shop | **IMPLEMENTED** in source (`apps/shop/api/commerce-checkout.ts`, server-side price) | Production catalogue empty, so no sellable checkout exists |
+| Webhook event ledger, atomic reconciliation, refunds | **IMPLEMENTED** in #177 (unmerged); `database` CI passed on `1e1ba29` after an infrastructure re-run | No webhook endpoint verified on any account |
+| Disputes | **IMPLEMENTED** in #184 (unmerged, stacked on #177) | Webhook subscription **BLOCKED** |
+| Payment Element | **PLANNED**; hosted Checkout preferred until a custom flow is justified by the build-versus-buy gate | — |
+| Connect, hosted/embedded onboarding, embedded components | **PLANNED** (Phase 6); eligibility **BLOCKED** | — |
+| Billing, Usage Meters, Customer Portal, Invoicing, Payment Links | **PLANNED** (Phases 5 and 8) | — |
+| Radar, Tax, Identity, Reports, Sigma, Revenue Recognition | **PLANNED**; eligibility **BLOCKED** | — |
+| Agentic Commerce Suite, machine-payment protocols | **DEFERRED** (Phase 9); eligibility **BLOCKED** | — |
+| Managed Payments | **PLANNED** evaluation for digital subscriptions only | — |
+| Stripe Apps, Workbench | **PLANNED** for operator diagnostics; Admin links to Workbench instead of duplicating provider event inspection | — |
+| Terminal, Treasury, Issuing | **DEFERRED** (Phase 10); separate approval required | — |
+| Paystack | **PLANNED** evaluation; no account, credential or integration | — |
+
 Reference engineering for adopted capabilities follows the existing format in `docs/reference-engineering/` (introduced by #177, #181 and #183): documented source, observed behaviour, transferable principle, current implementation, gap, correction, evidence, tests, licensing. It distinguishes documented capability, observed behaviour, engineering inference and unavailable private implementation. No proprietary Stripe asset, branding or undocumented system is copied or assumed.
 
 ## Build-versus-buy gate
