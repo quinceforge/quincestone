@@ -1,0 +1,4 @@
+dist/
+kitchen-sink/public/_qs/
+test-results/
+playwright-report/
