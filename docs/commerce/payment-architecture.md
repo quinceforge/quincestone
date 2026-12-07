@@ -47,6 +47,7 @@ Concurrent deliveries of one event serialize on the ledger row. Lock order every
 | `refund.created` / `refund.updated` / `refund.failed` / `charge.refund.updated` | refund row keyed by Stripe refund id; status moves forward only (pending to any, succeeded to failed/cancelled opens `refund_reversed`) |
 | `charge.refunded` | charge money checked against the payment; listed refunds applied by id; `amount_refunded` raises the cumulative watermark |
 | refund before its payment is captured | retryable (5xx) until the paid event is applied |
+| `charge.dispute.created` / `updated` / `closed` / `funds_withdrawn` / `funds_reinstated` | dispute row keyed by Stripe dispute id (see [Disputes](#disputes)); payment and order unchanged |
 
 Cumulative refunds: `commerce_payments.provider_amount_refunded = max(watermark, sum of succeeded refunds keyed by refund id)`. A new refund is accepted only if pending plus succeeded refunds stay within the captured amount; otherwise it becomes a `refund_exceeds_capture` review. Partial refunds set `partially_refunded`; reaching the captured amount sets `refunded`.
 
@@ -60,6 +61,24 @@ Fulfillment after a full refund (runs once, on the transition to `refunded`):
 
 Review records (`commerce_payment_reviews`) are service-role writable and readable by platform operators only. An Admin queue and a governed resolve command are PLANNED.
 
+## Disputes
+
+`public.commerce_disputes` (`20261207140000_payment_disputes.sql`) records Stripe disputes and inquiries against the canonical payment and order, one row per Stripe dispute id. Stripe stays authoritative for the dispute, its evidence and its outcome: evidence is submitted in Stripe, and nothing here accepts a dispute, issues a refund or changes a payment amount.
+
+| Situation | Effect |
+|---|---|
+| First event seen for a dispute | row created; `dispute_opened` review; unshipped fulfillment (`required` to `processing`) gets `hold_reason = 'provider_dispute'` unless the first status seen is already favourable (`won`, `warning_closed`, `prevented`); shipped goods untouched |
+| Currency differs from the payment, amount missing or above the captured amount | `dispute_money_mismatch` review, no dispute row |
+| Status becomes `lost` | `dispute_lost` review (the operator decides the order's commercial outcome) |
+| `funds_withdrawn` / `funds_reinstated` | first occurrence time recorded |
+| Payment not yet captured or unknown | retryable (5xx), then parked as `unmatched_provider_event` after the attempt budget |
+
+Stripe does not order deliveries, so status moves by phase: an initial status (`warning_needs_response`, `warning_under_review`, `needs_response`, `under_review`) never overwrites a decided one (`won`, `lost`, `warning_closed`, `prevented`) or an appeal (`appeal_needs_response`, `appeal_under_review`). An appeal reopens only a `lost` dispute and only from a later event; the appeal decision closes it again. One decided status arriving over a different one without an appeal opens `dispute_outcome_changed` and keeps the first. Holds are released by an operator; an Admin dispute queue is PLANNED.
+
+Tests: `supabase/tests/stripe_dispute_reconciliation.sql` (lifecycle, appeal, shipped goods, out-of-order close, money mismatch, retryable failure, operator-only visibility) and `supabase/tests/concurrency/payment_dispute_eight_events` (eight different events for one new dispute at once).
+
+The Stripe webhook endpoint must subscribe to the five `charge.dispute.*` events. That is provider configuration on the canonical Quincestone Stripe account, which is not accessible yet (BLOCKED).
+
 ## Provenance
 
 | Part | Source |
@@ -70,6 +89,7 @@ Review records (`commerce_payment_reviews`) are service-role writable and readab
 | Multiple `v1` signatures, 5xx on failure, stale-failure guard, one fulfillment per order, execute-action caller authorization | #142 `fix/phase-1-security-transaction-integrity` (already contained in #144's history) |
 | Ledger hash/state/attempts/last error, money mismatch reviews, refund-over-capture guard, fulfillment hold and after-shipment review, attempt budget, concurrency tests | this branch: `20261207010000`, `20261207011000`, `supabase/tests/concurrency/payment_*` |
 | Migration-replay harness | #173 `owenshenry/db-migration-ci` |
+| Dispute records, holds, phase-based dispute status, dispute reviews | `owenshenry/payment-disputes` (stacked on this branch): `20261207140000` |
 
 ## Superseded
 
@@ -90,4 +110,4 @@ Files are retained in history; none was edited.
 
 - No real payment, Stripe sandbox delivery or hosted database was used. Hosted migration state of `20261120120000`/`20261121130000` is unknown (BLOCKED on provider access); `20261207010000` is written to apply on either version or neither.
 - Stripe does not order deliveries and `created` has one-second resolution, so decisions are state-based; `created` only separates a stale `payment_intent.payment_failed`, or a stale paid event arriving after its own refund, from a newer one.
-- Disputes, partial captures and multi-charge PaymentIntents are not modelled.
+- Partial captures and multi-charge PaymentIntents are not modelled. Dispute fees and balance transactions are not recorded; Stripe reporting remains the source for fees.
