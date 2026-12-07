@@ -138,3 +138,40 @@ User-supplied Edge business installation and six-surface wording matches remote 
 - Root pnpm check: 46/46 tasks successful, 41 cached; 18 new validation cases. Isolated PGlite regression fixture passed using selected actual migrations and minimal auth/JWT stubs and simulated default grants. Verified operator authorization, ordinary/inactive access denial, invalid values, duplicate rollback, audit failure rollback, blocked publication and anonymous invisibility, and restricted execute. Not full Supabase, browser, production or concurrency verification. Exact local and uploaded tree SHA `c793b93dc9e0e1eb0723974ea50895cbd8f47e71`.
 - New critical source finding: supplier approval check present in migration 20260907210016_commerce_supplier_launch_gate.sql is omitted in the later replacement in 20260907235910_strengthen_product_launch_media_content_gates.sql. Reconcile full migration history and test a launch-gate repair preserving supplier, content, media, price and QA requirements before building publication. No claim of live exploit or deployed migration state.
 - Next independent slices: repair launch gate, private editing and evidence/QA workflow; reconcile taxonomy; only then governed publication and real Admin-to-Shop discovery/checkout. Preserve six product surfaces and one backend. Provider access, pending foundation PRs, preview, full migration suite and production approval remain release gates. No main, live inventory, provider settings, production migration or deployment changes.
+
+## Stripe-first strategy reconciliation — 2026-12-07
+
+The owner approved the Stripe-first, provider-compatible strategy. It is recorded in [financial infrastructure and provider strategy](../23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md) (strategy, contracts, adoption matrix, phase order) and the [financial provider eligibility register](../11_PROVIDER_REGISTER.md#financial-provider-eligibility-register) (evidence). This register stays the one execution register; draft #174 (`docs/audit/2026-12-06-unified-execution-register.md`) carries per-PR detail for the 45 PRs open on 2026-12-06 and should land as its extension, not a competitor.
+
+- Baseline: remote main `6f76e846d7b7d57b588ddd0ffac2f0a87ba45d93` (merge of #157). 58 open PRs inspected by number, base, head SHA, mergeability and check rollup. No PR was merged, closed or force-pushed; no provider, hosted database or production resource was changed.
+- Provider scope is unchanged since 2026-12-06: the canonical Quincestone Stripe, Supabase and Vercel resources are not visible to connected tooling. Every provider-eligibility, sandbox and deployment gate remains **BLOCKED**. The Quincestone legal entity and jurisdiction are not recorded anywhere in the repository, so Stripe direct versus Extended network (Paystack) cannot be decided.
+- Reference engineering: the "REA" research in source is the `docs/reference-engineering/` format introduced on the #177, #181 and #183 branches. No separate isolated REA environment was reachable from this session; Stripe evidence for this reconciliation is public documentation retrieved 2026-12-07 and cited inline.
+
+### Phase map and dispositions
+
+| Phase | PRs | Disposition | Gate |
+|---|---|---|---|
+| 1 Reconciliation, docs | this branch, #174, #149, #143 | this branch adds strategy docs; #174 extends the register; #149 and #143 are older direction/audit docs, conflicting with main, SUPERSEDED candidates by #174 and this register | owner review |
+| 2 Eligibility, regulatory map | this branch | eligibility register created; all entity rows **BLOCKED** | owner: legal entity, jurisdiction, Stripe account access |
+| 3 Database CI | #173 | foundation for every SQL claim; `migrations` success | review, then land first |
+| 3 Payment integrity | #177 (reconciles #142, #144, #153, #158), #184 (stacked) | #177 is the one payment implementation; #142, #144, #158 and #153's handler are SUPERSEDED by it. #177's `database` failure at `1e1ba29` was runner infrastructure (Docker port binding before any migration); failed job re-run requested. #184 at `7a40d34` replayed #177 plus the dispute migration: `migrations` success with `stripe_dispute_reconciliation.sql` and `concurrency/payment_dispute_eight_events` passing ([run 47732480778](https://github.com/quinceforge/quincestone/actions/runs/47732480778)) | Stripe webhook subscription and sandbox on canonical account BLOCKED |
+| 3 Security remediation | #156, #159/#178, #160/#176, #161/#179 | #178, #176, #179 are the reconciled successors of #159, #160, #161; review the successor, close the predecessor after. #176, #179 `quality` failing at the recorded heads | CI green, migration ledger on canonical project |
+| 4 Identity, workspace authority | #181 (reconciles #140, #154, #162) | single identity PR; `quality` failing at `3047f7b` | CI green, cross-domain session test |
+| 5 Billing, entitlements | none | NOT STARTED; Stripe Billing chosen over a custom subscription engine | eligibility |
+| 6 Connect | none | NOT STARTED; Nigeria is outside self-serve cross-border payout regions | entity and seller-of-record decision |
+| 7 QVS 4 | #171 → #172 → #183 | stacked; Set Stone stays behind `QS_BRAND=qvs4` pending brand approval and trademark clearance; #89, #91, #92, #123, #138 (older design-system and identity work, conflicting) SUPERSEDED candidates | brand approval |
+| 8 Catalogue, commerce operations | #175, #163 → #164 → #165 → #167 → #168 → #169, #166 (on #145), #170 (verify only), #180, #145, #152, #155 | catalogue lifecycle chain and #180 operations; #102, #105, #126, #128, #131, #132, #88, #96, #97 (older Shop, checkout and execution work, mostly conflicting) SUPERSEDED candidates pending owner closure | supplier launch-gate repair, canonical project |
+| 9 Agentic, machine commerce | none | NOT STARTED; Agentic Commerce Suite documented for US, CA and listed EU countries only | entity eligibility |
+| 10 Advanced finance, international | #139 (Nigeria service intake) | product scope only; no financial capability | separate approval |
+| 11 Production acceptance | none | Artemis plane PLANNED | all prior gates |
+| other | #65 (Edge layer), #117 (Edge assessment), #141 (analytics) | older, conflicting or failing; reconcile into Edge (#176) and Core work or close | owner decision |
+
+Dependency order for landing: #173 → #177 → #184; #173 → #181; #173 → #178, #176, #179; #175 → catalogue chain → #180; #145 → #166 → #155; #171 → #172 → #183. Every SQL change needs #173's replay to be meaningful.
+
+### Next unblocked engineering
+
+1. Admin payment-review and dispute queue with a governed resolve command (reads `commerce_payment_reviews` and `commerce_disputes`; operator-only; audited). Depends on #177/#184 and #178.
+2. Server-side provider capability register for checkout (entity country, currency, method) once the entity is known; fail closed until then.
+3. Entitlement model for Business OS driven by verified billing events (Phase 5 design), behind the build-versus-buy record.
+
+Blocked on the owner: legal entity and jurisdiction; access to the canonical Quincestone Stripe, Supabase and Vercel resources; brand approval for QVS 4.

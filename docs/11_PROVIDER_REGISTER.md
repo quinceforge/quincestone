@@ -30,3 +30,41 @@ The source-ref check establishes the repository and commit. Provider configurati
 Provider capability never transfers Quincestone identity, policy, authorization, workflow or UX ownership. Account existence, configuration, connection, deployment, runtime verification and production readiness are separate states.
 
 All provider results return through governed server adapters and are reconciled into the shared Quincestone backend. Stripe retains payment-provider authority; Resend retains delivery authority; Colibrì and Ever Gauzy remain replaceable capability providers. None owns Quincestone's canonical entity model. See [One Quincestone Backend](03_ONE_QUINCESTONE_BACKEND.md).
+
+## Financial provider eligibility register
+
+**Recorded:** 2026-12-07 for the approved [financial infrastructure strategy](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md). Public provider documentation describes what a provider offers; it is not evidence that Quincestone is eligible. Eligibility depends on Quincestone's verified legal entity and jurisdictions, which are not recorded anywhere in this repository ([legal trust](11_LEGAL_TRUST.md) lists them as unverified).
+
+### Quincestone facts required before any financial activation
+
+| Fact | Current evidence | Status | Owner input needed |
+|---|---|---|---|
+| Operating and contracting legal entity | Not recorded | **BLOCKED** | Registered name, registration number, entity type |
+| Registered operating jurisdiction | Not recorded. Business OS has a draft Nigeria service intake (#139); that is product scope, not entity evidence | **BLOCKED** | Country of registration; any planned second entity |
+| Canonical Stripe account | 2026-09-15: a live-mode account with one "Quincestone Edge Assessment" product was inspected (table above). 2026-12-05 and 2026-12-06: only an unrelated Neptlium live account is visible to the connected tooling ([execution register](audit/2026-12-05-ecosystem-execution-register.md)) | **BLOCKED** | Restore access to the Quincestone account; confirm its country, test-mode access and webhook endpoints |
+| Merchant countries, currencies, payment methods | Shop source charges in USD | **BLOCKED** | Target selling countries and settlement currency |
+| Tax registrations and obligations | Not recorded | **BLOCKED** | Professional tax advice per selling jurisdiction |
+| Consumer-protection and data-protection obligations | Policies are operational text, not jurisdiction-specific ([legal trust](11_LEGAL_TRUST.md)) | **BLOCKED** | Counsel review per jurisdiction |
+| Seller of record per transaction type | Quincestone retail is intended seller of record; marketplace model undecided | **PLANNED** | Decision with counsel before Connect design |
+| Dispute and negative-balance responsibility | Follows seller of record and Connect charge type | **PLANNED** | Decided with the marketplace model |
+| Regulated activities | None activated; Quincestone holds no banking, lending, issuing or payment licence evidence | **BLOCKED** for any regulated product | Separate approval and legal opinion |
+
+Do not use another company's Stripe account, Supabase project or financial credentials to unblock these rows.
+
+### Provider availability (documented, retrieved 2026-12-07)
+
+| Provider | Documented availability relevant to Quincestone | Quincestone eligibility | Source |
+|---|---|---|---|
+| Stripe (direct) | Direct sign-up in the countries listed without a qualifier on Stripe's global page (for example United States, United Kingdom, EEA countries, Canada); India and Indonesia marked Preview | **BLOCKED** (entity country unknown) | [stripe.com/global](https://stripe.com/global) |
+| Stripe Extended network | Côte d'Ivoire, Ghana, Kenya, Nigeria and South Africa are marked "Extended network"; Nigeria's entry routes to Paystack rather than Stripe's own registration. US Stripe capabilities (Connect, Billing, Agentic Commerce, Treasury, Issuing) must not be assumed for a Nigerian entity | **BLOCKED** | [stripe.com/global](https://stripe.com/global), [paystack.com/stripe/nigeria](https://paystack.com/stripe/nigeria) |
+| Paystack (Stripe-owned) | Merchant accounts for businesses registered in Nigeria, Ghana, South Africa, Kenya and Côte d'Ivoire; local currencies including NGN | **Evaluate** as the Nigeria-first provider if the entity is Nigerian | [paystack.com/countries](https://paystack.com/countries), [Paystack support](https://support.paystack.com/en/articles/2130562) |
+| Stripe Connect | Connected-account countries depend on the platform's country; self-serve cross-border payouts only among US, UK, EEA, Canada and Switzerland platforms | **BLOCKED** | [How Connect works](https://docs.stripe.com/connect/how-connect-works), [cross-border payouts](https://docs.stripe.com/connect/connect-cross-border-payouts) |
+| Stripe-managed agent checkout (Agentic Commerce Suite) | US, Canada and listed European countries | **BLOCKED** | [Sell through agents](https://docs.stripe.com/agentic-commerce/for-sellers) |
+| Stripe Managed Payments | Merchant of record for digital products only; eligibility by product, country and integration | **BLOCKED** | [Managed Payments](https://docs.stripe.com/payments/managed-payments) |
+| Stripe Issuing / Treasury | Commercial Issuing: US, Canada, UK, supported EEA; consumer Issuing: US. Treasury financial accounts documented for the US | **DEFERRED** | [Issuing](https://docs.stripe.com/issuing), [Treasury](https://docs.stripe.com/treasury) |
+
+Provider pricing and contractual responsibilities are read from the provider agreement for the verified account, not from public pages, and are recorded here when that account is accessible.
+
+### Paystack evaluation (Nigeria-first)
+
+If the operating entity is Nigerian, Stripe direct is not available and Paystack is the documented Stripe-family route. Before adoption, run the [build-versus-buy gate](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md#build-versus-buy-gate) with: supported payment channels and settlement currency, webhook signing and event model (mapped onto the same ledger and review kinds as Stripe, with `provider = 'paystack'`), refund and dispute APIs, split or subaccount support for a marketplace, pricing, and Nigerian regulatory responsibilities that remain Quincestone's. Status: **PLANNED**; no Paystack account, credential or integration exists.
