@@ -118,6 +118,35 @@ Use refund events and `charge.refunds.data` as the source of refund ids inside t
 ### Licensing and security constraints
 Documentation only. Refunds are only recorded; the webhook never issues a refund.
 
+## Stripe disputes
+
+### Source and evidence
+https://docs.stripe.com/api/disputes/object, https://docs.stripe.com/api/events/types (`charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`). Retrieved 2026-12-07.
+
+### Observed architecture or workflow
+A dispute is its own object (documented example id `du_...`) with `amount`, `currency`, `charge`, nullable `payment_intent`, `reason`, `evidence_details.due_by` and `status`: `warning_needs_response`, `warning_under_review`, `warning_closed`, `needs_response`, `under_review`, `appeal_needs_response`, `appeal_under_review`, `won`, `lost`, `prevented`. The disputed amount can differ from the charge. Funds are withdrawn from and reinstated to the balance as separate balance transactions.
+
+### Transferable principle
+Key the record by the provider dispute id, keep the provider authoritative for evidence and outcome, and move status by phase because deliveries are unordered. Stop goods that have not left; never rewrite shipped state.
+
+### Quincestone current implementation
+None before this branch: dispute events fell through to `ignored`.
+
+### Gap
+A chargeback left no canonical record, no operator signal and no hold on unshipped fulfillment.
+
+### Proposed correction
+`commerce_disputes` plus `dispute_opened`, `dispute_lost`, `dispute_money_mismatch` and `dispute_outcome_changed` reviews, applied inside the existing ledger transaction.
+
+### Implementation evidence
+`supabase/migrations/20261207140000_payment_disputes.sql` (`private.commerce_stripe_dispute_event`, dispatcher).
+
+### Acceptance tests
+`supabase/tests/stripe_dispute_reconciliation.sql`; `supabase/tests/concurrency/payment_dispute_eight_events`.
+
+### Licensing and security constraints
+Documentation only. Evidence files and customer data from the dispute are not stored; operators work disputes in Stripe.
+
 ## Medusa payment module (open source)
 
 ### Source and evidence
