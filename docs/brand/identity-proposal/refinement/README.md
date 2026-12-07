@@ -47,7 +47,7 @@ The wordmark's Q repeats the idea: a small square stone inlaid across the stroke
 | 32 px and up | master | `quincestone-symbol-*.svg`, `favicon-64.png`, app icons |
 
 ```html
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ```
@@ -116,7 +116,9 @@ These remain in `../assets` for comparison only and must not be used or migrated
 
 ## Favicon in browser chrome ([board R3](boards/r3-favicon-tabs.png))
 
-A mock tab strip rendered by Chromium at 16 CSS px, DPR 1 and 2, light and dark. It is a rendering proxy. Real Safari, Chrome, Edge and Firefox tab chrome, pinned tabs, bookmarks bars and Windows taskbar have **not** been captured and stay PLANNED for the migration PR.
+A mock tab strip rendered by Chromium at 16 CSS px, DPR 1 and 2, light and dark. It is a rendering proxy.
+
+Real headed Chromium 149 and Firefox 161 tab strips, light and dark, are now captured and measured in [verification/tab-strip](verification/tab-strip/README.md). The 16 px drawing holds (two parts, grey edge share 0.19 to 0.24 at DPR 1). The captures also found a markup defect: an ICO that declares `16x16` makes Chromium skip the SVG and its dark fill (Forest on a dark tab at 1.72:1). The snippet above now declares the ICO as `32x32`. Safari, Edge, pinned tabs, bookmarks bars and the Windows taskbar remain **BLOCKED** in the sandbox, with manual scripts in that README.
 
 ## Not done
 
