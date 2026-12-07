@@ -1,0 +1,71 @@
+name: design-system
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  browsers:
+    name: browsers (chromium, firefox, webkit)
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 20
+    container:
+      # Pinned to the same Playwright version as packages/ui-verification so the committed
+      # visual baselines are rendered by identical browser builds and system fonts.
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      options: --ipc=host
+    env:
+      CI: "1"
+      # Firefox refuses to start as root when HOME belongs to another user.
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+          run_install: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @quincestone/ui-verification e2e
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            packages/ui-verification/playwright-report
+            packages/ui-verification/test-results
+          retention-days: 14
+          if-no-files-found: ignore
+
+  brand-edition:
+    name: brand edition output gate
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 20
+    env:
+      # Public placeholders so Next.js builds without contacting any Supabase project.
+      NEXT_PUBLIC_SUPABASE_URL: https://certification.invalid
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_certification_fixture
+    steps:
+      - uses: useblacksmith/checkout@v1
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Default build ships QVS 3 only
+        run: |
+          pnpm --filter @quincestone/web --filter @quincestone/deals build
+          node scripts/brand-edition-check.mjs qvs3 apps/web apps/deals
+      - name: QS_BRAND=qvs4 build ships the candidate
+        env:
+          QS_BRAND: qvs4
+        run: |
+          pnpm --filter @quincestone/web --filter @quincestone/deals build
+          node scripts/brand-edition-check.mjs qvs4 apps/web apps/deals
