@@ -1,0 +1,86 @@
+[
+  {
+    "file": "chromium-149-light-dpr1.png",
+    "icon_box_px": [
+      14,
+      14
+    ],
+    "tab_background": "#FFFFFF",
+    "ink": "#146E5C",
+    "contrast": 6.15,
+    "grey_edge_share": 0.24,
+    "parts_at_50_percent": 2
+  },
+  {
+    "file": "chromium-149-dark-dpr1.png",
+    "icon_box_px": [
+      14,
+      14
+    ],
+    "tab_background": "#3C3C3C",
+    "ink": "#81C9B0",
+    "contrast": 5.73,
+    "grey_edge_share": 0.24,
+    "parts_at_50_percent": 2
+  },
+  {
+    "file": "before-chromium-149-dark-dpr1-ico-declares-16x16.png",
+    "icon_box_px": [
+      14,
+      14
+    ],
+    "tab_background": "#3C3C3C",
+    "ink": "#146B5A",
+    "contrast": 1.72,
+    "grey_edge_share": 0.21,
+    "parts_at_50_percent": 2
+  },
+  {
+    "file": "chromium-149-light-dpr2.png",
+    "icon_box_px": [
+      30,
+      30
+    ],
+    "tab_background": "#FFFFFF",
+    "ink": "#146B5A",
+    "contrast": 6.4,
+    "grey_edge_share": 0.14,
+    "parts_at_50_percent": 2
+  },
+  {
+    "file": "chromium-149-dark-dpr2.png",
+    "icon_box_px": [
+      30,
+      30
+    ],
+    "tab_background": "#3C3C3C",
+    "ink": "#83CBB2",
+    "contrast": 5.86,
+    "grey_edge_share": 0.15,
+    "parts_at_50_percent": 2
+  },
+  {
+    "file": "firefox-161-light-dpr1.png",
+    "icon_box_px": [
+      14,
+      14
+    ],
+    "tab_background": "#FFFFFF",
+    "ink": "#146B5A",
+    "contrast": 6.4,
+    "grey_edge_share": 0.19,
+    "parts_at_50_percent": 2
+  },
+  {
+    "file": "firefox-161-dark-dpr1.png",
+    "icon_box_px": [
+      14,
+      14
+    ],
+    "tab_background": "#171519",
+    "ink": "#83CBB2",
+    "contrast": 9.63,
+    "grey_edge_share": 0.21,
+    "parts_at_50_percent": 2
+  }
+]

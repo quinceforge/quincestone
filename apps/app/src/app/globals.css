@@ -1,5 +1,3 @@
-@import "../../../../packages/config/src/brand.css";
-
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { background: var(--qs-brand-background); color: var(--qs-brand-text-primary); font-family: var(--qs-font-body); font-synthesis: none; }

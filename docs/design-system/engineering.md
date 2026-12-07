@@ -1,8 +1,26 @@
 # Engineering architecture
 
-Status: **PLANNED**. Nothing in this document is wired into an app. The source under `engineering/` is **IMPLEMENTED** as proposal code and type-checks against both React 18 (`apps/web`) and React 19 (the Next.js apps).
+Status: **IMPLEMENTED** behind the `QS_BRAND=qvs4` build flag on the integration candidate branch (`owenshenry/qvs4-integration-candidate`). Default builds remain QVS 3 and production authority. Nothing is **DEPLOYED**. The Set Stone stays pending professional trademark clearance and owner approval, so QVS 4 must not become the default.
 
-## Where things stand today (inspected on `main` 6f76e84)
+## Integration candidate status
+
+| Step | Status | Evidence |
+| --- | --- | --- |
+| 1. Declare dependencies | **IMPLEMENTED** | All six apps declare `@quincestone/config` and `@quincestone/ui` as `workspace:*`; relative imports replaced; root `pnpm check` |
+| 2. Token values | **IMPLEMENTED** behind the flag | `@quincestone/config/theme.css` resolves to `brand.css` (default) or `theme-qvs4.css` (`QS_BRAND=qvs4`) through build aliases, instead of editing `brand.css`. Admin renders `data-qs-theme="dark"` |
+| 3. Fonts | **IMPLEMENTED** behind the flag | Copied to `/_qs/qvs4/fonts/` only under QVS 4; Latin Inter preloaded. See `packages/config/src/fonts/README.md` |
+| 4. Set Stone marks and favicons | **IMPLEMENTED** behind the flag; default adoption **BLOCKED** on step 0 | Marks switched in every app shell under `brandEdition === "qvs4"`. Favicons **VERIFIED** in real Chromium 149 and Firefox 161 tab strips (`docs/brand/identity-proposal/refinement/verification/tab-strip/`). The ICO is declared `sizes="32x32"` so Chromium uses the SVG's dark fill. Retiring `QuincestoneWordmark`: **DEFERRED** until approval |
+| 5. Shells | **PLANNED** | Apps keep their own shells; only marks, tokens and component CSS change under the flag. App-level `Icon` adoption is also **PLANNED** |
+| 6. Shop editorial and taxonomy | **PLANNED** | Unchanged |
+| 7. Corporate web editorial | **PLANNED** | Under QVS 4, `apps/web` `theme-color` and `site.webmanifest` are still QVS 3 |
+| 8. Certification | Kitchen sink **VERIFIED** in a local run of the pinned Playwright container; app certification **PLANNED** | `packages/ui-verification` (Chromium, Firefox, WebKit) and the `design-system` workflow; see [testing.md](testing.md) |
+| 9. Remove aliases | **PLANNED** | |
+| Generator move (`source/tokens.py` to `packages/config/scripts/`) | **PLANNED** | Outputs are committed and marked generated |
+| Default output unchanged | **VERIFIED** locally for `apps/web` (every non-map file byte-identical to the base branch build) and `apps/deals` (CSS rules identical); gated in CI by `scripts/brand-edition-check.mjs qvs3` | |
+
+Known gaps under QVS 4: `apps/app` auth pages still set the text "QUINCESTONE"; Tooltip has no collision-aware placement; `apps/web` JavaScript grows from 363 KB to 400 KB because the lockup geometry ships inline (follow-up: load lockups as static SVG).
+
+## Where things stand before this branch (inspected on `main` 6f76e84)
 
 - `packages/config` exports `./brand` (`brand.ts`: names, URLs, operating idea) and `./brand.css` (QVS 3 tokens, dark-first, neon `#7DFF8A`, Geist named but never loaded).
 - `packages/ui` exports `./primitives`, `./primitives.css`, `./empty-state` and `./brand-signature`. Its `primitives.tsx` already defines `Heading`, `Text`, `Label`, `Button`, `Input`, `Textarea`, `Surface`, `Status`, `Divider`.
@@ -37,13 +55,13 @@ The generator (`source/tokens.py`) moves to `packages/config/scripts/` and runs 
 
 ## Implementation sequence (proposed order)
 
-Each step is its own focused PR with its own verification, recorded against the exact preview SHA, the merged `main` SHA and the production domain separately. Nothing here is started. Steps 0 and 6 need owner decisions; the rest only need review.
+Each step is its own focused PR with its own verification, recorded against the exact preview SHA, the merged `main` SHA and the production domain separately. Steps 1 to 4 are now implemented behind the flag on the integration candidate (table above). Steps 0 and 6 need owner decisions; the rest only need review.
 
 0. **Owner decisions.** Approve the Set Stone symbol ([refinement](../brand/identity-proposal/refinement/README.md)) after professional clearance, confirm the Deals host ([hostnames-and-repository.md](hostnames-and-repository.md)), and choose a catalogue taxonomy option ([taxonomy proposal](catalogue/taxonomy-reconciliation.md)). Until then the steps below that depend on them stay BLOCKED.
 1. **Declare dependencies.** Add `"@quincestone/config": "workspace:*"` and `"@quincestone/ui": "workspace:*"` to each app that uses them and replace relative imports with package imports. No visual change. Lockfile updated at the root only.
 2. **Swap token values.** Replace the body of `brand.css` with QVS 4 `tokens.css`. Because all 144 QVS 3 names that apps reference still resolve (`verification/legacy-coverage.md`), this is a value swap. Visual change: light default, Forest accent. Apps that must stay dark set `data-qs-theme="dark"` on `html`; Admin does this permanently.
 3. **Load fonts.** Import `fonts.css` and preload `InterVariable-latin.woff2` in each app root. This is new behaviour: today every app renders a system font. The editorial Corporate and Shop pages use Inter only; JetBrains Mono stays in operational surfaces (identifiers, logs, code).
-4. **Set Stone brand assets.** Copy `paths.ts` and `logo.tsx` into `packages/ui/src/brand`. `Symbol` picks the 16 px drawing below 20 px, micro from 20 to 31 px and the master from 32 px, so call sites pass a size, never a drawing. Replace each app's favicon set with the refinement `assets/favicon` files (`favicon.ico` with 16, 32 and 48 entries, `favicon.svg` with a dark-scheme Mint fill, Apple touch icon). Retire `QuincestoneWordmark` from `brand-signature` and the Forest and Quince pairing (SUPERSEDED, 2.98:1). Depends on step 0.
+4. **Set Stone brand assets.** Copy `paths.ts` and `logo.tsx` into `packages/ui/src/brand`. `Symbol` picks the 16 px drawing below 20 px, micro from 20 to 31 px and the master from 32 px, so call sites pass a size, never a drawing. Replace each app's favicon set with the refinement `assets/favicon` files (`favicon.ico` with 16, 32 and 48 entries but declared `sizes="32x32"`, `favicon.svg` with a dark-scheme Mint fill, Apple touch icon). Retire `QuincestoneWordmark` from `brand-signature` and the Forest and Quince pairing (SUPERSEDED, 2.98:1). Depends on step 0.
 5. **Shells.** Adopt `SiteHeader`, `SiteFooter` and `AppShell`. `AppShell` renders `SkipLink` as its first child, so every operational surface gets a skip link without per-app wiring. Reconcile the existing `packages/ui` primitives: the QVS 4 versions keep the same names and are a superset, so existing call sites are checked one by one rather than replaced in bulk.
 6. **Shop.** First taxonomy phase 0 only: the department and aisle mapping as one shared, pure TypeScript module, with no database change ([taxonomy proposal, phase 0](catalogue/taxonomy-reconciliation.md#phase-0-presentation-only-mapping-no-database-change)). Then the editorial home: the "From sample to shelf" section renders the launch checks from the server's own readiness evidence, never from static copy, and departments without published products render as "Soon". Taxonomy phases 1 to 4 touch the database and are BLOCKED until the owner signs their gates.
 7. **Corporate web.** The editorial `apps/web` home. Conceptual art stays labelled "Conceptual image" until real photography with recorded rights replaces it ([imagery.md](imagery.md)).

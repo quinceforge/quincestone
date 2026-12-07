@@ -3,9 +3,16 @@
   "private": true,
   "version": "1.0.0",
   "exports": {
-    "./empty-state": "./src/empty-state.tsx",
+    ".": "./src/index.ts",
+    "./brand": "./src/brand/logo.tsx",
+    "./brand-head": "./src/brand/head.tsx",
+    "./icons": "./src/icons/icon.tsx",
+    "./styles.css": "./src/styles/qvs3.css",
+    "./styles-qvs3.css": "./src/styles/qvs3.css",
+    "./components.css": "./src/styles/components.css",
     "./primitives": "./src/primitives.tsx",
     "./primitives.css": "./src/primitives.css",
+    "./empty-state": "./src/empty-state.tsx",
     "./brand-signature": "./src/brand-signature.tsx"
   },
   "scripts": {
@@ -21,5 +28,11 @@
     "@types/react": "^19.0.0",
     "typescript": "^5.5.0",
     "vitest": "^3.0.0"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "dependencies": {
+    "@quincestone/config": "workspace:*"
   }
 }

@@ -1,0 +1,11 @@
+/* Layout for the verification page only. Tokens only, no raw colours. */
+body { margin: 0; background: var(--qs-bg-canvas); color: var(--qs-text-primary); font-family: var(--qs-font-sans); }
+.ks-main { max-width: 1200px; margin-inline: auto; padding: var(--qs-space-6) var(--qs-space-4) var(--qs-space-16); display: grid; gap: var(--qs-space-6); }
+.ks-section { display: grid; gap: var(--qs-space-4); padding-block-start: var(--qs-space-6); border-block-start: 1px solid var(--qs-border-default); }
+.ks-body { display: grid; gap: var(--qs-space-4); min-width: 0; }
+.ks-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qs-space-3); }
+.ks-grid { display: grid; gap: var(--qs-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.ks-cards { display: grid; gap: var(--qs-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.ks-icons { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--qs-space-2); grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.ks-icons li { display: flex; align-items: center; gap: var(--qs-space-2); min-width: 0; font-size: var(--qs-text-xs); color: var(--qs-text-secondary); }
+.ks-icons li span { overflow-wrap: anywhere; }
