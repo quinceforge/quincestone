@@ -1,115 +1,68 @@
 "use server";
-
 import { revalidatePath } from "next/cache";
 import { requirePlatformRole } from "@/lib/platform-authority";
-import { createCommerceAuthorityClient } from "@/lib/commerce";
+import { createCommerceAuthorityClient,createCommerceClient } from "@/lib/commerce";
+import { imageExtensions, matchesImageHeader, MAX_MEDIA_BYTES, MAX_MEDIA_FILES, PRIVATE_MEDIA_BUCKET, uuidPattern } from "@/lib/private-media";
 
-type MediaAction = "APPROVE" | "REJECT" | "MARK_CONCEPT" | "MARK_VERIFIED" | "RESTRICT" | "UNPUBLISH";
-type UploadMediaType = "product" | "detail" | "demonstration" | "lifestyle";
-
-const MEDIA_BUCKET = "commerce-product-media";
-const MAX_FILE_BYTES = 8 * 1024 * 1024;
-const MAX_FILES = 12;
-const MIME_TO_EXTENSION: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/avif": "avif",
-};
-
-export async function uploadProductMedia(formData: FormData): Promise<void> {
+export async function uploadProductMedia(formData:FormData):Promise<void> {
   await requirePlatformRole("operator");
-
-  const productId = String(formData.get("productId") || "").trim();
-  const mediaType = String(formData.get("mediaType") || "product") as UploadMediaType;
-  const files = formData.getAll("files").filter((value): value is File => value instanceof File && value.size > 0);
-
-  if (!productId) throw new Error("A product is required.");
-  if (!files.length) throw new Error("Select at least one image.");
-  if (files.length > MAX_FILES) throw new Error(`Select no more than ${MAX_FILES} images per batch.`);
-  if (!(["product", "detail", "demonstration", "lifestyle"] as string[]).includes(mediaType)) throw new Error("Unsupported media type.");
-
-  for (const file of files) {
-    if (!Object.prototype.hasOwnProperty.call(MIME_TO_EXTENSION, file.type)) throw new Error(`Unsupported image type: ${file.type || "unknown"}.`);
-    if (file.size > MAX_FILE_BYTES) throw new Error(`Image ${file.name} exceeds the 8 MB limit.`);
+  const productId=String(formData.get("productId")??""),mediaType=String(formData.get("mediaType")??"product");
+  const alt=String(formData.get("alt")??"").trim();
+  const files=formData.getAll("files").filter((v):v is File=>v instanceof File&&v.size>0);
+  if (!uuidPattern.test(productId) || !["product", "detail", "demonstration", "lifestyle"].includes(mediaType)
+      || !alt || alt.length > 250 || files.length < 1 || files.length > MAX_MEDIA_FILES) {
+    throw new Error("Select up to 12 images and provide accurate alternative text.");
   }
-
-  const supabase = createCommerceAuthorityClient();
-  const { data: product, error: productError } = await supabase.from("commerce_products").select("id,name,slug").eq("id", productId).maybeSingle();
-  if (productError || !product) throw new Error("Product not found.");
-
-  const { data: currentMedia, error: mediaError } = await supabase.from("commerce_product_media").select("sort_order").eq("product_id", productId).order("sort_order", { ascending: false }).limit(1);
-  if (mediaError) throw new Error("Could not determine media order.");
-  let nextSortOrder = Number(currentMedia?.[0]?.sort_order ?? -1) + 1;
-
   for (const file of files) {
-    const extension = MIME_TO_EXTENSION[file.type];
-    const storagePath = `products/${product.slug}/${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(storagePath, file, {
-      cacheControl: "31536000",
-      contentType: file.type,
-      upsert: false,
-    });
-    if (uploadError) throw new Error(`Storage upload failed for ${file.name}.`);
-
-    const { data: publicAsset } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(storagePath);
-    const { error: rowError } = await supabase.from("commerce_product_media").insert({
-      product_id: productId,
-      asset_url: publicAsset.publicUrl,
-      storage_path: storagePath,
-      media_type: mediaType,
-      alt_text: `${product.name} — ${mediaType} image ${nextSortOrder + 1}`,
-      sort_order: nextSortOrder,
-      source: "PHOTOROOM",
-      rights_status: "pending",
-      publication_permission: false,
-      verification_status: "unverified",
-      publication_status: "unpublished",
-      notes: "Uploaded through Quincestone commerce media pipeline; product fidelity and publication rights require operator review.",
-    });
-    if (rowError) {
-      await supabase.storage.from(MEDIA_BUCKET).remove([storagePath]);
-      throw new Error(`Media record could not be created for ${file.name}.`);
+    if (!Object.hasOwn(imageExtensions, file.type) || file.size > MAX_MEDIA_BYTES) {
+      throw new Error(`Unsupported image type or size for ${file.name}.`);
     }
-
-    await supabase.from("commerce_audit_events").insert({
-      action: "product.media.upload",
-      resource_type: "product_media",
-      resource_id: storagePath,
-      metadata: { product_id: productId, media_type: mediaType, source: "PHOTOROOM", original_filename: file.name },
-    });
-    nextSortOrder += 1;
+    const preview = file.type === "image/avif" ? file : file.slice(0, 16);
+    if (!matchesImageHeader(new Uint8Array(await preview.arrayBuffer()), file.type)) {
+      throw new Error(`Unsupported image type or size for ${file.name}.`);
+    }
   }
 
-  revalidatePath(`/commerce/products/${productId}`);
-  revalidatePath("/commerce/media");
-  revalidatePath("/commerce");
+  const service = createCommerceAuthorityClient();
+  const client = await createCommerceClient();
+  const { data: product, error } = await service.from("commerce_products")
+    .select("id,updated_at,publication_state,merchandising_status,lifecycle_status").eq("id", productId).maybeSingle();
+  if (error || !product || product.publication_state !== "private" || !["draft", "ready"].includes(product.merchandising_status)
+      || ["active", "paused", "archived", "rejected"].includes(product.lifecycle_status)) {
+    throw new Error("Only private editable products can receive media.");
+  }
+
+  const bucket = service.storage.from(PRIVATE_MEDIA_BUCKET);
+  const assets: { id: string; path: string }[] = [];
+  for (const file of files) {
+    const id = crypto.randomUUID();
+    const path = `private/${productId}/${id}.${imageExtensions[file.type]}`;
+    const upload = await bucket.upload(path, file, { contentType: file.type, upsert: false });
+    if (upload.error) {
+      await bucket.remove([...assets.map(asset => asset.path), path]);
+      throw new Error("Private image upload failed.");
+    }
+    assets.push({ id, path });
+  }
+  const result = await client.rpc("commerce_record_private_media_batch", {
+    target_product: productId, expected_version: product.updated_at, target_type: mediaType, target_alt: alt, assets,
+  });
+  if (result.error || result.data !== true) {
+    // A PostgreSQL rejection confirms rollback. Keep objects private on ambiguous HTTP or transport failure.
+    if (["22023", "23505", "23514", "40001", "42501"].includes(result.error?.code ?? "")) {
+      await bucket.remove(assets.map(asset => asset.path));
+    }
+    throw new Error("Media records were not confirmed. Reload the product and inspect the private uploads before retrying.");
+  }
+  revalidatePath("/commerce/media");revalidatePath(`/commerce/products/${productId}`);revalidatePath(`/commerce/products/${productId}/manage`);
 }
 
-export async function reviewProductMedia(productId: string, mediaId: string, action: MediaAction) {
-  await requirePlatformRole("operator");
-  const supabase = createCommerceAuthorityClient();
-  const { data: media, error: mediaError } = await supabase.from("commerce_product_media").select("id,product_id,rights_status,publication_permission,source,verification_status,publication_status").eq("id", mediaId).eq("product_id", productId).maybeSingle();
-  if (mediaError || !media) throw new Error("Media record not found.");
-
-  const patch = action === "APPROVE"
-    ? { rights_status: "approved", verification_status: "verified", publication_status: "published", publication_permission: true }
-    : action === "REJECT"
-      ? { rights_status: "rejected", verification_status: "unverified", publication_status: "unpublished", publication_permission: false }
-      : action === "MARK_CONCEPT"
-        ? { source: "CONCEPT_MEDIA", verification_status: "unverified", publication_status: "unpublished", publication_permission: false }
-        : action === "MARK_VERIFIED"
-          ? media.rights_status === "approved"
-            ? { verification_status: "verified" }
-            : { verification_status: "unverified", publication_status: "unpublished", publication_permission: false }
-          : action === "RESTRICT"
-            ? { rights_status: "restricted", verification_status: "unverified", publication_status: "restricted", publication_permission: false }
-            : { publication_status: "unpublished", publication_permission: false };
-
-  const { error } = await supabase.from("commerce_product_media").update(patch).eq("id", mediaId).eq("product_id", productId);
-  if (error) throw new Error("Media review update failed.");
-  await supabase.from("commerce_audit_events").insert({ action: `product.media.${action.toLowerCase()}`, resource_type: "product_media", resource_id: mediaId, metadata: { product_id: productId } });
-  revalidatePath(`/commerce/products/${productId}`);
-  revalidatePath("/commerce/media");
-  revalidatePath("/commerce");
+export async function reviewProductMedia(productId:string,mediaId:string,form:FormData):Promise<void> {
+  await requirePlatformRole("admin");
+  const decision=String(form.get("decision")??""),evidence=String(form.get("evidence")??"").trim(),version=String(form.get("version")??"");
+  if(!uuidPattern.test(productId)||!uuidPattern.test(mediaId)||!["approve","reject","restrict","unpublish"].includes(decision)||evidence.length<10||evidence.length>2000||!Number.isFinite(Date.parse(version)))throw new Error("A valid decision, version and review evidence are required.");
+  const client=await createCommerceClient();
+  const {data,error}=await client.rpc("commerce_review_private_media",{target_product:productId,expected_version:version,target_media:mediaId,target_decision:decision,evidence_note:evidence});
+  if(error||data!==true)throw new Error("Media review could not be confirmed. Reload the evidence before retrying.");
+  revalidatePath("/commerce/media");revalidatePath(`/commerce/products/${productId}`);revalidatePath(`/commerce/products/${productId}/manage`);
 }

@@ -71,9 +71,9 @@ The first ten requested products are seeded as internal `RESEARCH` records only.
 
 ## Checkout
 
-`apps/web/api/commerce-checkout.ts` recalculates sellability and price from database state before creating a Stripe Checkout Session. The checkout session is linked to a pending order and payment record.
+`apps/shop/api/commerce-checkout.ts` recalculates sellability and price from database state before creating a Stripe Checkout Session. The checkout session is linked to a pending order and payment record.
 
-`apps/web/api/commerce-webhook.ts` verifies the Stripe signature, reconciles successful payments, is idempotent against provider event IDs, and creates a fulfillment requirement. Refund events reconcile payment/order state without deleting financial history.
+`apps/shop/api/commerce-webhook.ts` verifies the Stripe signature and delegates to one transaction for the durable event ledger, payment, order, fulfillment and refunds. Shop acknowledges a committed terminal ledger state. See the [payment architecture](commerce/payment-architecture.md) for state authority and reconciliation rules.
 
 The implementation returns a configuration error when required server secrets are absent rather than silently falling back to client-side authority.
 
@@ -92,3 +92,17 @@ Public media must live under Quincestone-controlled storage/CDN and carry approv
 ## Current truthful state
 
 The first ten records are candidates, not active products. The public catalog therefore remains empty until the sourcing gates pass. An empty verified catalog is an acceptable production state; fabricated inventory is not.
+
+## Shop departments and DRIVE price authority
+
+The canonical departments are DRIVE (`drive`), HOME (`home`), PET (`pet`), TRAVEL (`travel`), and WORK (`work`). Existing `companion` and `home-outdoor` records map to PET and HOME. Shop accepts both legacy keys during rollout and redirects the old department paths.
+
+| DRIVE product | Approved selling price | NGN minor units |
+| --- | ---: | ---: |
+| 4K Dual Dash Camera | ₦179,900 | 17,990,000 |
+| Jump Starter | ₦119,900 | 11,990,000 |
+| Tyre Inflator | ₦69,900 | 6,990,000 |
+| TPMS | ₦79,900 | 7,990,000 |
+| OBD2 Scanner | ₦199,900 | 19,990,000 |
+
+Shop and checkout read prices from approved variant records. Use the table to reconcile confirmed SKUs with the approved figures. The department migration updates collection keys and has no price writes.

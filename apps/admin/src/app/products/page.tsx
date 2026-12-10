@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 const portfolio = [
   { slug: "vacuum-compression-travel-backpack", label: "Compression Travel System", target: "$99", collection: "TRAVEL" },
   { slug: "cordless-premium-pressure-washer-power-cleaner", label: "Portable Power Cleaner", target: "$99", collection: "DRIVE" },
-  { slug: "obd2-automotive-diagnostic-scanner", label: "Vehicle Signal Scanner", target: "$59", collection: "DRIVE" },
-  { slug: "hard-bottom-dog-backseat-travel-platform", label: "Pet Travel Platform", target: "$79", collection: "COMPANION" },
-  { slug: "smart-bird-feeder-camera", label: "Smart Bird Feeder", target: "$129", collection: "HOME + OUTDOOR" },
+  { slug: "obd2-automotive-diagnostic-scanner", label: "Vehicle Signal Scanner", target: "₦199,900", collection: "DRIVE" },
+  { slug: "hard-bottom-dog-backseat-travel-platform", label: "Pet Travel Platform", target: "$79", collection: "PET" },
+  { slug: "smart-bird-feeder-camera", label: "Smart Bird Feeder", target: "$129", collection: "HOME" },
 ] as const;
 
 export default async function ProductsControlPlane() {

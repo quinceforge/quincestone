@@ -11,6 +11,7 @@ Establish a distinct Quincestone platform-administration application. The contro
 - Customer workspace roles remain `owner`, `admin`, and `member`.
 - A workspace role is never sufficient for platform administration or commerce operations.
 - Platform authority is represented independently by `platform_admins`.
+- The caller-bound public role RPCs delegate to the existing private helpers, using only the verified caller identity. They return false for another identity, inactive operators and ordinary users. Only authenticated clients can execute them; browser roles have no direct platform authority/audit table privileges. The audit RPC independently requires active administrator authority. No role is seeded by the RPC migration; deployment and authorized administrator provisioning remain separate release gates.
 - `admin` may govern the platform; `operator` is reserved for operational workflows.
 - Platform membership is checked server-side through private authority functions.
 - No service-role key, administrator seed identity, supplier credential or client-side authorization flag belongs in the browser.
