@@ -106,3 +106,5 @@ The canonical departments are DRIVE (`drive`), HOME (`home`), PET (`pet`), TRAVE
 | OBD2 Scanner | ₦199,900 | 19,990,000 |
 
 Shop and checkout read prices from approved variant records. Use the table to reconcile confirmed SKUs with the approved figures. The department migration updates collection keys and has no price writes.
+
+The pending portfolio migration seeds a 5,900-minor-unit USD target for the OBD2 candidate. Reconcile that economics record against the approved NGN price before activating the pending Commerce OS gates. A calculated margin passes independently of its separate approval flag.
