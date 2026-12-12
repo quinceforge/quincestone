@@ -1,4 +1,6 @@
-# Quincestone Account
+# Quincestone Account — transitional compatibility
+
+The approved target is the Personal context in [Quincestone App](../app/README.md). Preserve existing Account functionality, identities, records, callbacks and safe return routes until journey parity, isolation, redirects, rollback and independent acceptance are verified and retirement is explicitly authorized. No deletion or routing change is implied by this document.
 
 `apps/account` is the Next.js individual identity and relationship surface for authentication, profile, security, preferences, notifications, addresses, saved items, purchases/orders and support.
 
