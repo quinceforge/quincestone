@@ -168,10 +168,11 @@
 .corporate-shell .qds-product-icon{flex:none;width:36px;height:36px;padding:8px;border:1px solid var(--qs-dark-border);border-radius:4px;fill:none;stroke:var(--qs-titanium);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;}
 }
 
-/* Owner clarification: reference structure, Quincestone chromatic identity. */
-.corporate-shell .corporate-footer {background:var(--qs-chalk);color:var(--qs-light-text-primary);}
+/* Locked corporate palette. */
+.corporate-shell .corporate-footer {background:var(--qs-architectural-white);color:var(--qs-absolute-black);}
 @media(max-width:1100px){
 .corporate-shell .marketing-header[data-menu-open=true],
-.corporate-shell .mobile-panel[data-open=true]{background:var(--qs-dark-canvas);color:var(--qs-pure-white);}
-.corporate-shell .mobile-panel .qds-mobile-signup{background:var(--qs-chalk);color:var(--qs-dark-canvas);}
+.corporate-shell .mobile-panel[data-open=true]{background:var(--qs-absolute-black);color:var(--qs-architectural-white);}
+.corporate-shell .mobile-panel .qds-mobile-signup{background:var(--qs-architectural-white);color:var(--qs-absolute-black);}
+.corporate-shell .marketing-header .qds-mobile-account,.corporate-shell .marketing-header .marketing-menu,.corporate-shell .qds-mobile-disclosure,.corporate-shell .qds-mobile-search,.corporate-shell .qds-product-icon{border-color:var(--qs-graphite);}
 }
