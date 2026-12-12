@@ -200,7 +200,7 @@ try {
       return {blankSubmissionBlocked:true,associatedErrors:3,liveSubmission:false};
     });
     // Auth is deliberately network-isolated; runtime service behavior has its own gate.
-    await record(width+" Corporate JavaScript errors",async()=>{ assert.deepEqual(errors,[]); return errors; });
+    await record(width+" Corporate JavaScript errors",async()=>{ assert.deepEqual(errors,[]); return { errors }; });
     await context.close();
   }
 
