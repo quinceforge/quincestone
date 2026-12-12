@@ -43,4 +43,6 @@ For significant work:
 7. Verify the exact preview SHA, required CI, merged `main` SHA and production domain separately.
 8. Record blockers and deferred work without upgrading their status.
 
+Follow the [commerce release work order](docs/12_RELEASE_PROCESS.md#commerce-release-work-order) for Admin-to-Shop and payment changes.
+
 The root lockfile is the only dependency authority. Shared capabilities must have documented public exports, explicit workspace dependencies for workspace consumers, and real consumers. Enforce server/client boundaries at the public entry points and keep privileged code and credentials server-side. Preserve repository conventions and working boundaries unless inspected evidence supports a focused improvement.
