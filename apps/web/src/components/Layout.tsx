@@ -64,7 +64,7 @@ export function Layout(){
     return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener("keydown",key);window.removeEventListener("resize",resize);};
   },[mobile]);
   const close=()=>{setOpen(null);setMobile(false);setMobileGroup(false)};
-  const environment: Record<string,string> = {"platform":"platform","commerce":"commerce","business":"business","edge":"edge","deal":"deal","about":"company","careers":"company","research":"explore","discover":"explore","build":"platform","operate":"business","scale":"explore","industries":"business","process":"platform","intelligence":"edge"};
+  const environment: Record<string,string> = {"platform":"platform","commerce":"commerce","business":"business","edge":"edge","deal":"deal","about":"company","careers":"company","research":"resources","discover":"explore","build":"platform","operate":"business","scale":"explore","industries":"business","process":"platform","intelligence":"edge"};
   const scene = environment[pathname.split("/").filter(Boolean).join("/")] ?? undefined;
   return <div className="site-shell corporate-shell" data-qds-environment={scene}>
     <a className="skip-link" href="#content">Skip to content</a>
