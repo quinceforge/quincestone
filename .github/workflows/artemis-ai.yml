@@ -50,6 +50,9 @@ jobs:
           with open("artemis-ai-review.json","w") as f:
               json.dump({"source":sha,"model":result.get("model"),"status":"ADVISORY","review":result["response"]},f,indent=2)
           PY
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
       - name: PR-Agent isolated fixture review
         env:
           CONFIG__GIT_PROVIDER: local
@@ -58,7 +61,7 @@ jobs:
           CONFIG__CUSTOM_MODEL_MAX_TOKENS: '16384'
           OLLAMA__API_BASE: http://127.0.0.1:11434
         run: |
-          python3.12 -m venv "$RUNNER_TEMP/pr-agent-env"
+          python -m venv "$RUNNER_TEMP/pr-agent-env"
           "$RUNNER_TEMP/pr-agent-env/bin/pip" install 'git+https://github.com/The-PR-Agent/pr-agent.git@c5af43a14fc9830574e37edce3b7a85a31d68555'
           mkdir "$RUNNER_TEMP/review-fixture"
           cd "$RUNNER_TEMP/review-fixture"
@@ -75,6 +78,7 @@ jobs:
           test -s review.md
           cp review.md "$GITHUB_WORKSPACE/pr-agent-fixture-review.md"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
         with:
           name: artemis-ai-review-${{ github.sha }}
           path: |
