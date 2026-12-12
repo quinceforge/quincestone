@@ -1,0 +1,13 @@
+{
+  "name": "@quincestone/api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node src/start.mjs",
+    "start": "node src/start.mjs",
+    "build": "node --check src/handler.mjs && node --check src/server.mjs && node --check src/start.mjs",
+    "test": "node --test src/*.test.mjs",
+    "check": "pnpm build && pnpm test"
+  }
+}
