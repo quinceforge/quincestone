@@ -6,10 +6,6 @@ Quincestone is a governed business and commerce ecosystem connecting people, bus
 
 This institutional entry point defines enduring direction and governance. It does not certify operational availability. Approved behavior belongs to product specifications; system boundaries belong to canonical architecture; implementation and release claims require source, test and runtime evidence.
 
-## Edge business installations
-
-Edge may be installed on approved business-owned websites as a workspace-bound intake channel. A public installation key identifies the installation; it is not a secret, login, role or authorization grant. Public traffic enters through `edge-channel-gateway`, while authorized members use `edge-workspace`. Both follow the same governed operating pipeline and canonical backend.
-
 ## Institutional purpose
 
 Our vision is an interconnected commercial ecosystem in which individuals and organizations can discover value, establish trusted relationships and operate effectively across markets. Our mission is to understand demand, connect it to appropriate products and opportunities, and enable accountable execution and learning.
@@ -53,7 +49,7 @@ Edge is the governed operating layer between interaction and business action, wi
 
 Demand enters through interactions; Edge structures context, understands intent, qualifies needs, consults approved knowledge, evaluates policy and routes work. Consequential action requires sufficient authorization and Human Review where required. Provider outcomes are reconciled and recorded before learning from results.
 
-Approved business-owned websites may host workspace-bound Edge intake installations. Public installation keys identify channels, not identities or permissions. Origin checks are defense in depth; disabled or revoked installations fail closed. Businesses retain customer relationships and consequential authority. See the [Edge operating model](docs/EDGE_OPERATING_MODEL.md).
+Approved business-owned websites may host workspace-bound Edge intake installations. Public installation keys identify channels, not identities or permissions. Public intake and authorized member operations use distinct governed interfaces. Origin checks are defense in depth; disabled or revoked installations fail closed. Businesses retain customer relationships and consequential authority. See the [Edge operating model](docs/EDGE_OPERATING_MODEL.md).
 
 Future commercial discovery, supplier intelligence, service inquiries and opportunity matching may use these primitives under approved product ownership; they do not transfer transaction or marketplace authority to Edge.
 
@@ -61,7 +57,7 @@ Future commercial discovery, supplier intelligence, service inquiries and opport
 
 One identity provides a default Personal experience and an authorized Business experience. A simple Personal / Business switch changes navigation and context, not identity or authority. Workspace and tenant concepts remain internal; show business selection only when multiple authorized businesses exist. Business onboarding is optional and progressive. Personal purchases, saved items, profile, settings and relationships remain private; business records require independently verified membership, role and resource ownership. Merchant and enterprise capabilities are business entitlements, not separate identity systems. The top-left menu opens contextual navigation containing the Personal / Business switch; the top-right profile opens the single identity experience. Mobile uses a dismissible drawer that closes after selection; tablet uses a collapsible drawer; desktop uses an expandable sidebar. Default to Personal and remember the last authorized context, falling back safely when access is revoked. Personal navigation prioritizes Overview, Discover, Orders, Saved items and My deals; Business prioritizes Overview, Edge, Customers, Products, Orders, Deals and Analytics, subject to approved functionality and permissions. Shop, support and settings remain accessible without duplicate menus. Provide keyboard access, focus restoration and screen-reader support. Avoid mandatory workspace creation, unnecessary cards and technical terminology.
 
-The existing apps/account and account.quincestone.com are transitional compatibility surfaces. Migrate every supported personal journey, authentication callback and safe return route before retirement; preserve records, verify isolation, redirects and rollback, and obtain separate retirement authorization. No account data deletion is implied. Dashboard is a feature, not a separate domain.
+The existing [apps/account](apps/account/README.md) and account.quincestone.com are transitional compatibility surfaces. Migrate every supported personal journey, authentication callback and safe return route before retirement; preserve records, verify isolation, redirects and rollback, and obtain separate retirement authorization. No account data deletion is implied. Dashboard is a feature, not a separate domain.
 
 ### Business OS and merchant infrastructure
 
