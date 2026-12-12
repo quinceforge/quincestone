@@ -45,6 +45,7 @@ const navigation:{label:string;items:Item[]}[]=[
  {label:"Resources",items:[{label:"Research",to:"/research",description:"Ideas behind better systems."},{label:"Security",to:"/security",description:"Operating boundaries."}]},
  {label:"Company",items:[{label:"About us",to:"/about",description:"Why Quincestone exists."},{label:"Careers",to:"/careers",description:"Career information."},{label:"Contact",to:"/contact",description:"Contact Quincestone."}]}
 ];
+function ProductIcon({label}:{label:string}){const paths:Record<string,string>={Commerce:"M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18",Shop:"M5 8h14l1 13H4L5 8ZM9 8V6a3 3 0 0 1 6 0v2",Business:"M3 7h18v14H3zM8 7V3h8v4M3 13h18",Edge:"M7 7h10v10H7zM9 3v4m6-4v4M9 17v4m6-4v4M3 9h4m-4 6h4m10-6h4m-4 6h4",Deals:"M3 12l8-8h9v9l-8 8zM16 8h.01"};return <svg className="qds-product-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={paths[label]}/></svg>}
 function SearchIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>}
 function AccountIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.7 20c.6-4 2.8-6.1 6.3-6.1s5.7 2.1 6.3 6.1"/></svg>}
 function Menu({items,close}:{items:Item[];close:()=>void}){return <div className="nav-popover qs-mega" aria-label="Navigation destinations">{items.map(item=>item.external?<a key={item.label} href={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></a>:<NavLink key={item.label} to={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></NavLink>)}</div>}
@@ -60,7 +61,7 @@ export function Layout(){
   const mobilePanelRef=useRef<ComponentRef<"div">>(null);
   const navButtons=useRef<Record<string,HTMLButtonElement|null>>({});
   const searchButtonRef=useRef<ComponentRef<"button">>(null);
-  const searchResults=searchItems.filter(item=>!searchQuery.trim()||`${item.label} ${item.description}`.toLowerCase().includes(searchQuery.toLowerCase()));
+  const searchResults=Array.from(new Map([...searchItems,...navigation.flatMap(group=>group.items)].filter(item=>!item.external).map(item=>[item.to,item])).values()).filter(item=>!searchQuery.trim()||`${item.label} ${item.description}`.toLowerCase().includes(searchQuery.toLowerCase()));
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(open==="search")searchButtonRef.current?.focus();if(open&&open!=="search")navButtons.current[open]?.focus();if(mobile)mobileButtonRef.current?.focus();setOpen(null);setMobile(false)}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[open,mobile]);
   useEffect(()=>{
     if(!mobile)return;
@@ -99,7 +100,7 @@ export function Layout(){
         
         {navigation.map(group=><div key={group.label}>
           <button type="button" className="qds-mobile-disclosure" aria-expanded={mobileGroup===group.label} aria-controls={`mobile-group-${group.label}`} onClick={()=>setMobileGroup(mobileGroup===group.label?null:group.label)}>{group.label}<span aria-hidden="true">{mobileGroup===group.label?"⌃":"⌄"}</span></button>
-          <div id={`mobile-group-${group.label}`} className="qds-mobile-solutions" hidden={mobileGroup!==group.label}>{mobileGroup===group.label&&group.items.map(item=>item.external?<a key={item.label} href={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></a>:<NavLink key={item.label} to={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></NavLink>)}</div>
+          <div id={`mobile-group-${group.label}`} className="qds-mobile-solutions" hidden={mobileGroup!==group.label}>{mobileGroup===group.label&&group.items.map(item=>item.external?<a key={item.label} href={item.to} onClick={close}>{group.label==="Products"&&<ProductIcon label={item.label}/>}<span><strong>{item.label}</strong><small>{item.description}</small></span></a>:<NavLink key={item.label} to={item.to} onClick={close}>{group.label==="Products"&&<ProductIcon label={item.label}/>}<span><strong>{item.label}</strong><small>{item.description}</small></span></NavLink>)}</div>
         </div>)
         <div className="qds-mobile-utilities"><a className="qds-mobile-signup" href="https://account.quincestone.com/sign-up">Create account</a><div className="qds-mobile-search"><label htmlFor="mobile-search">Search Quincestone</label><input id="mobile-search" type="search" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} placeholder="Search"/>{searchQuery.trim()&&<div>{searchResults.map(item=><NavLink key={item.label} to={item.to} onClick={close}>{item.label}</NavLink>)}{!searchResults.length&&<p role="status">No destinations found.</p>}</div>}</div></div>
       </div>
