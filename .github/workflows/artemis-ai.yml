@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
+      OLLAMA_CONTEXT_LENGTH: 16384
       OLLAMA_HOST: 127.0.0.1:11434
       MODEL: qwen2.5-coder:1.5b
     steps:
@@ -49,8 +50,34 @@ jobs:
           with open("artemis-ai-review.json","w") as f:
               json.dump({"source":sha,"model":result.get("model"),"status":"ADVISORY","review":result["response"]},f,indent=2)
           PY
+      - name: PR-Agent isolated fixture review
+        env:
+          CONFIG__GIT_PROVIDER: local
+          CONFIG__MODEL: ollama/qwen2.5-coder:1.5b
+          CONFIG__FALLBACK_MODELS: '[]'
+          CONFIG__CUSTOM_MODEL_MAX_TOKENS: '16384'
+          OLLAMA__API_BASE: http://127.0.0.1:11434
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/pr-agent-env"
+          "$RUNNER_TEMP/pr-agent-env/bin/pip" install 'git+https://github.com/The-PR-Agent/pr-agent.git@c5af43a14fc9830574e37edce3b7a85a31d68555'
+          mkdir "$RUNNER_TEMP/review-fixture"
+          cd "$RUNNER_TEMP/review-fixture"
+          git init -b main
+          git config user.email fixture@example.invalid
+          git config user.name Artemis
+          printf 'export const enabled = false;\n' > fixture.ts
+          git add fixture.ts
+          git commit -m baseline
+          git checkout -b proposed
+          printf 'export const enabled = true;\n' > fixture.ts
+          git commit -am change
+          "$RUNNER_TEMP/pr-agent-env/bin/python" -m pr_agent.cli --pr_url main review
+          test -s review.md
+          cp review.md "$GITHUB_WORKSPACE/pr-agent-fixture-review.md"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: artemis-ai-review-${{ github.sha }}
-          path: artemis-ai-review.json
+          path: |
+            artemis-ai-review.json
+            pr-agent-fixture-review.md
           if-no-files-found: error
