@@ -27,7 +27,11 @@ All surfaces operate on the [One Quincestone Backend](03_ONE_QUINCESTONE_BACKEND
 
 A weaker state never implies a stronger one. Frontend success is not persistence proof; a READY preview is not production verification.
 
-## Ecosystem surfaces
+## Approved target and transitional topology
+
+The owner-approved QS-ALIGN direction defines six target applications: `apps/web`, `apps/shop`, `apps/app`, `apps/deals`, `apps/admin`, `apps/api`. The target App at `app.quincestone.com` unifies Personal and authorized Business contexts; Personal is default, with a contextual navigation switch and server-authorized business selection only when necessary. The API at `api.quincestone.com` is a versioned governed integration boundary, not another backend or identity authority. Account remains operational during migration; retirement requires parity, safe redirects, rollback, independent acceptance and explicit authorization. No dashboard domain is introduced. See [QS-ALIGN-001](QS-ALIGN-001.md).
+
+## Transitional ecosystem surfaces (historical evidence snapshot)
 
 ```mermaid
 flowchart TB
@@ -60,7 +64,7 @@ flowchart TB
 
 Shop and Deals are peers. Shop owns fixed-price commerce; Deals owns negotiated commerce. QDE owns the deal experience; Quincestone Core owns governed execution.
 
-## Six-layer map
+## Six-layer map (transitional snapshot)
 
 | Layer | Components |
 |---|---|
@@ -87,7 +91,7 @@ Edge understands intent, structures context, supports qualification, consults ap
 
 ```mermaid
 flowchart TB
-  P["Authenticated person"] --> A["Quincestone Account"]
+  P["Authenticated person"] --> A["Personal context (legacy Account during migration)"]
   P --> M["Server membership lookup"]
   M --> W["Authorized workspace context"]
   M -->|no membership| X["Deny access"]
@@ -123,8 +127,6 @@ flowchart TB
 
 Providers supply capability; they do not own Quincestone product identity, policy, authorization, workflow or UX.
 
-Quincestone owns commercial relationships, demand intelligence, operations, customer experience, governance and orchestration. It does not rebuild banking, payment processing, card issuing, merchant settlement, financial compliance infrastructure or subscription billing where an eligible provider capability exists ([strategy](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md)). Provider use never removes Quincestone's own regulatory obligations.
-
 - **IntelligenceProvider:** cloud AI, Colibrì, future private/local inference.
 - **BusinessProvider:** Ever Gauzy, Google, future CRM/ERP/operations systems.
 - **CommerceProvider:** Shopify where verified, supplier/catalog services and future commerce infrastructure.
@@ -145,14 +147,14 @@ flowchart TB
   E --> C --> O
 ```
 
-Artemis may interact, observe, verify, record evidence and detect regressions across Shop–Account–Shop, checkout/order, Deals negotiation/payment, Account–App membership, Human Review–Action–Outcome, Admin authorization, provider results and device/E2E journeys. Artemis must never become runtime product authority.
+Artemis automated evidence and security checks support, but do not replace, independent technical acceptance. Artemis may interact, observe, verify, record evidence and detect regressions across Shop–Account–Shop, checkout/order, Deals negotiation/payment, Account–App membership, Human Review–Action–Outcome, Admin authorization, provider results and device/E2E journeys. Artemis must never become runtime product authority.
 
 ## System authority
 
 | Authority | Authoritative only for | Current evidence |
 |---|---|---|
 | Supabase | Shared backend platform for canonical Quincestone Auth, records, RLS, functions, events and audit evidence confirmed in [database.md](database.md) | **CONNECTED / DEPLOYED**; exact project `quincestone` verified; domain authority varies |
-| Stripe | Provider payment, checkout, refund and dispute state when reconciled | 2026-09-15: live-mode account **CONNECTED**, product/price existed, no webhook endpoint. Since 2026-12-05 the Quincestone account is not visible to connected tooling: **BLOCKED** ([provider register](11_PROVIDER_REGISTER.md#financial-provider-eligibility-register)) |
+| Stripe | Provider payment, checkout, refund and dispute state when reconciled | Eligibility and operational status are governed by the [provider register](11_PROVIDER_REGISTER.md#financial-provider-eligibility-register); historical connectivity does not establish current availability. |
 | Shopify | Downstream catalog/order capability according to verified integration | Projection schema **DEPLOYED**; runtime connection **NOT VERIFIED** |
 | Resend | Email delivery when sender and actual delivery are verified | One domain **CONFIGURED**; delivery flows **NOT VERIFIED** |
 | Vercel | Project configuration, artifacts and domain routing | See [deployment evidence](09_DEPLOYMENT_AND_ENVIRONMENTS.md) |
@@ -189,8 +191,11 @@ Verification proceeds through:
 
 - This document owns ecosystem, surface, Core, provider and verification architecture.
 - [One Quincestone Backend](03_ONE_QUINCESTONE_BACKEND.md) owns the shared-backend hard boundary.
-- [README](../README.md) is the concise entry map; [AGENTS](../AGENTS.md) contains mandatory rules.
-- [Financial infrastructure and provider strategy](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md) owns financial architecture, provider responsibility boundaries, revenue architecture, the Stripe adoption matrix, marketplace, agentic and machine commerce gates, the build-versus-buy gate and the phase order.
+- [README](../README.md) is the institutional charter and entry map; [AGENTS](../AGENTS.md) contains mandatory rules.
 - [Deployment](09_DEPLOYMENT_AND_ENVIRONMENTS.md), [database](database.md) and [provider register](11_PROVIDER_REGISTER.md) own current evidence.
 - Application READMEs own local responsibilities and development boundaries.
 - Release records and phase freezes are historical evidence, not current architecture authority.
+
+## Financial infrastructure authority
+
+Quincestone owns commercial relationships, intelligence, operations and orchestration; eligible providers own provider-executed financial services. Provider use never removes Quincestone's regulatory obligations. The [financial infrastructure and provider strategy](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md) owns financial architecture, revenue architecture, adoption and build-versus-buy gates.
