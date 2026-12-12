@@ -6,6 +6,10 @@ Quincestone is a governed business and commerce ecosystem connecting people, bus
 
 This institutional entry point defines enduring direction and governance. It does not certify operational availability. Approved behavior belongs to product specifications; system boundaries belong to canonical architecture; implementation and release claims require source, test and runtime evidence.
 
+## Edge business installations
+
+Edge may be installed on approved business-owned websites as a workspace-bound intake channel. A public installation key identifies the installation; it is not a secret, login, role or authorization grant. Public traffic enters through `edge-channel-gateway`, while authorized members use `edge-workspace`. Both follow the same governed operating pipeline and canonical backend.
+
 ## Institutional purpose
 
 Our vision is an interconnected commercial ecosystem in which individuals and organizations can discover value, establish trusted relationships and operate effectively across markets. Our mission is to understand demand, connect it to appropriate products and opportunities, and enable accountable execution and learning.
@@ -29,11 +33,11 @@ Participants may include consumers, independent sellers, professionals, entrepre
 | Corporate — quincestone.com | Institution, trust, editorial, assessment, public intelligence and qualified product routing | [apps/web](apps/web/README.md) |
 | Quincestone Shop — shop.quincestone.com | Product discovery and fixed-price commerce | [apps/shop](apps/shop/README.md) |
 | Quincestone App — app.quincestone.com | Unified Personal and Business experiences | [apps/app](apps/app/README.md) |
-| Quincestone API — api.quincestone.com | Governed programmable commerce and integrations | Planned apps/api |
+| Quincestone API — api.quincestone.com | Governed programmable commerce and integrations | `apps/api` (target boundary) |
 | Quincestone Deals / QDE — QuincestoneDeal.app | Negotiated commerce | [apps/deals](apps/deals/README.md) |
 | Quincestone Admin — admin.quincestone.com | Internal platform control and governance | [apps/admin](apps/admin/README.md) |
 
-These are approved target responsibility and domain contracts, not assertions of live routing or deployment. Existing architecture documents describe the legacy topology until reconciled. Shop and Deals are peers, not Business OS modules. Corporate owns no Shop catalogue or privileged operating authority. Quincestone App owns the personal relationship; authentication alone never grants workspace or platform authority. Authentication entry points and compatibility routes follow approved identity and release decisions; return destinations must be allowlisted.
+These are approved target responsibility and domain contracts, not assertions of live routing or deployment. The canonical architecture distinguishes the approved target from transitional implementation. Shop and Deals are peers, not Business OS modules. Corporate owns no Shop catalogue or privileged operating authority. Quincestone App owns the personal relationship; authentication alone never grants workspace or platform authority. Authentication entry points and compatibility routes follow approved identity and release decisions; return destinations must be allowlisted.
 
 ### Quincestone Shop
 
@@ -154,7 +158,7 @@ APIs, search, storage, events, payments, intelligence and observability require 
 
 ### Repository topology and providers
 
-The canonical source is remote main in [quinceforge/quincestone](https://github.com/quinceforge/quincestone). The target topology has six physical applications including apps/api, after verified retirement of apps/account. Existing applications use React/Vite or Next.js as appropriate; API framework and hosting are not yet selected. Shared packages are packages/ui, packages/types, packages/config and packages/intelligence. Supabase migrations and Edge Functions reside under supabase. Shared packages require documented public exports, explicit workspace dependencies and server/client separation.
+The canonical source is remote main in [quinceforge/quincestone](https://github.com/quinceforge/quincestone). The target topology has six physical applications including apps/api, after verified retirement of apps/account. Existing applications use React/Vite or Next.js as appropriate; API runtime and hosting decisions are governed by the API specification and verified release evidence. Shared packages are packages/ui, packages/types, packages/config and packages/intelligence. Supabase migrations and Edge Functions reside under supabase. Shared packages require documented public exports, explicit workspace dependencies and server/client separation.
 
 GitHub governs source; Supabase supplies backend infrastructure; Vercel supplies deployment infrastructure; Stripe supplies payment capability. Resend, Google, Shopify, Colibrì and Ever Gauzy have bounded provider roles where approved and verified. Colibrì and Ever Gauzy are replaceable capabilities, not product or policy authorities. OpenAI and other intelligence providers, Blacksmith and Codex engineering tooling are subject to approved integration and assurance boundaries. Provider selection considers security, reliability, performance, cost, scale, portability, data ownership, maturity and maintenance. See the [provider register](docs/11_PROVIDER_REGISTER.md) and [deployment evidence](docs/09_DEPLOYMENT_AND_ENVIRONMENTS.md) for configuration and readiness, not this README.
 
