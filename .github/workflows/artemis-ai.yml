@@ -15,6 +15,9 @@ jobs:
       OLLAMA_CONTEXT_LENGTH: 16384
       OLLAMA_HOST: 127.0.0.1:11434
       MODEL: qwen2.5-coder:1.5b
+      EXPECTED_MODEL_DIGEST: ${{ vars.ARTEMIS_MODEL_SHA256 }}
+      EXPECTED_INSTALLER_DIGEST: ${{ vars.ARTEMIS_OLLAMA_INSTALLER_SHA256 }}
+      OLLAMA_VERSION: ${{ vars.ARTEMIS_OLLAMA_VERSION }}
       REVIEW_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
       REVIEW_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
     steps:
@@ -25,7 +28,10 @@ jobs:
           persist-credentials: false
       - name: Install isolated inference engine
         run: |
+          [[ "$EXPECTED_INSTALLER_DIGEST" =~ ^[a-f0-9]{64}$ && "$EXPECTED_MODEL_DIGEST" =~ ^[a-f0-9]{64}$ && "$OLLAMA_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Approved inference pins missing"; exit 1; }
           curl --fail --silent --show-error --location https://ollama.com/install.sh -o "$RUNNER_TEMP/ollama-install.sh"
+          printf "%s  %s\n" "$EXPECTED_INSTALLER_DIGEST" "$RUNNER_TEMP/ollama-install.sh" | sha256sum --check --strict
+          export OLLAMA_VERSION
           sh "$RUNNER_TEMP/ollama-install.sh"
           ollama --version
           ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
@@ -39,6 +45,16 @@ jobs:
           ollama pull "$MODEL"
           ollama --version > "$RUNNER_TEMP/ollama-version.txt"
           curl -fsS http://127.0.0.1:11434/api/tags > "$RUNNER_TEMP/ollama-models.json"
+          python - <<'PY'
+          import json, os, urllib.request
+          with open(os.path.join(os.environ["RUNNER_TEMP"],"ollama-models.json")) as f:
+              models=json.load(f)["models"]
+          if not any(m["name"]==os.environ["MODEL"] and m["digest"]==os.environ["EXPECTED_MODEL_DIGEST"] for m in models):
+              raise SystemExit("Model pin mismatch")
+          with urllib.request.urlopen("http://127.0.0.1:11434/api/version",timeout=10) as r:
+              if json.load(r)["version"] != os.environ["OLLAMA_VERSION"]:
+                  raise SystemExit("Engine version mismatch")
+          PY
       - name: Generate advisory review
         run: |
           python - <<'PY'
@@ -65,7 +81,7 @@ jobs:
           with open(os.path.join(os.environ["RUNNER_TEMP"],"ollama-models.json")) as f:
               models=json.load(f)["models"]
           digest=next(m["digest"] for m in models if m["name"]==os.environ["MODEL"])
-          if not re.fullmatch(r"[a-f0-9]{64}",digest):
+          if digest != os.environ["EXPECTED_MODEL_DIGEST"]:
               raise SystemExit("Invalid model digest")
           with open(os.path.join(os.environ["RUNNER_TEMP"],"ollama-version.txt")) as f:
               engine=f.read().strip()
