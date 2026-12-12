@@ -69,7 +69,7 @@ export function Layout(){
     mobilePanelRef.current?.querySelector<HTMLElement>("button, a")?.focus();
     const key=(event:KeyboardEvent)=>{
       if(event.key!=="Tab")return;
-      const controls=[mobileButtonRef.current,...Array.from(mobilePanelRef.current?.querySelectorAll<HTMLElement>("a, button")??[])].filter((node):node is HTMLElement=>!!node);
+      const controls=[mobileButtonRef.current,...Array.from(mobilePanelRef.current?.querySelectorAll<HTMLElement>("a, button, input")??[])].filter((node):node is HTMLElement=>!!node);
       const first=controls[0],last=controls[controls.length-1];
       if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
       else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
@@ -83,7 +83,7 @@ export function Layout(){
   const scene = environment[pathname.split("/").filter(Boolean).join("/")] ?? undefined;
   return <div className="site-shell corporate-shell" data-qds-environment={scene}>
     <a className="skip-link" href="#content">Skip to content</a>
-    <header className="marketing-header">
+    <header className="marketing-header" data-menu-open={mobile}>
       <Link className="brand" to="/" aria-label="Quincestone home" onClick={close}><CorporateIdentity className="master-wordmark" /></Link>
       <nav className="marketing-nav" aria-label="Primary navigation">
         {navigation.map(group=><div key={group.label} className="nav-group" data-open={open===group.label}><button type="button" ref={node=>{navButtons.current[group.label]=node;}} className="nav-trigger" aria-expanded={open===group.label} onClick={()=>setOpen(open===group.label?null:group.label)}>{group.label}</button>{open===group.label&&<Menu items={group.items} close={close}/>}</div>)}
@@ -93,15 +93,15 @@ export function Layout(){
         <a className="header-icon" href="https://account.quincestone.com" aria-label="Account"><AccountIcon/></a>
         <a className="header-signup" href="https://account.quincestone.com/sign-up">Create account</a>
       </div>
+      <a className="qds-mobile-account" href="https://account.quincestone.com" aria-label="Account"><AccountIcon/></a>
       <button ref={mobileButtonRef} className="marketing-menu" aria-label={mobile?"Close menu":"Open menu"} aria-expanded={mobile} aria-controls="mobile-panel" onClick={()=>setMobile(v=>!v)}><span/></button>
       <div ref={mobilePanelRef} id="mobile-panel" className="mobile-panel" data-open={mobile} aria-hidden={!mobile}>
         
         {navigation.map(group=><div key={group.label}>
-          <button type="button" className="qds-mobile-disclosure" aria-expanded={mobileGroup===group.label} aria-controls={`mobile-group-${group.label}`} onClick={()=>setMobileGroup(mobileGroup===group.label?null:group.label)}>{group.label}<span aria-hidden="true">{mobileGroup===group.label?"−":"+"}</span></button>
-          <div id={`mobile-group-${group.label}`} className="qds-mobile-solutions" hidden={mobileGroup!==group.label}>{mobileGroup===group.label&&group.items.map(item=>item.external?<a key={item.label} href={item.to} onClick={close}>{item.label}</a>:<NavLink key={item.label} to={item.to} onClick={close}>{item.label}</NavLink>)}</div>
+          <button type="button" className="qds-mobile-disclosure" aria-expanded={mobileGroup===group.label} aria-controls={`mobile-group-${group.label}`} onClick={()=>setMobileGroup(mobileGroup===group.label?null:group.label)}>{group.label}<span aria-hidden="true">{mobileGroup===group.label?"⌃":"⌄"}</span></button>
+          <div id={`mobile-group-${group.label}`} className="qds-mobile-solutions" hidden={mobileGroup!==group.label}>{mobileGroup===group.label&&group.items.map(item=>item.external?<a key={item.label} href={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></a>:<NavLink key={item.label} to={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></NavLink>)}</div>
         </div>)
-        <a href="https://account.quincestone.com">Account</a>
-        <a href="https://account.quincestone.com/sign-up">Create account</a>
+        <div className="qds-mobile-utilities"><a className="qds-mobile-signup" href="https://account.quincestone.com/sign-up">Create account</a><div className="qds-mobile-search"><label htmlFor="mobile-search">Search Quincestone</label><input id="mobile-search" type="search" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} placeholder="Search"/>{searchQuery.trim()&&<div>{searchResults.map(item=><NavLink key={item.label} to={item.to} onClick={close}>{item.label}</NavLink>)}{!searchResults.length&&<p role="status">No destinations found.</p>}</div>}</div></div>
       </div>
     </header>
     <main id="content" tabIndex={-1} onKeyDown={(event)=>{const tab=(event.target as HTMLElement).closest<ComponentRef<"button">>('button[role="tab"]');if(!tab||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key))return;const tabs=Array.from(tab.parentElement?.querySelectorAll<ComponentRef<"button">>('button[role="tab"]')??[]);const index=tabs.indexOf(tab);const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(index+(["ArrowLeft","ArrowUp"].includes(event.key)?-1:1)+tabs.length)%tabs.length;event.preventDefault();tabs[next]?.focus();tabs[next]?.click();}}><Outlet/></main>
