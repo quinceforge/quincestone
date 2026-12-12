@@ -5,15 +5,15 @@ These rules apply repository-wide. More specific application instructions may ad
 ## Product boundaries
 
 - Treat remote `main` in [`quinceforge/quincestone`](https://github.com/quinceforge/quincestone) as canonical source authority. Record source, provider, deployment and runtime evidence as described in the [release process](docs/12_RELEASE_PROCESS.md).
-- Preserve `apps/web`, `apps/shop`, `apps/account`, `apps/app`, `apps/deals` and `apps/admin` as separate responsibility boundaries.
+- Target six applications: `apps/web`, `apps/shop`, `apps/app`, `apps/deals`, `apps/admin`, `apps/api`. Preserve `apps/account` as a transitional compatibility surface until verified migration and explicit retirement approval.
 - `apps/web` owns only institutional `quincestone.com`; `apps/shop` owns product discovery and fixed-price commerce at `shop.quincestone.com`.
-- Quincestone Account owns individual identity and relationship. It never grants business or platform authority by itself.
-- Shop delegates authentication and durable customer relationship experiences to Account through allowlisted return destinations. Never accept an arbitrary return URL.
-- Quincestone Business OS owns authorized business workspaces. Server-authoritative membership follows authentication.
+- Quincestone App owns the target Personal relationship and authorized Business context. Personal identity never grants business or platform authority by itself. Legacy Account retains its existing duties during migration.
+- Shop delegates authentication and durable customer relationships to the canonical identity experience, retaining existing Account routes until verified App migration through allowlisted return destinations. Never accept an arbitrary return URL.
+- Business within App owns authorized business operations. Server-authoritative membership follows authentication. The API exposes governed versioned interfaces without duplicating backend authority.
 - Quincestone Deals / QDE owns negotiated commerce and is a peer of Shop, not a Business OS module.
 - Quincestone Admin is an internal control plane. Ordinary identity or workspace membership never implies platform-operator authority.
 - Quincestone Core owns governed intelligence/execution primitives. Edge recommends and routes; it does not become consequential authority.
-- Artemis independently verifies Layers 2–6; it is not runtime product authority.
+- Artemis verifies Layers 2–6 through automated evidence and separate independent acceptance; it is not runtime product authority. Never self-certify.
 - Colibrì and Ever Gauzy are replaceable providers below governed interfaces. Neither owns Quincestone UX, policy or authorization.
 
 ## Authority and truth
@@ -44,3 +44,7 @@ For significant work:
 8. Record blockers and deferred work without upgrading their status.
 
 The root lockfile is the only dependency authority. Shared capabilities must have documented public exports, explicit workspace dependencies for workspace consumers, and real consumers. Enforce server/client boundaries at the public entry points and keep privileged code and credentials server-side. Preserve repository conventions and working boundaries unless inspected evidence supports a focused improvement.
+
+## Approved transition authority — QS-ALIGN-001
+
+The target is Quincestone App at `app.quincestone.com` with one identity and lean Personal and Business contexts, switched inside the top-left contextual navigation; profile remains top-right. Business selection appears only for multiple authorized businesses. Internal workspace membership and resource authorization remain server-enforced. `apps/account` and its domain remain compatibility surfaces until independently verified migration and explicit retirement authorization. `apps/api` at `api.quincestone.com` is the planned governed, versioned integration boundary, not a second backend or mandatory proxy for internal routes. Shop and Deals remain peers; Admin remains internal; Core, Edge and Artemis boundaries remain unchanged. Where earlier surface descriptions conflict, they describe the transitional implementation, not the approved target. Follow the dependency and acceptance gates in [QS-ALIGN-001](docs/QS-ALIGN-001.md). No runtime activation is implied.
