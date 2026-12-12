@@ -10,6 +10,12 @@ const children = [
   spawn("pnpm", ["--filter", "@quincestone/app", "exec", "next", "start", "--hostname", "127.0.0.1", "--port", "4174"], { stdio: "inherit" }),
 ];
 let browser;
+async function isolate(context) {
+  await context.route("**/*", route => {
+    const url = new URL(route.request().url());
+    return ["http://127.0.0.1:4173","http://127.0.0.1:4174"].includes(url.origin) ? route.continue() : route.abort();
+  });
+}
 async function ready(url) {
   for (let i=0;i<60;i++) { try { if ((await fetch(url)).ok) return; } catch {} await new Promise(r=>setTimeout(r,1000)); }
   throw new Error("Server did not become ready: "+url);
@@ -32,12 +38,9 @@ try {
   await Promise.all([ready("http://127.0.0.1:4173"),ready("http://127.0.0.1:4174/sign-up")]);
   browser=await chromium.launch();
   for (const [width,height] of [[320,812],[375,812],[390,844],[768,1024],[1024,768],[1280,900],[1440,900],[1920,1080]]) {
-    const context=await browser.newContext({ viewport: {width,height}, reducedMotion:"reduce" });
+    const context=await browser.newContext({ viewport: {width,height}, reducedMotion:"reduce", serviceWorkers:"block" });
     // Deny external requests: this suite never creates accounts or submits production data.
-    await context.route("**/*",route => {
-      const host=new URL(route.request().url()).hostname;
-      return host==="127.0.0.1" ? route.continue() : route.abort();
-    });
+    await isolate(context);
     const page=await context.newPage();
     const errors=[]; page.on("pageerror",error=>errors.push(error.message));
     for(const path of ["/","/platform","/discover","/build","/operate","/scale","/edge","/business","/commerce","/about","/security","/privacy","/terms","/cookies","/assessment","/demo/experience","/demo/operations","/contact","/outside-the-map","/intelligence","/knowledge","/policies","/workflows","/escalations","/integrations","/qualification","/operations","/workflow-routing","/industries","/industries/roofing","/industries/solar","/industries/dental","/industries/professional-services","/process","/apply","/pricing","/onboarding","/product-discovery"]) {
@@ -208,6 +211,7 @@ try {
     await writeFile(extension+"/worker.js","chrome.runtime.onInstalled.addListener(()=>{});");
     const zoomContext=await chromium.launchPersistentContext("/tmp/qs-zoom-profile",{headless:false,viewport:null,args:["--window-size=1440,1000","--disable-extensions-except="+extension,"--load-extension="+extension]});
     try {
+      await isolate(zoomContext);
       const page=await zoomContext.newPage();
       await page.goto("http://127.0.0.1:4173/build");
       const before=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio}));
