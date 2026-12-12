@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/browser";
-import { safeAuthenticatedNext } from "@/lib/auth-return";
+import { safeAuthenticatedNext, navigateAuthenticatedNext } from "@/lib/auth-return";
 
 function friendlyAuthError(message: string) {
   const normalized = message.toLowerCase();
@@ -25,7 +25,7 @@ export default function SignUpPage() {
 
   useEffect(() => {
     const supabase = createClient();
-    void supabase.auth.getUser().then(({ data }) => { if (data.user) window.location.replace(safeAuthenticatedNext(new URLSearchParams(window.location.search).get("next"))); });
+    void supabase.auth.getUser().then(({ data }) => { if (data.user) navigateAuthenticatedNext(new URLSearchParams(window.location.search).get("next")); });
   }, []);
 
   async function submit(event: FormEvent) {
@@ -40,7 +40,7 @@ export default function SignUpPage() {
     const emailRedirectTo = `${window.location.origin}/callback?next=${encodeURIComponent(next)}`;
     const { data, error: signUpError } = await supabase.auth.signUp({ email: normalizedEmail, password, options: { emailRedirectTo } });
     if (signUpError) { setError(friendlyAuthError(signUpError.message)); setBusy(false); return; }
-    if (data.session) { window.location.replace(next); return; }
+    if (data.session) { navigateAuthenticatedNext(next); return; }
     setConfirmationPending(true);
     setMessage("Account created. Check your email to confirm your address. Once confirmed, you'll enter your Quincestone Account.");
     setBusy(false);
