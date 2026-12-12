@@ -7,6 +7,7 @@ on:
       - 'apps/app/**'
       - 'packages/**'
       - 'scripts/certify-render.mjs'
+      - 'scripts/artemis-evidence.mjs'
       - '.github/workflows/controlled-width.yml'
 permissions:
   contents: read
@@ -39,8 +40,13 @@ jobs:
         run: |
           npm install --prefix /tmp/qs-browser --no-package-lock playwright@1.56.1 axe-core@4.10.3
           /tmp/qs-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Artemis positive and negative self-tests
+        run: node scripts/artemis-evidence.mjs --self-test
       - name: Exercise production builds at measured widths
         run: xvfb-run -a node scripts/certify-render.mjs
+      - name: Artemis exact-source evidence gate
+        if: always()
+        run: node scripts/artemis-evidence.mjs certification-evidence/report.json
       - name: Preserve rendered evidence
         if: always()
         uses: actions/upload-artifact@v4
