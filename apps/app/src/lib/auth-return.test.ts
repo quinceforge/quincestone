@@ -1,2 +1,15 @@
-import {describe,expect,it} from "vitest";import {safeAuthenticatedNext} from "./auth-return";
-describe("safeAuthenticatedNext",()=>{it("defaults to Account",()=>expect(safeAuthenticatedNext(null)).toBe("/account"));it("allows Account and Business internal destinations",()=>{expect(safeAuthenticatedNext("/account/orders")).toBe("/account/orders");expect(safeAuthenticatedNext("/business/acme-studio")).toBe("/business/acme-studio");});it("rejects external and protocol-relative destinations",()=>{expect(safeAuthenticatedNext("https://evil.example")).toBe("/account");expect(safeAuthenticatedNext("//evil.example")).toBe("/account");});it("rejects unrelated internal routes",()=>expect(safeAuthenticatedNext("/admin")).toBe("/account"));});
+import { describe, expect, it } from "vitest";
+import { safeAuthenticatedNext } from "./auth-return";
+
+describe("safeAuthenticatedNext", () => {
+  it.each([null, undefined, "", "https://evil.example", "//evil.example",
+    "/\\evil.example", "/\t/evil.example", "javascript:alert(1)",
+    "/admin", "/account/../../admin", "/account/%2e%2e/admin",
+    "https://app.quincestone.com/account", "/accounting"])("rejects %s", (value) => {
+    expect(safeAuthenticatedNext(value)).toBe("/account");
+  });
+  it.each(["/account", "/account/orders", "/business/acme-studio", "/dashboard",
+    "/account/orders?filter=paid#recent"])("preserves %s", (value) => {
+    expect(safeAuthenticatedNext(value)).toBe(value);
+  });
+});
