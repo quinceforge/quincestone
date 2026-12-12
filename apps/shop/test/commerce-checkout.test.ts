@@ -147,3 +147,17 @@ describe("commerce checkout", () => {
     expect(checkoutPublicOrigin({ VERCEL_ENV: "production", VERCEL_URL: "untrusted.example" })).toBe("https://shop.quincestone.com");
   });
 });
+
+describe("checkout input and monetary boundaries", () => {
+  it.each([null, "null", "[]", "42", "{"] )("rejects malformed body %p before persistence", async (body) => {
+    const deps = dependencies();
+    expect((await processCheckout(body, "https://shop.example", deps)).status).toBe(400);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+  });
+  it.each([Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER + 1])("rejects unsafe totals for price %p", async (price) => {
+    const deps = dependencies({loadVariants: vi.fn(async () => [{id:variantId,sku:"SKU",price_amount:price,currency:"USD",status:"active",inventory_policy:"tracked",commerce_products:product}])});
+    expect((await processCheckout(request,"https://shop.example",deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+});
