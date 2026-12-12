@@ -49,6 +49,10 @@ jobs:
           for finding in report["results"]:
               print(f"{finding['check_id']} | {finding['path']}:{finding['start']['line']} | {finding['extra']['severity']}")
           print("Scanner errors:", len(report["errors"]))
+          for error in report["errors"]:
+              print(json.dumps({k: error.get(k) for k in ("type", "level", "message", "path")}))
+          if report["errors"]:
+              raise SystemExit("Scanner reported incomplete analysis")
           PY
           exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
