@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/browser";
-import { safeAuthenticatedNext } from "@/lib/auth-return";
+import { safeAuthenticatedNext, navigateAuthenticatedNext } from "@/lib/auth-return";
 
 function friendlyAuthError(message: string) {
   const normalized = message.toLowerCase();
@@ -30,7 +30,7 @@ export default function SignInPage() {
   useEffect(() => {
     const supabase = createClient();
     void supabase.auth.getUser().then(({ data }) => {
-      if (data.user) window.location.replace(safeAuthenticatedNext(new URLSearchParams(window.location.search).get("next")));
+      if (data.user) navigateAuthenticatedNext(new URLSearchParams(window.location.search).get("next"));
     });
   }, []);
 
@@ -45,7 +45,7 @@ export default function SignInPage() {
       setBusy(false);
       return;
     }
-    window.location.replace(safeAuthenticatedNext(new URLSearchParams(window.location.search).get("next")));
+    navigateAuthenticatedNext(new URLSearchParams(window.location.search).get("next"));
   }
 
   return (
