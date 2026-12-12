@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync, lstatSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, lstatSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 const target = "exact-source production builds on CI localhost; auth network fixture; no live submissions";
@@ -39,7 +41,43 @@ if (process.argv[2] === "--self-test") {
   assert.throws(()=>verify({...good,results:results.filter(r=>r.name!=="320 route /platform")},sha));
   for (const bad of [null,{}, {...good,source:"b".repeat(40)}, {...good,failures:[{name:"deliberate failure"}]}, {...good,results:[]}, {...good,results:results.slice(1)}, {...good,results:[...results,results[0]]}, {...good,results:[...results.slice(0,-1),{name:"native browser zoom 200%",status:"FAIL"}]}]) assert.throws(()=>verify(bad,sha));
   assert.throws(()=>verify(good,""));
-  console.log("Artemis: positive and thirteen negative assertions passed");
+  const root = mkdtempSync(join(tmpdir(),"artemis-manifest-"));
+  try {
+    const png = Buffer.from("89504e470d0a1a0a","hex");
+    for (const width of [320,375,390,768,1024,1280,1440,1920]) {
+      for (const check of checks.filter(c=>c.startsWith("route "))) {
+        const slug = check.slice(7).replaceAll("/","-") || "home";
+        writeFileSync(join(root,width+"-"+slug+".png"),png);
+        if ([375,1440].includes(width)) writeFileSync(join(root,"axe-"+width+"-"+slug+".json"),"[]");
+      }
+      for (const suffix of ["edge-policy","business-authority","assessment-filled","signup-focus","commerce-normal-motion","contact-errors"]) writeFileSync(join(root,width+"-"+suffix+".png"),png);
+      if(width>1100) writeFileSync(join(root,width+"-search-empty.png"),png);
+    }
+    for (const slug of ["build","home","assessment","business","edge","about","contact","privacy"]) writeFileSync(join(root,"native-200percent-"+slug+".png"),png);
+    const reportPath = join(root,"report.json");
+    writeFileSync(reportPath,JSON.stringify(good));
+    const run = (...args) => spawnSync(process.execPath,[process.argv[1],reportPath,...args],{env:{...process.env,CERTIFIED_SOURCE_SHA:sha},encoding:"utf8"});
+    const generated = run();
+    assert.equal(generated.status,0,generated.stderr);
+    const verified = run("--verify-manifest");
+    assert.equal(verified.status,0,verified.stderr);
+    const artifact = join(root,"320-home.png");
+    writeFileSync(artifact,Buffer.concat([png,Buffer.from("changed")]));
+    assert.equal(run("--verify-manifest").status,1);
+    writeFileSync(artifact,png);
+    writeFileSync(join(root,"unexpected.txt"),"extra");
+    assert.equal(run("--verify-manifest").status,1);
+    rmSync(join(root,"unexpected.txt"));
+    rmSync(artifact);
+    assert.equal(run("--verify-manifest").status,1);
+    writeFileSync(artifact,png);
+    const manifestPath = join(root,"manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath,"utf8"));
+    manifest.source = "b".repeat(40);
+    writeFileSync(manifestPath,JSON.stringify(manifest));
+    assert.equal(run("--verify-manifest").status,1);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+  console.log("Artemis: report and manifest positive tests and seventeen negative assertions passed");
 } else {
   const count = verify(JSON.parse(readFileSync(process.argv[2],"utf8")),process.env.CERTIFIED_SOURCE_SHA);
   const root = dirname(process.argv[2]);
