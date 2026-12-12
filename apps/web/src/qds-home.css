@@ -167,3 +167,11 @@
 .corporate-shell .qds-mobile-solutions a > span{display:grid;gap:4px;min-width:0;}
 .corporate-shell .qds-product-icon{flex:none;width:36px;height:36px;padding:8px;border:1px solid var(--qs-dark-border);border-radius:4px;fill:none;stroke:var(--qs-titanium);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;}
 }
+
+/* Owner clarification: reference structure, Quincestone chromatic identity. */
+.corporate-shell .corporate-footer {background:var(--qs-chalk);color:var(--qs-light-text-primary);}
+@media(max-width:1100px){
+.corporate-shell .marketing-header[data-menu-open=true],
+.corporate-shell .mobile-panel[data-open=true]{background:var(--qs-dark-canvas);color:var(--qs-pure-white);}
+.corporate-shell .mobile-panel .qds-mobile-signup{background:var(--qs-chalk);color:var(--qs-dark-canvas);}
+}
