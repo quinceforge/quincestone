@@ -28,7 +28,7 @@ Participants may include consumers, independent sellers, professionals, entrepre
 | --- | --- | --- |
 | Corporate — quincestone.com | Institution, trust, editorial, assessment, public intelligence and qualified product routing | [apps/web](apps/web/README.md) |
 | Quincestone Shop — shop.quincestone.com | Product discovery and fixed-price commerce | [apps/shop](apps/shop/README.md) |
-| Quincestone App — app.quincestone.com | Unified personal and authorized business workspaces | [apps/app](apps/app/README.md) |
+| Quincestone App — app.quincestone.com | Unified Personal and Business experiences | [apps/app](apps/app/README.md) |
 | Quincestone API — api.quincestone.com | Governed programmable commerce and integrations | Planned apps/api |
 | Quincestone Deals / QDE — QuincestoneDeal.app | Negotiated commerce | [apps/deals](apps/deals/README.md) |
 | Quincestone Admin — admin.quincestone.com | Internal platform control and governance | [apps/admin](apps/admin/README.md) |
@@ -53,15 +53,15 @@ Approved business-owned websites may host workspace-bound Edge intake installati
 
 Future commercial discovery, supplier intelligence, service inquiries and opportunity matching may use these primitives under approved product ownership; they do not transfer transaction or marketplace authority to Edge.
 
-### Quincestone App — personal and business workspaces
+### Quincestone App — Personal and Business
 
-One identity provides a default personal context and access to multiple authorized business workspaces. A ChatGPT-inspired workspace switcher changes navigation and operating context, not identity or authority. Personal purchases, saved items, profile, settings and relationships remain private; business records require independently verified membership, role and resource ownership. Merchant and enterprise capabilities are business entitlements, not separate identity systems. Responsive navigation must use a collapsible mobile drawer rather than compressing a desktop sidebar.
+One identity provides a default Personal experience and an authorized Business experience. A simple Personal / Business switch changes navigation and context, not identity or authority. Workspace and tenant concepts remain internal; show business selection only when multiple authorized businesses exist. Business onboarding is optional and progressive. Personal purchases, saved items, profile, settings and relationships remain private; business records require independently verified membership, role and resource ownership. Merchant and enterprise capabilities are business entitlements, not separate identity systems. The top-left menu opens contextual navigation containing the Personal / Business switch; the top-right profile opens the single identity experience. Mobile uses a dismissible drawer that closes after selection; tablet uses a collapsible drawer; desktop uses an expandable sidebar. Default to Personal and remember the last authorized context, falling back safely when access is revoked. Personal navigation prioritizes Overview, Discover, Orders, Saved items and My deals; Business prioritizes Overview, Edge, Customers, Products, Orders, Deals and Analytics, subject to approved functionality and permissions. Shop, support and settings remain accessible without duplicate menus. Provide keyboard access, focus restoration and screen-reader support. Avoid mandatory workspace creation, unnecessary cards and technical terminology.
 
 The existing apps/account and account.quincestone.com are transitional compatibility surfaces. Migrate every supported personal journey, authentication callback and safe return route before retirement; preserve records, verify isolation, redirects and rollback, and obtain separate retirement authorization. No account data deletion is implied. Dashboard is a feature, not a separate domain.
 
 ### Business OS and merchant infrastructure
 
-Business OS owns authorized workspace operations: customers, demand, interactions, opportunities, knowledge, policies, workflows, review, actions, outcomes, calendar, analytics and integrations. Membership and resource permissions are server-authoritative.
+The Business experience within Quincestone App owns authorized business operations: customers, demand, interactions, opportunities, knowledge, policies, workflows, review, actions, outcomes, calendar, analytics and integrations. Membership and resource permissions are server-authoritative.
 
 Merchant onboarding, business verification, catalogue and inventory management, order operations, customer management, supplier relationships, business profiles, team permissions, reporting, agreements, analytics and automation are intended capability areas subject to product approval. Independent sellers, professional merchants and business teams must not inherit platform-operator authority. Entitlements and commercial eligibility are distinct from identity and membership.
 
@@ -180,7 +180,7 @@ Global architecture must accommodate localization, multiple currencies, regional
 
 Quincestone's approved identity and QVS design foundations must communicate trust, authenticity, precision, commercial authority, functional clarity and premium quality. Shared typography, color, marks, iconography, layout, imagery, motion, navigation, forms, product presentation, data visualization and components must remain coherent across surfaces. Respect approved assets and licensing; candidate identities do not replace approved branding without authorization.
 
-Design for responsive behavior, keyboard access, meaningful focus, screen readers, contrast, zoom, touch and reduced motion. Customer, merchant and operator interfaces may differ in purpose without inventing incompatible visual systems.
+Favor lean navigation, progressive disclosure, generous spacing and coherent light and dark modes. Design for responsive behavior, keyboard access, meaningful focus, screen readers, contrast, zoom, touch and reduced motion. Customer, merchant and operator interfaces may differ in purpose without inventing incompatible visual systems.
 
 ## Documentation and engineering governance
 
@@ -230,7 +230,7 @@ Define measurable service objectives, accountable ownership and escalation in op
 
 ## Dependency-driven capability programme
 
-These are enduring readiness gates, not a replacement roadmap or a claim that stages are complete. Existing approved programmes retain their scope and dependency order.
+These are enduring readiness gates, not a replacement roadmap or a claim that stages are complete. Existing approved programmes retain their scope and dependency order. The [master execution programme](docs/QS-ALIGN-001.md) governs transition dependencies and acceptance gates.
 
 | Stage | Capability gate |
 | --- | --- |
