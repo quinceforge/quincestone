@@ -2,7 +2,7 @@
   "name": "quincestone-monorepo",
   "private": true,
   "version": "1.0.0",
-  "packageManager": "pnpm@10.15.0",
+  "packageManager": "pnpm@10.26.0",
   "scripts": {
     "dev": "turbo run dev --parallel",
     "build": "turbo run build",
