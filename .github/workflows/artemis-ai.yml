@@ -121,11 +121,20 @@ jobs:
           "$RUNNER_TEMP/pr-agent-env/bin/python" -m pr_agent.cli --pr_url main review
           test -s review.md
           cp review.md "$GITHUB_WORKSPACE/pr-agent-fixture-review.md"
+      - name: Record blocked or failed review
+        if: failure()
+        run: |
+          python - <<'PY'
+          import json, os
+          with open("artemis-ai-failure.json","w") as f:
+              json.dump({"source":os.environ["REVIEW_SOURCE"],"status":"FAILED_OR_BLOCKED","acceptance":False,"reason":"Review pipeline failed; inspect workflow step logs."},f)
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: artemis-ai-review-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
+            artemis-ai-failure.json
             artemis-ai-review.json
             pr-agent-fixture-review.md
           if-no-files-found: error
