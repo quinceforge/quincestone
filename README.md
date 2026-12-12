@@ -28,16 +28,16 @@ Participants may include consumers, independent sellers, professionals, entrepre
 | --- | --- | --- |
 | Corporate — quincestone.com | Institution, trust, editorial, assessment, public intelligence and qualified product routing | [apps/web](apps/web/README.md) |
 | Quincestone Shop — shop.quincestone.com | Product discovery and fixed-price commerce | [apps/shop](apps/shop/README.md) |
-| Quincestone Account — account.quincestone.com | Individual identity and durable personal relationships | [apps/account](apps/account/README.md) |
-| Quincestone Business OS — app.quincestone.com | Authorized business workspaces and operations | [apps/app](apps/app/README.md) |
+| Quincestone App — app.quincestone.com | Unified personal and authorized business workspaces | [apps/app](apps/app/README.md) |
+| Quincestone API — api.quincestone.com | Governed programmable commerce and integrations | Planned apps/api |
 | Quincestone Deals / QDE — QuincestoneDeal.app | Negotiated commerce | [apps/deals](apps/deals/README.md) |
 | Quincestone Admin — admin.quincestone.com | Internal platform control and governance | [apps/admin](apps/admin/README.md) |
 
-These are canonical responsibility and domain contracts, not assertions of live routing or deployment. Shop and Deals are peers, not Business OS modules. Corporate owns no Shop catalogue or privileged operating authority. Account owns the personal relationship; authentication alone never grants workspace or platform authority. Authentication entry points and compatibility routes follow approved identity and release decisions; return destinations must be allowlisted.
+These are approved target responsibility and domain contracts, not assertions of live routing or deployment. Existing architecture documents describe the legacy topology until reconciled. Shop and Deals are peers, not Business OS modules. Corporate owns no Shop catalogue or privileged operating authority. Quincestone App owns the personal relationship; authentication alone never grants workspace or platform authority. Authentication entry points and compatibility routes follow approved identity and release decisions; return destinations must be allowlisted.
 
 ### Quincestone Shop
 
-Shop owns published-price product discovery, catalogue presentation, search, filtering, product information, variants, media, availability, bag, checkout and order experiences. Durable personal preferences, addresses, saved items, purchase history and support relationships belong to Account through governed interfaces.
+Shop owns published-price product discovery, catalogue presentation, search, filtering, product information, variants, media, availability, bag, checkout and order experiences. Durable personal preferences, addresses, saved items, purchase history and support relationships belong to the personal experience in Quincestone App through governed interfaces.
 
 The approved department direction is **DRIVE, HOME, PET, TRAVEL and WORK**. Canonical persisted identifiers, legacy aliases and migration compatibility belong to the commerce specifications and migration history; the department direction does not certify that a taxonomy migration has landed.
 
@@ -52,6 +52,12 @@ Demand enters through interactions; Edge structures context, understands intent,
 Approved business-owned websites may host workspace-bound Edge intake installations. Public installation keys identify channels, not identities or permissions. Origin checks are defense in depth; disabled or revoked installations fail closed. Businesses retain customer relationships and consequential authority. See the [Edge operating model](docs/EDGE_OPERATING_MODEL.md).
 
 Future commercial discovery, supplier intelligence, service inquiries and opportunity matching may use these primitives under approved product ownership; they do not transfer transaction or marketplace authority to Edge.
+
+### Quincestone App — personal and business workspaces
+
+One identity provides a default personal context and access to multiple authorized business workspaces. A ChatGPT-inspired workspace switcher changes navigation and operating context, not identity or authority. Personal purchases, saved items, profile, settings and relationships remain private; business records require independently verified membership, role and resource ownership. Merchant and enterprise capabilities are business entitlements, not separate identity systems. Responsive navigation must use a collapsible mobile drawer rather than compressing a desktop sidebar.
+
+The existing apps/account and account.quincestone.com are transitional compatibility surfaces. Migrate every supported personal journey, authentication callback and safe return route before retirement; preserve records, verify isolation, redirects and rollback, and obtain separate retirement authorization. No account data deletion is implied. Dashboard is a feature, not a separate domain.
 
 ### Business OS and merchant infrastructure
 
@@ -70,6 +76,10 @@ Commercial proposals, offers, revisions, approvals, expiration and accepted term
 Wholesale and procurement are conditional business-commerce extensions: supplier discovery and qualification, sourcing, bulk catalogues, minimum order quantities, requests for quotation, commercial inquiries, negotiated pricing, purchase agreements, fulfillment and supplier performance. Fixed-price wholesale and negotiated purchasing must use their approved domain contracts rather than silently extending retail checkout.
 
 Professional discovery, service inquiries, project opportunities, commercial collaboration, partnership discovery and reputation may support business development through approved discovery and relationship experiences. These directions do not authorize regulated employment, financial or professional services. No escrow, lending, financing or other regulated capability is implied.
+
+### Quincestone API
+
+The approved target apps/api at api.quincestone.com is shared infrastructure, not a seventh customer product or a second backend. Expose only approved versioned contracts for published catalogue discovery, authorized commerce, business, Deals, Edge, events, partner and agentic integrations. Inventory existing routes and functions before implementation; reuse domain services and canonical identity, enforce scoped authorization, tenant isolation, validation, rate limits, idempotency, signed webhooks, audit, observability and documented OpenAPI contracts. Internal application routes need not traverse the public gateway. Hosting and framework require evidence-based selection; activation requires independent security and release approval.
 
 ### Admin and developer experience
 
@@ -121,14 +131,15 @@ Quincestone uses modular product boundaries and one canonical backend, not a dat
 flowchart TB
   Web[Corporate] --> Shop[Shop]
   Web --> Deals[Deals / QDE]
-  Account[Account identity and relationship] --> Shop
-  Account --> Deals
-  Account --> Business[Business OS]
+  App[Unified App: personal and business] --> Shop
+  App --> Deals
+  Partners[Approved external integrations] --> API[Quincestone API]
+  API --> Core
   Admin[Admin control plane] -. governs .-> Shop
   Admin -. governs .-> Deals
   Shop --> Core[Core: policy, workflow, execution and trace]
   Deals --> Core
-  Business --> Core
+  App --> Core
   Admin --> Core
   Core --> Data[One Quincestone Backend]
   Core --> Providers[Governed provider adapters]
@@ -143,7 +154,7 @@ APIs, search, storage, events, payments, intelligence and observability require 
 
 ### Repository topology and providers
 
-The canonical source is remote main in [quinceforge/quincestone](https://github.com/quinceforge/quincestone). The six applications above use React/Vite or Next.js as appropriate. Shared packages are packages/ui, packages/types, packages/config and packages/intelligence. Supabase migrations and Edge Functions reside under supabase. Shared packages require documented public exports, explicit workspace dependencies and server/client separation.
+The canonical source is remote main in [quinceforge/quincestone](https://github.com/quinceforge/quincestone). The target topology has six physical applications including apps/api, after verified retirement of apps/account. Existing applications use React/Vite or Next.js as appropriate; API framework and hosting are not yet selected. Shared packages are packages/ui, packages/types, packages/config and packages/intelligence. Supabase migrations and Edge Functions reside under supabase. Shared packages require documented public exports, explicit workspace dependencies and server/client separation.
 
 GitHub governs source; Supabase supplies backend infrastructure; Vercel supplies deployment infrastructure; Stripe supplies payment capability. Resend, Google, Shopify, Colibrì and Ever Gauzy have bounded provider roles where approved and verified. Colibrì and Ever Gauzy are replaceable capabilities, not product or policy authorities. OpenAI and other intelligence providers, Blacksmith and Codex engineering tooling are subject to approved integration and assurance boundaries. Provider selection considers security, reliability, performance, cost, scale, portability, data ownership, maturity and maintenance. See the [provider register](docs/11_PROVIDER_REGISTER.md) and [deployment evidence](docs/09_DEPLOYMENT_AND_ENVIRONMENTS.md) for configuration and readiness, not this README.
 
