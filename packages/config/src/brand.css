@@ -1,6 +1,10 @@
 :root {
   /* QDS 1.0 candidate — Architectural Intelligence; pending acceptance */
   /* QDS approved palette primitives; legacy semantic consumers retained. */
+  --qs-absolute-black: #000000;
+  --qs-titanium: #A5ADB5;
+  --qs-platinum: #E5E7EB;
+  --qs-deep-navy: #101C2C;
   --qs-chalk: #F5F2E9;
   --qs-pure-white: #FFFFFF;
   --qs-mineral: #DFE8E1;
