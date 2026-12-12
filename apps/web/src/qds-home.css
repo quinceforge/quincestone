@@ -161,3 +161,9 @@
 .corporate-shell .qds-mobile-search label{display:block;margin-bottom:8px;color:var(--qs-titanium);}
 .corporate-shell .qds-mobile-search input{width:100%;min-height:44px;background:transparent;color:var(--qs-pure-white);border:1px solid var(--qs-titanium);border-radius:6px;padding:10px 12px;}
 }
+
+@media(max-width:1100px){
+.corporate-shell .qds-mobile-solutions a{flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:14px;}
+.corporate-shell .qds-mobile-solutions a > span{display:grid;gap:4px;min-width:0;}
+.corporate-shell .qds-product-icon{flex:none;width:36px;height:36px;padding:8px;border:1px solid var(--qs-dark-border);border-radius:4px;fill:none;stroke:var(--qs-titanium);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;}
+}
