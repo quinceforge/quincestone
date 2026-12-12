@@ -123,10 +123,12 @@ flowchart TB
 
 Providers supply capability; they do not own Quincestone product identity, policy, authorization, workflow or UX.
 
+Quincestone owns commercial relationships, demand intelligence, operations, customer experience, governance and orchestration. It does not rebuild banking, payment processing, card issuing, merchant settlement, financial compliance infrastructure or subscription billing where an eligible provider capability exists ([strategy](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md)). Provider use never removes Quincestone's own regulatory obligations.
+
 - **IntelligenceProvider:** cloud AI, Colibrì, future private/local inference.
 - **BusinessProvider:** Ever Gauzy, Google, future CRM/ERP/operations systems.
 - **CommerceProvider:** Shopify where verified, supplier/catalog services and future commerce infrastructure.
-- **PaymentProvider:** Stripe and explicitly approved alternatives.
+- **PaymentProvider:** Stripe first where eligible, and explicitly approved alternatives (Paystack is evaluated for a Nigeria-first entity). See [financial infrastructure and provider strategy](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md).
 - **CalendarProvider:** Google Calendar and verified alternatives.
 
 Colibrì is replaceable intelligence infrastructure below Edge. It may execute models or private/local inference; it owns no Quincestone product, policy, workflow or decision.
@@ -150,7 +152,7 @@ Artemis may interact, observe, verify, record evidence and detect regressions ac
 | Authority | Authoritative only for | Current evidence |
 |---|---|---|
 | Supabase | Shared backend platform for canonical Quincestone Auth, records, RLS, functions, events and audit evidence confirmed in [database.md](database.md) | **CONNECTED / DEPLOYED**; exact project `quincestone` verified; domain authority varies |
-| Stripe | Provider payment, checkout, refund and dispute state when reconciled | Live-mode account **CONNECTED**; product/price exist; no webhook endpoint verified |
+| Stripe | Provider payment, checkout, refund and dispute state when reconciled | 2026-09-15: live-mode account **CONNECTED**, product/price existed, no webhook endpoint. Since 2026-12-05 the Quincestone account is not visible to connected tooling: **BLOCKED** ([provider register](11_PROVIDER_REGISTER.md#financial-provider-eligibility-register)) |
 | Shopify | Downstream catalog/order capability according to verified integration | Projection schema **DEPLOYED**; runtime connection **NOT VERIFIED** |
 | Resend | Email delivery when sender and actual delivery are verified | One domain **CONFIGURED**; delivery flows **NOT VERIFIED** |
 | Vercel | Project configuration, artifacts and domain routing | See [deployment evidence](09_DEPLOYMENT_AND_ENVIRONMENTS.md) |
@@ -188,6 +190,7 @@ Verification proceeds through:
 - This document owns ecosystem, surface, Core, provider and verification architecture.
 - [One Quincestone Backend](03_ONE_QUINCESTONE_BACKEND.md) owns the shared-backend hard boundary.
 - [README](../README.md) is the concise entry map; [AGENTS](../AGENTS.md) contains mandatory rules.
+- [Financial infrastructure and provider strategy](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md) owns financial architecture, provider responsibility boundaries, revenue architecture, the Stripe adoption matrix, marketplace, agentic and machine commerce gates, the build-versus-buy gate and the phase order.
 - [Deployment](09_DEPLOYMENT_AND_ENVIRONMENTS.md), [database](database.md) and [provider register](11_PROVIDER_REGISTER.md) own current evidence.
 - Application READMEs own local responsibilities and development boundaries.
 - Release records and phase freezes are historical evidence, not current architecture authority.

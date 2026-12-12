@@ -41,9 +41,11 @@ Remote `main` in [`quinceforge/quincestone`](https://github.com/quinceforge/quin
 - [Deployment and environments](docs/09_DEPLOYMENT_AND_ENVIRONMENTS.md)
 - [Database and data authority](docs/database.md)
 - [Provider register](docs/11_PROVIDER_REGISTER.md)
+- [Financial infrastructure and provider strategy](docs/23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md)
 - [Security and trust](docs/08_SECURITY.md)
 - [Release process](docs/12_RELEASE_PROCESS.md)
 - [Repository agent rules](AGENTS.md)
+- [Execution register](docs/audit/2026-12-05-ecosystem-execution-register.md): task status, dispositions and evidence
 
 Historical release notes and phase documents preserve evidence but do not override these authorities.
 

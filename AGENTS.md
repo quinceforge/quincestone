@@ -27,6 +27,17 @@ These rules apply repository-wide. More specific application instructions may ad
 - Keep privileged credentials and supplier/internal evidence server-side. Never commit or print secrets.
 - Enforce price, payment, agreement, workspace, review and action state at server/database boundaries.
 - Consequential workflows require explicit policy, sufficient authority, idempotency, audit evidence and Human Review where required.
+- Follow the [financial infrastructure and provider strategy](docs/23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md): Stripe first where eligible, Quincestone keeps canonical commercial records, the provider stays authoritative for provider-executed financial events. Do not build banking, payment processing, issuing, settlement, stored-value wallets or subscription billing where an eligible provider capability exists; pass the build-versus-buy gate before any new subsystem.
+- Never assume a provider capability is available to Quincestone: eligibility depends on the verified legal entity and jurisdictions in the [provider register](docs/11_PROVIDER_REGISTER.md#financial-provider-eligibility-register). Never use another company's Stripe account, Supabase project or credentials. Never represent Quincestone as a bank, lender, card issuer, payment processor or regulated institution, or activate live financial products, without separate approval.
+- AI agents, Core and Edge may recommend and prepare commercial actions but never complete a payment or other consequential financial action without explicit authority, policy checks, spending limits, idempotency and audit evidence.
+- Record task status and exact evidence in the [execution register](docs/audit/2026-12-05-ecosystem-execution-register.md); extend it rather than creating a competing register.
+
+## Engineering roles
+
+- Codex is the primary implementation engineer. Blacksmith [code]smith is the independent reviewer and acceptance verifier. GitHub is the source authority; Blacksmith runners execute CI.
+- A reviewer does not accept work it authored. Work authored by a [code]smith session needs review by Codex or a human before acceptance.
+- Neither role may redefine the approved architecture in an implementation PR or a review. Architecture changes go through the authoritative documents with owner approval.
+- Passing CI is evidence, not acceptance. Acceptance needs an exact-head diff review, security-boundary review, test review and, for user-facing work, browser evidence.
 
 ## Engineering workflow
 

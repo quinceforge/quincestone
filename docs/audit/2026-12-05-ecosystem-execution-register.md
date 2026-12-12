@@ -138,3 +138,130 @@ User-supplied Edge business installation and six-surface wording matches remote 
 - Root pnpm check: 46/46 tasks successful, 41 cached; 18 new validation cases. Isolated PGlite regression fixture passed using selected actual migrations and minimal auth/JWT stubs and simulated default grants. Verified operator authorization, ordinary/inactive access denial, invalid values, duplicate rollback, audit failure rollback, blocked publication and anonymous invisibility, and restricted execute. Not full Supabase, browser, production or concurrency verification. Exact local and uploaded tree SHA `c793b93dc9e0e1eb0723974ea50895cbd8f47e71`.
 - New critical source finding: supplier approval check present in migration 20260907210016_commerce_supplier_launch_gate.sql is omitted in the later replacement in 20260907235910_strengthen_product_launch_media_content_gates.sql. Reconcile full migration history and test a launch-gate repair preserving supplier, content, media, price and QA requirements before building publication. No claim of live exploit or deployed migration state.
 - Next independent slices: repair launch gate, private editing and evidence/QA workflow; reconcile taxonomy; only then governed publication and real Admin-to-Shop discovery/checkout. Preserve six product surfaces and one backend. Provider access, pending foundation PRs, preview, full migration suite and production approval remain release gates. No main, live inventory, provider settings, production migration or deployment changes.
+
+## Stripe-first strategy reconciliation — 2026-12-07
+
+The owner approved the Stripe-first, provider-compatible strategy. It is recorded in [financial infrastructure and provider strategy](../23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md) (strategy, contracts, adoption matrix, phase order) and the [financial provider eligibility register](../11_PROVIDER_REGISTER.md#financial-provider-eligibility-register) (evidence). This register stays the one execution register; draft #174 (`docs/audit/2026-12-06-unified-execution-register.md`) carries per-PR detail for the 45 PRs open on 2026-12-06 and should land as its extension, not a competitor.
+
+- Baseline: remote main `6f76e846d7b7d57b588ddd0ffac2f0a87ba45d93` (merge of #157). 58 open PRs inspected by number, base, head SHA, mergeability and check rollup. No PR was merged, closed or force-pushed; no provider, hosted database or production resource was changed.
+- Provider scope is unchanged since 2026-12-06: the canonical Quincestone Stripe, Supabase and Vercel resources are not visible to connected tooling. Every provider-eligibility, sandbox and deployment gate remains **BLOCKED**. The Quincestone legal entity and jurisdiction are not recorded anywhere in the repository, so Stripe direct versus Extended network (Paystack) cannot be decided.
+- Reference engineering: the "REA" research in source is the `docs/reference-engineering/` format introduced on the #177, #181 and #183 branches. No separate isolated REA environment was reachable from this session; Stripe evidence for this reconciliation is public documentation retrieved 2026-12-07 and cited inline.
+
+### Phase map and dispositions
+
+| Phase | PRs | Disposition | Gate |
+|---|---|---|---|
+| 1 Reconciliation, docs | this branch, #174, #149, #143 | this branch adds strategy docs; #174 extends the register; #149 and #143 are older direction/audit docs, conflicting with main, SUPERSEDED candidates by #174 and this register | owner review |
+| 2 Eligibility, regulatory map | this branch | eligibility register created; all entity rows **BLOCKED** | owner: legal entity, jurisdiction, Stripe account access |
+| 3 Database CI | #173 | foundation for every SQL claim; `migrations` success | review, then land first |
+| 3 Payment integrity | #177 (reconciles #142, #144, #153, #158), #184 (stacked) | #177 is the one payment implementation; #142, #144, #158 and #153's handler are SUPERSEDED by it. #177's `database` failure at `1e1ba29` was runner infrastructure (Docker port binding before any migration); failed job re-run requested. #184 at `7a40d34` replayed #177 plus the dispute migration: `migrations` success with `stripe_dispute_reconciliation.sql` and `concurrency/payment_dispute_eight_events` passing ([run 47732480778](https://github.com/quinceforge/quincestone/actions/runs/47732480778)) | Stripe webhook subscription and sandbox on canonical account BLOCKED |
+| 3 Security remediation | #156, #159/#178, #160/#176, #161/#179 | #178, #176 and #179 build on #159, #160 and #161 respectively; review the successor with its predecessor's diff, decide the predecessor after. #176, #179 `quality` failing at the recorded heads | CI green, migration ledger on canonical project |
+| 4 Identity, workspace authority | #181 (reconciles #140, #154, #162) | single identity PR; `quality` failing at `3047f7b` | CI green, cross-domain session test |
+| 5 Billing, entitlements | none | NOT STARTED; Stripe Billing chosen over a custom subscription engine | eligibility |
+| 6 Connect | none | NOT STARTED; Nigeria is outside self-serve cross-border payout regions | entity and seller-of-record decision |
+| 7 QVS 4 | #171 → #172 → #183 | stacked; Set Stone stays behind `QS_BRAND=qvs4` pending brand approval and trademark clearance; #89, #91, #92, #123, #138 (older design-system and identity work, conflicting) SUPERSEDED candidates | brand approval |
+| 8 Catalogue, commerce operations | #175, #163 → #164 → #165 → #167 → #168 → #169, #166 (on #145), #170 (verify only), #180, #145, #152, #155 | catalogue lifecycle chain and #180 operations; department taxonomy conflict: #175 proposes Drive, Living, Travel, Work, Tech while #145, #155 and the Admin chain use Drive, Home, Pet, Travel, Work (owner decision before either lands); #102, #105, #126, #128, #131, #132, #88, #96, #97 (older Shop, checkout and execution work, mostly conflicting) SUPERSEDED candidates pending owner closure | supplier launch-gate repair, canonical project |
+| 9 Agentic, machine commerce | none | NOT STARTED; Agentic Commerce Suite documented for US, CA and listed EU countries only | entity eligibility |
+| 10 Advanced finance, international | #139 (Nigeria service intake) | product scope only; no financial capability | separate approval |
+| 11 Production acceptance | none | Artemis plane PLANNED | all prior gates |
+| other | #65 (Edge layer), #117 (Edge assessment), #141 (analytics) | older, conflicting or failing; reconcile into Edge (#176) and Core work or close | owner decision |
+
+Dependency order for landing: #173 → #177 → #184; #173 → #181; #173 → #178, #176, #179; #175 → catalogue chain → #180; #145 → #166 → #155; #171 → #172 → #183. Every SQL change needs #173's replay to be meaningful.
+
+### Next unblocked engineering
+
+1. Admin payment-review and dispute queue with a governed resolve command (reads `commerce_payment_reviews` and `commerce_disputes`; operator-only; audited). Depends on #177/#184 and #178.
+2. Server-side provider capability register for checkout (entity country, currency, method) once the entity is known; fail closed until then.
+3. Entitlement model for Business OS driven by verified billing events (Phase 5 design), behind the build-versus-buy record.
+
+Blocked on the owner: legal entity and jurisdiction; access to the canonical Quincestone Stripe, Supabase and Vercel resources; brand approval for QVS 4.
+
+## Route, module and provider register — 2026-12-07
+
+Source: remote main `6f76e84`. "Main" means what is in source on main; it does not mean **DEPLOYED** or **VERIFIED**. Open PRs that change a row are listed; none is merged. Engineering roles are in [AGENTS](../../AGENTS.md#engineering-roles): Codex implements, [code]smith reviews and verifies, and a reviewer does not accept its own work.
+
+### Routes
+
+| Surface | Routes on main | State on main | Open work | Gaps found |
+|---|---|---|---|---|
+| Corporate `apps/web` (Vite) | `/`, `/about`, `/business`, `/commerce`, `/deal`, `/edge`, `/discover`, `/build`, `/operate`, `/scale`, `/product-discovery`, `/assessment`, `/pricing`, `/onboarding`, `/apply`, `/contact`, `/demo/experience`, `/demo/operations`, `/privacy`, `/terms`, `/cookies`, `/security`, `*` | IMPLEMENTED | #152 redesign | Assessment payment (`api/create-checkout.ts`, `api/payment-status.ts`) has no webhook and no canonical order or payment record; the paid state lives only in Stripe. `payment-status` returns customer email, name and company to anyone holding a session id (fixed by #156). No legal entity on legal pages (BLOCKED, owner input) |
+| Shop `apps/shop` (Next.js) | catch-all `[[...slug]]`: `/`, `/products`, `/drive`, `/home-outdoor`, `/companion`, `/travel`, `/search`, `/bag`, `/checkout`, `/product/:slug`, `/compare`, `/new`, `/standard`, `/shipping`, `/returns`, `/support`; API `commerce-catalog`, `commerce-checkout`, `commerce-webhook` | IMPLEMENTED; production catalogue empty | #145 (`/work`), #155 (homepage), #166, #175 (departments), #177, #184, #180 | Department taxonomy conflict (#175 vs #145/#155/Admin chain). No customer order view in Shop (delegated to Account) |
+| Account `apps/account` | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/callback`, `/`, `/profile`, `/addresses`, `/orders`, `/orders/[id]`, `/orders/returns`, `/payments`, `/saved`, `/notifications`, `/security`, `/settings`, `/support` | IMPLEMENTED | #181 (identity reconciliation), #140, #154, #162 | `apps/app` carries a second copy of every Account route under `/account/*` and its own sign-in, sign-up and callback: two identity surfaces for one Auth authority. #181 must name which one is canonical and redirect the other |
+| Business OS `apps/app` | `/`, `/onboarding`, `/business/[workspace]`, `/business/[workspace]/setup`, `/dashboard`, `/command-center`, `/operations`, `/workflows`, `/escalations`, `/policies`, `/knowledge`, `/integrations`, `/settings`, `/intelligence/interactions`, `/intelligence/traces`, catch-all; API `edge/*`, `human-reviews/[id]`, `interactions/run`, `onboarding/*` | IMPLEMENTED (Edge and review modules) | #181, #176, #139 | No customers, catalogue, inventory, orders, finance, suppliers, procurement, opportunities or subscriptions modules (PLANNED). Workspace routing exists only under `/business/[workspace]`; the operational routes are not workspace-scoped in the URL |
+| Deals `apps/deals` | `/`, `/deals`, `/deals/[dealId]`, `/inbox`, `/new`, `/security` | IMPLEMENTED (QDE 3.1 deal graph) | #179 (on #161) | No RFQ, quotation, purchase order or invoice/payment link. #179 `quality` red: server actions throw `DealCommandError` for stale-version (40001), authority (42501) and open-decision (55000) refusals instead of returning a plain message (`apps/deals/src/app/deals/[dealId]/actions.test.ts`) |
+| Admin `apps/admin` | `/`, `/assessments`, `/proposals`, `/products`, `/commerce`, `/commerce/products/[id]`, `/commerce/media`; API `platform/access`, `platform/audit` | IMPLEMENTED | #178 (on #159), #163 to #169 | No payment review, dispute, reconciliation, merchant moderation, integration health or event diagnostics queue (PLANNED). Provider event inspection should link to Stripe Workbench rather than copy payloads |
+
+### Modules and shared capabilities
+
+| Module | Location | State | Open work |
+|---|---|---|---|
+| Shared UI, config, types, intelligence | `packages/ui`, `packages/config`, `packages/types`, `packages/intelligence` | IMPLEMENTED | #171 → #172 → #183 (QVS 4 behind `QS_BRAND`) |
+| Core / Edge | `supabase/functions/edge-*`, `execute-action`, `apps/app/api/edge` | IMPLEMENTED | #176 (`quality` red: TS2345 in `apps/app/src/lib/edge-intake.test.ts:60`), #160 |
+| Calendar provider | `supabase/functions/*calendar*` | IMPLEMENTED; runtime NOT VERIFIED | none |
+| Commerce schema and catalogue lifecycle | `supabase/migrations/*commerce*` | IMPLEMENTED | #163 → #164 → #165 → #167 → #168 → #169, #170, #175 |
+| Inventory, reservations, purchasing, returns | none on main | PLANNED | #180 (`quality` red: shop Vitest reports one unhandled error) |
+| Payments ledger, refunds, disputes | `apps/shop/api/commerce-webhook.ts`; older reconciliation on main | IMPLEMENTED (older model) | #177, #184 |
+| Deal graph | `supabase/migrations/*qde_3_1*` | IMPLEMENTED | #161, #179 |
+| Platform authority and audit | `platform_admins`, `apps/admin/api/platform` | IMPLEMENTED | #159, #178 |
+| Opportunity Engine | none: the term appears only in Corporate copy and `apps/app/README.md` | PLANNED; Corporate copy must not present it as available | none |
+| Billing and entitlements | none | PLANNED | none |
+| Database CI (migration replay, SQL and concurrency tests) | none on main | PLANNED on main | #173 (green); every SQL PR depends on it |
+
+### Providers
+
+| Provider | Role | Source on main | Status | Blocker |
+|---|---|---|---|---|
+| Supabase `quincestone` | One backend | all apps | CONNECTED (2026-09-15); not visible to connected tooling since 2026-12-05 | Owner: restore access |
+| Stripe | PaymentProvider | Corporate and Shop checkout | IMPLEMENTED in source; account not visible since 2026-12-05 | Owner: account access, legal entity |
+| Paystack | Evaluated regional PaymentProvider | none | PLANNED | Legal entity |
+| Vercel | Hosting | six projects | CONFIGURED (2026-11-22 snapshot) | Owner: access |
+| Resend | Email | `send.quincestone.com` | CONFIGURED; delivery NOT VERIFIED | none in code |
+| Shopify | Downstream projection | migrations only | DEPLOYED schema; connection NOT VERIFIED | none |
+| Google Calendar | CalendarProvider | Edge Functions | DEPLOYED (2026-09-15); runtime NOT VERIFIED | none |
+| Colibrì, Ever Gauzy | Replaceable providers | none | PLANNED | none |
+| GitHub, Blacksmith | Source and CI | `.github/workflows` | CONNECTED; `quality`, `nextjs`, `controlled-width`, `open-code-review` on main; `database` arrives with #173 | `open-code-review` shows `startup_failure` on recent heads |
+
+### Review independence
+
+Since 2026-12-05 these PRs carry commits by [code]smith sessions and so cannot be accepted on [code]smith review alone: #152 to #155, #171 to #185. #156 and #158 to #170 are authored by Mfoxdavid and are eligible for independent [code]smith review.
+
+### Acceptance review findings — 2026-12-07
+
+Exact-head reviews of three implementation PRs by a separate [code]smith review session. All three PRs contain [code]smith-authored commits, so these reviews are input to acceptance, not acceptance. None of the PRs is accepted. Each needs fixes by the implementer and an independent re-review.
+
+**#181 identity and workspace authority, head `3047f7b`: NOT ACCEPTED**
+- P1 open redirect. `packages/types/src/auth.ts:169-171` rejects `//` before normalising, so `/..//evil.com` becomes `//evil.com`. Deals sign-in (`apps/deals/src/app/sign-in/actions.ts:11,16`) redirects to it, and `resolveReturnDestination` can return an off-allowlist URL. Account and Business OS are protected only by second checks.
+- P1 admin escalation. `20261207050100_workspace_owner_protection.sql:35-40,93-121` guards only the owner role. A workspace admin can promote a member to admin, and can demote or delete other admins, which bypasses "only owners invite admins".
+- P2. Invitations survive removal of the inviter (`20261207050300`). Removed members still read and delete their deals (`20261207050400` scopes only INSERT/UPDATE). Shared `.quincestone.com` cookies clash with Admin's host-only cookies (`apps/admin/src/lib/platform-authority.ts:8-17`).
+- CI. `quality` fails at `apps/account/src/app/(account)/security/page.tsx:18:87`. `rendered-browser` fails because `scripts/certify-render.mjs:163-164` expects a sign-up page that now redirects to Account.
+
+**#178 platform authority and MFA, head `3397a60`: no P1, NOT ACCEPTED**
+- P2. `grant_platform_role` (`20261207042000_platform_role_governance.sql:152-153`) grants to identities with no verified TOTP factor. Anyone holding the password can then enrol a factor and reach aal2 operator authority. The bootstrap script already has the required checks.
+- P3:
+  - TRUNCATE on `platform_admins` bypasses the last-admin and audit triggers.
+  - The last-admin guard relies on READ COMMITTED.
+  - Revocation does not stop in-flight actions by the revoked admin.
+  - `record_platform_audit` accepts free-form events from admins.
+  - `migrations_pending/20260913070000` would undo the assessment-decision fix if promoted.
+
+**#180 inventory, reservations and operations, head `6a2d144`: NOT ACCEPTED**
+- P1 oversell after payment.
+  - Nothing calls `commerce_payment_captured`: #177 does not wire it.
+  - So a paid order's hold expires after 30 minutes and is resold.
+  - Checkout never sets the Stripe session `expires_at` (24-hour default against a 30-minute hold).
+  - Governed shipping needs `converted` holds, which nothing creates.
+- P2:
+  - Unauthenticated checkout can hold all tracked stock indefinitely.
+  - Expiry ignores payment state.
+  - Operators can still edit orders directly, bypassing the governed commands.
+- Integration with #177:
+  - No merge conflict, but no wiring: no capture hook, no refund release, no session-expiry release.
+  - #180's fulfillment state machine ignores #177's `hold_reason`.
+  - Migration filenames interleave, so landing order matters on the hosted ledger.
+- The `quality` failure is not #180's. `apps/shop/vitest.config.ts` has no `test.setupFiles`, so `apps/shop/test/setup.ts` cleanup never runs. A React effect from `ShopElite.tsx:42-52` then fires after teardown (`window is not defined`). It is intermittent and affects every Shop PR; fix it on main.
+
+**Main, `6f76e84`**
+- The Corporate assessment payment writes no canonical record and has no webhook.
+- `payment-status` exposes customer details to any holder of a session id. #156 fixes the disclosure.
+
+**Correct landing order, given the above:** #173, then #177 with #180's capture, refund and expiry hooks wired into the same reconciliation transaction, then #184, then #180. Do not land #180 before #177 is wired.
