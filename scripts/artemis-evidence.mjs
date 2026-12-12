@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync, lstatSync } from "node:fs";
+import { readFileSync, lstatSync, readdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 const target = "exact-source production builds on CI localhost; auth network fixture; no live submissions";
 const checks = ["route /","route /platform","route /discover","route /build","route /operate","route /scale","route /edge","route /business","route /commerce","route /about","route /security","route /privacy","route /terms","route /cookies","route /assessment","route /demo/experience","route /demo/operations","route /contact","route /outside-the-map","route /intelligence","route /knowledge","route /policies","route /workflows","route /escalations","route /integrations","route /qualification","route /operations","route /workflow-routing","route /industries","route /industries/roofing","route /industries/solar","route /industries/dental","route /industries/professional-services","route /process","route /apply","route /pricing","route /onboarding","route /product-discovery","navigation","decision states","assessment","signup","normal-motion content visibility","contact client validation","Corporate JavaScript errors"];
@@ -53,14 +54,27 @@ if (process.argv[2] === "--self-test") {
     if(width>1100) required.push(`${width}-search-empty.png`);
   }
   for (const slug of ["build","home","assessment","business","edge","about","contact","privacy"]) required.push(`native-200percent-${slug}.png`);
-  for (const name of required) {
+  required.push("report.json");
+  const manifestPath = join(root,"manifest.json");
+  const verifying = process.argv[3] === "--verify-manifest";
+  const expected = [...required, ...(verifying ? ["manifest.json"] : [])].sort();
+  assert.deepEqual(readdirSync(root).sort(),expected,"Unexpected or missing evidence files");
+  const artifacts = [];
+  for (const name of required.sort()) {
     const path = join(root,name);
     const stat = lstatSync(path);
     assert.ok(stat.isFile() && stat.size>0, "Missing or invalid artifact: "+name);
     const bytes = readFileSync(path);
+    artifacts.push({name,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")});
+    if(name === "report.json") continue;
     if(name.endsWith(".json")) assert.deepEqual(JSON.parse(bytes.toString("utf8")),[], "Accessibility evidence failed: "+name);
     else assert.equal(bytes.subarray(0,8).toString("hex"),"89504e470d0a1a0a","Invalid PNG: "+name);
   }
+  const manifest = {version:1,source:process.env.CERTIFIED_SOURCE_SHA,target,artifacts};
+  if(verifying) {
+    assert.ok(lstatSync(manifestPath).isFile(),"Invalid manifest file");
+    assert.deepEqual(JSON.parse(readFileSync(manifestPath,"utf8")),manifest,"Evidence manifest mismatch");
+  } else writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+"\n",{flag:"wx"});
   console.log("Artemis: verified "+required.length+" required supporting artifacts");
   console.log("Artemis: validated "+count+" passing checks for "+process.env.CERTIFIED_SOURCE_SHA);
 }
