@@ -81,21 +81,21 @@ function ShowMeExperience() {
 
 export function Home() {
   return <div className="qs-signature qds-home">
-    <section className="qs-hero">
+    <div className="qds-opening"><section className="qs-hero">
       <div className="qs-hero-inner">
         <Reveal className="qs-hero-copy">
           <h1>A more intelligent world of commerce.</h1>
           <p className="qs-hero-lede">Discover more. Build better. Move forward with technology that brings commerce, people and businesses together.</p>
           <div className="actions"><Link className="button" to="/commerce">Explore Commerce</Link><Link className="button secondary" to="/business">Business services</Link></div>
         </Reveal>
-        <div className="qds-atmosphere" aria-hidden="true"><svg viewBox="0 0 600 480" fill="none">{Array.from({length:24}, (_, i) => <path key={i} d={`M -40 ${100+i*12} C 160 ${-120+i*16}, 310 ${620-i*8}, 650 ${80+i*13}`} stroke="currentColor" strokeWidth="1.2" opacity={0.12+i*0.025}/>)}</svg></div>
+        <div className="qds-atmosphere" aria-hidden="true"><svg viewBox="0 0 600 480" fill="none"><defs><linearGradient id="qds-mineral" x2="1" y2="1"><stop stopColor="var(--qs-light-canvas)"/><stop offset="1" stopColor="var(--qs-dark-border-strong)"/></linearGradient><linearGradient id="qds-glass" x2="1" y2="1"><stop stopColor="var(--qs-dark-accent)" stopOpacity=".65"/><stop offset="1" stopColor="var(--qs-dark-interactive)"/></linearGradient></defs><g className="qds-scene-depth"><path d="M320 85 490 145 490 380 320 320Z" fill="url(#qds-mineral)"/><path d="M490 145 550 110 550 345 490 380Z" fill="var(--qs-dark-border-strong)"/><path d="M320 85 380 50 550 110 490 145Z" fill="var(--qs-light-canvas)"/><path d="M90 260 310 155 420 215 200 320Z" fill="url(#qds-glass)"/><path d="M200 320 420 215 420 350 200 455Z" fill="var(--qs-dark-interactive)"/><path d="M90 260 200 320 200 455 90 395Z" fill="url(#qds-glass)"/></g></svg></div>
       </div>
       <div className="qs-hero-rule" aria-label="Quincestone operating model"><span>INTENT</span><span aria-hidden="true">→</span><span>DECISION</span><span aria-hidden="true">→</span><span>ACTION</span><span aria-hidden="true">→</span><span>OUTCOME</span></div>
     </section>
 
     <section className="qds-narrative" aria-label="Our perspective">
       <div><p>The world is increasingly connected. Commerce should be too.</p><p>Quincestone brings together commerce, digital experience and business infrastructure through one connected ecosystem, designed around clarity, trust and meaningful progress.</p><Link className="text-link" to="/platform">Get to know Quincestone →</Link></div>
-    </section>
+    </section></div>
 
     <section className="qs-commerce" id="commerce">
       <Reveal className="qs-commerce-intro"><p className="eyebrow">QUINCESTONE COMMERCE</p><h2>Better products.<br />Better value.<br />Built around demand.</h2></Reveal>
