@@ -26,8 +26,9 @@ export type CheckoutDependencies = {
 };
 
 function parseBody(body: unknown): Record<string, unknown> {
-  if (typeof body === "string") return JSON.parse(body) as Record<string, unknown>;
-  return body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const parsed: unknown = typeof body === "string" ? JSON.parse(body) : body;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid checkout body");
+  return parsed as Record<string, unknown>;
 }
 
 export function checkoutPublicOrigin(environment: Record<string, string | undefined> = process.env) {
@@ -90,7 +91,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     for (const variantId of ids) {
       const variant = variants.find((candidate) => candidate.id === variantId);
       const product = variant ? productFor(variant) : null;
-      if (!variant || variant.status !== "active" || !Number.isInteger(variant.price_amount) || (variant.price_amount || 0) <= 0 || product?.lifecycle_status !== "active" || product?.merchandising_status !== "published" || product?.publication_state !== "published") return { status: 409, body: { error: "A product is not currently sellable." } };
+      if (!variant || variant.status !== "active" || !Number.isSafeInteger(variant.price_amount) || (variant.price_amount || 0) <= 0 || product?.lifecycle_status !== "active" || product?.merchandising_status !== "published" || product?.publication_state !== "published") return { status: 409, body: { error: "A product is not currently sellable." } };
       const quantity = quantities.get(variantId)!;
       if (variant.inventory_policy !== "supplier") {
         const available = await deps.loadInventory(variantId);
@@ -102,6 +103,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     const currency = lines[0].currency;
     if (lines.some((line) => line.currency !== currency)) return { status: 409, body: { error: "Mixed currencies are not supported in one checkout." } };
     const subtotal = lines.reduce((sum, line) => sum + line.unitAmount * line.quantity, 0);
+    if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || !/^[A-Z]{3}$/.test(currency)) return { status: 409, body: { error: "Invalid catalogue monetary state." } };
     const address = normalizeAddress(body.shippingAddress);
     const checkoutFingerprint = fingerprint(email, address, lines);
     let order: Order;
