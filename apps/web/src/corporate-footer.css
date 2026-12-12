@@ -1,7 +1,7 @@
 .corporate-footer {
-  background: var(--qs-light-surface);
-  color: var(--qs-light-text-primary);
-  border-top: var(--qs-border-width) solid var(--qs-light-border);
+  background: var(--qs-architectural-white);
+  color: var(--qs-absolute-black);
+  border-top: var(--qs-border-width) solid var(--qs-platinum);
 }
 .corporate-footer__inner {
   width: min(100%, var(--qs-page-width));
@@ -19,16 +19,16 @@
 .corporate-footer__group { min-width: 0; }
 .corporate-footer__group h2 {
   margin: 0 0 var(--qs-space-3);
-  color: var(--qs-light-text-primary);
+  color: var(--qs-absolute-black);
   font-size: var(--qs-text-sm);
   font-weight: var(--qs-weight-semibold);
   letter-spacing: .04em;
   text-transform: uppercase;
-  color: var(--qs-light-text-muted);
+  color: var(--qs-graphite);
 }
 .corporate-footer__group > div { display: grid; gap: var(--qs-space-1); }
 .corporate-footer a {
-  color: var(--qs-light-text-primary);
+  color: var(--qs-absolute-black);
   text-decoration: none;
   font-size: var(--qs-text-sm);
   line-height: var(--qs-leading-body);
@@ -37,12 +37,12 @@
   display: inline-flex;
   align-items: center;
 }
-.corporate-footer a.corporate-footer__wordmark { color: var(--qs-light-text-primary); }
-.corporate-footer a:hover { color: var(--qs-light-text-primary); text-decoration: underline; }
-.corporate-footer a:focus-visible { outline: 2px solid var(--qs-light-text-primary); outline-offset: 3px; }
+.corporate-footer a.corporate-footer__wordmark { color: var(--qs-absolute-black); }
+.corporate-footer a:hover { color: var(--qs-absolute-black); text-decoration: underline; }
+.corporate-footer a:focus-visible { outline: 2px solid var(--qs-absolute-black); outline-offset: 3px; }
 .corporate-footer__account,
 .corporate-footer__utility {
-  border-top: var(--qs-border-width) solid var(--qs-light-border);
+  border-top: var(--qs-border-width) solid var(--qs-platinum);
   padding: var(--qs-space-4) 0;
   display: flex;
   flex-wrap: wrap;
@@ -51,7 +51,7 @@
 }
 .corporate-footer__utility {
   justify-content: space-between;
-  color: var(--qs-light-text-muted);
+  color: var(--qs-graphite);
   font-size: var(--qs-text-micro);
   padding-bottom: 0;
 }
@@ -66,5 +66,5 @@
   .corporate-footer__utility { align-items: flex-start; flex-direction: column; }
 }
 
-.corporate-footer__group {border-top:1px solid var(--qs-light-border);padding-top:24px;}
+.corporate-footer__group {border-top:1px solid var(--qs-platinum);padding-top:24px;}
 .corporate-footer__group > div {gap:8px;}
