@@ -119,3 +119,23 @@
 .corporate-shell .qds-mobile-solutions a {display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--qs-dark-text-primary);text-decoration:none;}
 .corporate-shell .qds-mobile-disclosure:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
 }
+
+/* Absolute Intelligence corporate candidate; functional product tokens unchanged. */
+.corporate-shell .marketing-header,.corporate-shell .mobile-panel,.corporate-shell .corporate-footer {background:var(--qs-absolute-black);color:var(--qs-pure-white);}
+.qds-home {background:var(--qs-absolute-black);color:var(--qs-pure-white);}
+.qds-home .qds-opening {background:linear-gradient(180deg,var(--qs-absolute-black),var(--qs-deep-navy));}
+.qds-home .qs-hero {background:radial-gradient(ellipse at 90% 80%,var(--qs-deep-navy),var(--qs-absolute-black) 75%);}
+.qds-home .qds-atmosphere {background:none;}
+.qds-home .qds-atmosphere svg {opacity:.85;animation:none;}
+.qds-home .qs-hero-copy::before {background:radial-gradient(ellipse at 25% 50%,var(--qs-absolute-black) 20%,transparent 85%);}
+.qds-home .qs-hero h1,.qds-home .qds-narrative p,.qds-home .qds-narrative a {color:var(--qs-pure-white);}
+.qds-home .qs-hero-lede {color:var(--qs-titanium);}
+.qds-home .qs-hero .button {background:var(--qs-pure-white);color:var(--qs-absolute-black);border-color:var(--qs-pure-white);}
+.qds-home .qs-hero .button.secondary {background:transparent;color:var(--qs-pure-white);border-color:var(--qs-titanium);}
+.qds-home .qs-hero-rule {background:var(--qs-absolute-black);color:var(--qs-platinum);}
+.qds-home .qds-narrative {background:transparent;color:var(--qs-pure-white);padding:var(--qs-space-24) var(--qs-gutter);}
+.qds-home .qds-narrative > div > p:first-child {font-family:var(--qs-font-display);font-weight:400;}
+.qds-home .qs-commerce {background:var(--qs-chalk);}
+.qds-home .qs-business {background:var(--qs-deep-navy);}
+.qds-home .qs-final {background:var(--qs-absolute-black);}
+@media(max-width:820px){.qds-home .qds-narrative{padding:var(--qs-space-12) var(--qs-space-5);}}
