@@ -17,7 +17,7 @@ export function verify(report, sha) {
   for (const result of report.results) {
     assert.ok(typeof result.name === "string" && result.name.trim() && !names.has(result.name), "Invalid or duplicate result");
     assert.equal(result.status, "PASS");
-    assert.ok(result.detail !== null && typeof result.detail === "object", "Missing check detail");
+    assert.ok(result.detail !== null && typeof result.detail === "object" && !Array.isArray(result.detail) && Object.keys(result.detail).length > 0, "Missing check detail");
     names.add(result.name);
   }
   for (const width of [320,375,390,768,1024,1280,1440,1920]) {
@@ -37,6 +37,8 @@ if (process.argv[2] === "--self-test") {
   assert.throws(()=>verify({...good,target:"wrong"},sha));
   assert.throws(()=>verify({...good,results:[...results,{name:"extra",status:"PASS",detail:{}}]},sha));
   assert.throws(()=>verify({...good,results:results.map(({name,status})=>({name,status}))},sha));
+  assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:{}}))},sha));
+  assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:[]}))},sha));
   assert.equal(verify(good,sha),361);
   assert.throws(()=>verify({...good,results:results.filter(r=>r.name!=="320 route /platform")},sha));
   for (const bad of [null,{}, {...good,source:"b".repeat(40)}, {...good,failures:[{name:"deliberate failure"}]}, {...good,results:[]}, {...good,results:results.slice(1)}, {...good,results:[...results,results[0]]}, {...good,results:[...results.slice(0,-1),{name:"native browser zoom 200%",status:"FAIL"}]}]) assert.throws(()=>verify(bad,sha));
@@ -77,7 +79,7 @@ if (process.argv[2] === "--self-test") {
     writeFileSync(manifestPath,JSON.stringify(manifest));
     assert.equal(run("--verify-manifest").status,1);
   } finally { rmSync(root,{recursive:true,force:true}); }
-  console.log("Artemis: report and manifest positive tests and seventeen negative assertions passed");
+  console.log("Artemis: report and manifest positive tests and nineteen negative assertions passed");
 } else {
   const count = verify(JSON.parse(readFileSync(process.argv[2],"utf8")),process.env.CERTIFIED_SOURCE_SHA);
   const root = dirname(process.argv[2]);
