@@ -84,7 +84,6 @@ export function Home() {
     <section className="qs-hero">
       <div className="qs-hero-inner">
         <Reveal className="qs-hero-copy">
-          <p className="eyebrow">QUINCESTONE / TECHNOLOGY &amp; COMMERCE</p>
           <h1>A more intelligent world of commerce.</h1>
           <p className="qs-hero-lede">Discover more. Build better. Move forward with technology that brings commerce, people and businesses together.</p>
           <div className="actions"><Link className="button" to="/commerce">Explore Commerce</Link><Link className="button secondary" to="/business">Business services</Link></div>
