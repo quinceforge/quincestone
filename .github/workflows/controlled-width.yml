@@ -24,15 +24,15 @@ jobs:
       PLAYWRIGHT_MODULE: /tmp/qs-browser/node_modules/playwright/index.mjs
       CERTIFIED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          version: 10.15.0
+          version: 10.26.0
           run_install: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
@@ -54,7 +54,7 @@ jobs:
         run: node scripts/artemis-evidence.mjs certification-evidence/report.json
       - name: Preserve rendered evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: controlled-width-${{ github.event.pull_request.head.sha || github.sha }}
           path: certification-evidence/
