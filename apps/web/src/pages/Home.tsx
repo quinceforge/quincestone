@@ -80,23 +80,27 @@ function ShowMeExperience() {
 }
 
 export function Home() {
-  return <div className="qs-signature">
-    <section className="qs-hero">
+  return <div className="qs-signature qds-home">
+    <div className="qds-opening"><section className="qs-hero">
       <div className="qs-hero-inner">
         <Reveal className="qs-hero-copy">
-          <p className="eyebrow">QUINCESTONE / TECHNOLOGY &amp; COMMERCE</p>
-          <h1>Intent<br /><em>into outcomes.</em></h1>
-          <p className="qs-hero-lede">Quincestone is a technology and commerce company building digital experiences, products and business infrastructure. Across Commerce, Edge, Business and Deal, we help people and organizations discover, build and improve what moves them forward.</p>
+          <h1>A more intelligent world of commerce.</h1>
+          <p className="qs-hero-lede">Discover more. Build better. Move forward with technology that brings commerce, people and businesses together.</p>
           <div className="actions"><Link className="button" to="/commerce">Explore Commerce</Link><Link className="button secondary" to="/business">Business services</Link></div>
         </Reveal>
-        <LiveSystemModel />
+        <div className="qds-atmosphere" aria-hidden="true"><svg viewBox="0 0 800 500" fill="none" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="qds-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--qs-deep-navy)"/><stop offset=".45" stopColor="var(--qs-titanium)"/><stop offset=".52" stopColor="var(--qs-platinum)"/><stop offset="1" stopColor="var(--qs-absolute-black)"/></linearGradient></defs><path d="M80 500 420 110 710 30 800 130 530 210 300 500Z" fill="url(#qds-metal)"/><path d="M300 500 530 210 800 130 800 270 580 335 455 500Z" fill="var(--qs-deep-navy)"/><path d="M420 110 530 210 800 130" stroke="var(--qs-platinum)" strokeWidth="2"/><path d="M510 500 650 345 800 300 800 500Z" fill="url(#qds-metal)"/></svg></div>
       </div>
       <div className="qs-hero-rule" aria-label="Quincestone operating model"><span>INTENT</span><span aria-hidden="true">→</span><span>DECISION</span><span aria-hidden="true">→</span><span>ACTION</span><span aria-hidden="true">→</span><span>OUTCOME</span></div>
     </section>
 
-    <section className="qs-statement">
-      <Reveal><p className="eyebrow">THE IDEA</p><h2>A better digital foundation<br /><span>creates room to progress</span><br />with purpose.</h2></Reveal>
-      <Reveal className="qs-statement-side"><p>Quincestone brings together commerce, digital experience and business infrastructure. Each product has a clear role, while the company remains one coherent system.</p><Link className="text-link" to="/platform">See the operating model →</Link></Reveal>
+    <section className="qds-narrative" aria-label="Our perspective">
+      <div><p>The world is increasingly connected. Commerce should be too.</p><p>Quincestone brings together commerce, digital experience and business infrastructure through one connected ecosystem, designed around clarity, trust and meaningful progress.</p><Link className="text-link" to="/platform">Get to know Quincestone →</Link></div>
+    </section></div>
+
+    <section className="qs-commerce" id="commerce">
+      <Reveal className="qs-commerce-intro"><p className="eyebrow">QUINCESTONE COMMERCE</p><h2>Better products.<br />Better value.<br />Built around demand.</h2></Reveal>
+      <Reveal className="qs-commerce-copy"><p>Commerce follows the same discipline. Discover demand, validate the opportunity, source carefully, transact clearly, learn from customers, and earn the right to build more control.</p><Link className="text-link" to="/commerce">Explore Quincestone Commerce →</Link></Reveal>
+      <Reveal className="qs-commerce-rail"><div><span>01</span><strong>Discover</strong></div><div><span>02</span><strong>Validate</strong></div><div><span>03</span><strong>Source</strong></div><div><span>04</span><strong>Improve</strong></div><div><span>05</span><strong>Brand</strong></div></Reveal>
     </section>
 
     <section className="qs-model" id="system">
@@ -104,6 +108,7 @@ export function Home() {
       <div className="qs-model-grid">{model.map(([number, title, text]) => <Reveal className="qs-model-step" key={number}><div><span>{number}</span><strong>{title}</strong><p>{text}</p></div></Reveal>)}</div>
     </section>
 
+    <section className="qds-demo" aria-label="Illustrative system model"><LiveSystemModel /></section>
     <OutcomeExplorer />
     <ShowMeExperience />
 
@@ -116,12 +121,6 @@ export function Home() {
       <Reveal className="qs-edge-heading"><div><p className="eyebrow">QUINCESTONE EDGE</p><h2>Intelligence with<br />an authority boundary.</h2></div><p>Edge is not a chatbot. It is the governed layer between customer interaction and business operations.</p></Reveal>
       <Reveal className="qs-edge-ui"><div className="qs-edge-ui-head"><span>INTERACTION TRACE</span><span>STRUCTURED / GOVERNED</span></div><div className="qs-edge-ui-main"><div className="qs-edge-column"><small>OBSERVED FACTS</small><strong>Customer supplied information</strong><p>Kept separate from anything the system derives.</p></div><div className="qs-edge-column"><small>DERIVED INTELLIGENCE</small><strong>Intent + qualification</strong><p>Traceable interpretation with context.</p></div><div className="qs-edge-column"><small>POLICY</small><strong>What the business permits</strong><p>Authority is evaluated before action.</p></div><div className="qs-edge-column"><small>NEXT</small><strong>Proposed action</strong><p>Human review when required.</p></div></div><div className="qs-edge-ui-foot"><span>TRACE</span><span>KNOWLEDGE</span><span>POLICY</span><span>REVIEW</span><span>OUTCOME</span></div></Reveal>
       <div className="actions"><Link className="button light" to="/edge">Explore Edge</Link><Link className="text-link light-link" to="/demo/experience">See it in action →</Link></div>
-    </section>
-
-    <section className="qs-commerce" id="commerce">
-      <Reveal className="qs-commerce-intro"><p className="eyebrow">QUINCESTONE COMMERCE</p><h2>Better products.<br />Better value.<br />Built around demand.</h2></Reveal>
-      <Reveal className="qs-commerce-copy"><p>Commerce follows the same discipline. Discover demand, validate the opportunity, source carefully, transact clearly, learn from customers, and earn the right to build more control.</p><Link className="text-link" to="/commerce">Explore Quincestone Commerce →</Link></Reveal>
-      <Reveal className="qs-commerce-rail"><div><span>01</span><strong>Discover</strong></div><div><span>02</span><strong>Validate</strong></div><div><span>03</span><strong>Source</strong></div><div><span>04</span><strong>Improve</strong></div><div><span>05</span><strong>Brand</strong></div></Reveal>
     </section>
 
     <section className="qs-human">
