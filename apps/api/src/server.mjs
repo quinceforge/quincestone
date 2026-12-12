@@ -8,7 +8,7 @@ export function createApiServer() {
         res.writeHead(400, {"content-type":"application/json","connection":"close"});
         return res.end('{"error":"bad_request"}');
       }
-      const response = handle(new Request("http://localhost" + req.url, { method: req.method }));
+      const response = await handle(new Request("http://localhost" + req.url, { method: req.method }));
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(req.method === "HEAD" ? undefined : await response.text());
     } catch {
