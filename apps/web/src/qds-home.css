@@ -111,3 +111,11 @@
  .qds-home .qds-atmosphere svg {transform:translate(12%,25%) scale(1.2);}
 }
 @media(prefers-reduced-motion:reduce){.qds-home .qds-atmosphere svg{animation:none;}}
+
+@media(max-width:1100px){
+.corporate-shell .mobile-panel {padding:12px 20px 24px;background:var(--qs-dark-canvas);color:var(--qs-dark-text-primary);bottom:auto;max-height:calc(100dvh - 64px);}
+.corporate-shell .mobile-panel > a:not(.mobile-sign-in):not(.mobile-cta),.corporate-shell .qds-mobile-disclosure {display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:15px;font-weight:400;letter-spacing:0;color:var(--qs-dark-text-primary);border:0;border-bottom:1px solid var(--qs-dark-border-strong);padding:0 4px;background:none;text-align:left;width:100%;}
+.corporate-shell .qds-mobile-solutions {padding:4px 16px;}
+.corporate-shell .qds-mobile-solutions a {display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--qs-dark-text-primary);text-decoration:none;}
+.corporate-shell .qds-mobile-disclosure:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+}
