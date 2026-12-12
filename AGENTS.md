@@ -44,3 +44,7 @@ For significant work:
 8. Record blockers and deferred work without upgrading their status.
 
 The root lockfile is the only dependency authority. Shared capabilities must have documented public exports, explicit workspace dependencies for workspace consumers, and real consumers. Enforce server/client boundaries at the public entry points and keep privileged code and credentials server-side. Preserve repository conventions and working boundaries unless inspected evidence supports a focused improvement.
+
+## Approved transition authority — QS-ALIGN-001
+
+The target is Quincestone App at `app.quincestone.com` with one identity and lean Personal and Business contexts, switched inside the top-left contextual navigation; profile remains top-right. Business selection appears only for multiple authorized businesses. Internal workspace membership and resource authorization remain server-enforced. `apps/account` and its domain remain compatibility surfaces until independently verified migration and explicit retirement authorization. `apps/api` at `api.quincestone.com` is the planned governed, versioned integration boundary, not a second backend or mandatory proxy for internal routes. Shop and Deals remain peers; Admin remains internal; Core, Edge and Artemis boundaries remain unchanged. Where earlier surface descriptions conflict, they describe the transitional implementation, not the approved target. Follow the dependency and acceptance gates in [QS-ALIGN-001](docs/QS-ALIGN-001.md). No runtime activation is implied.
