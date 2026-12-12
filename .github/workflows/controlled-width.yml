@@ -1,5 +1,8 @@
 name: controlled-width certification
 on:
+  push:
+    branches: [main]
+  workflow_dispatch:
   pull_request:
     branches: [main, feat/canonical-design-family]
     paths:
@@ -19,11 +22,11 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: https://certification.invalid
       NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_certification_fixture
       PLAYWRIGHT_MODULE: /tmp/qs-browser/node_modules/playwright/index.mjs
-      CERTIFIED_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+      CERTIFIED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: useblacksmith/checkout@v1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
@@ -33,6 +36,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Verify checked-out source
+        run: test "$(git rev-parse HEAD)" = "$CERTIFIED_SOURCE_SHA"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @quincestone/web build
       - run: pnpm --filter @quincestone/app build
@@ -51,6 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: controlled-width-${{ github.event.pull_request.head.sha }}
+          name: controlled-width-${{ github.event.pull_request.head.sha || github.sha }}
           path: certification-evidence/
+          if-no-files-found: error
           retention-days: 14
