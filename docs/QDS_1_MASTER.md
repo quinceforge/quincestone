@@ -27,3 +27,6 @@ Use supplied GitHub screenshots as direct structural references, not GitHub bran
 
 ## Owner clarification — brand authority
 GitHub screenshots govern structure and interaction only, not color or brand identity. Mobile navigation uses Quincestone Obsidian (dark-canvas), Pure White and Titanium with existing semantic borders; account creation uses Chalk with Obsidian text. Light Institutional Directory uses Chalk with existing light text and border tokens. The corporate homepage Absolute Black direction remains unchanged. All runtime colors resolve through packages/config/src/brand.css. These surface selections are implementation decisions within the approved palette, subject to rendered certification.
+
+## Locked palette — latest owner correction
+Absolute Black #080808; Architectural White #FAFAFA; Titanium #8D9196; Platinum #DCE0E4; Graphite #25272B; Deep Oxide #263A35. Supersedes earlier corporate palette values and Obsidian/Chalk interface selection. Mobile menu uses near-black, footer architectural white. Graphite structural rules and readable light-surface text; Platinum light rules. Existing functional tokens retained pending separate migration audit. GitHub reference is structural only.
