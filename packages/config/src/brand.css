@@ -1,6 +1,10 @@
 :root {
   /* QDS 1.0 candidate — Architectural Intelligence; pending acceptance */
-  --qs-stone-0: #ffffff;
+  /* QDS approved palette primitives; legacy semantic consumers retained. */
+  --qs-chalk: #F5F2E9;
+  --qs-pure-white: #FFFFFF;
+  --qs-mineral: #DFE8E1;
+  --qs-stone-0: var(--qs-pure-white);
   --qs-stone-25: #fcfbf8;
   --qs-stone-50: #f7f5f0;
   --qs-stone-ivory: #f3f0e9;
@@ -63,7 +67,7 @@
   --qs-accent-text: #C4F5A5;
 
   --qs-action-primary: #F5F4EF;
-  --qs-action-primary-hover: #FFFFFF;
+  --qs-action-primary-hover: var(--qs-pure-white);
   --qs-action-primary-active: #E8EBE5;
   --qs-action-primary-text: #101310;
   --qs-action-secondary: transparent;
@@ -265,8 +269,8 @@
   --qs-bg-canvas: var(--qs-light-canvas);
   --qs-bg-subtle: var(--qs-light-surface);
   --qs-bg-surface: var(--qs-light-canvas);
-  --qs-bg-raised: #FFFFFF;
-  --qs-bg-elevated: #FFFFFF;
+  --qs-bg-raised: var(--qs-pure-white);
+  --qs-bg-elevated: var(--qs-pure-white);
   --qs-bg-inverse: var(--qs-dark-canvas);
   --qs-text-primary: var(--qs-light-text-primary);
   --qs-text-secondary: var(--qs-light-text-muted);
