@@ -1,0 +1,60 @@
+-- Synthetic metadata test only; storage HTTP delivery is a separate integration test.
+begin;
+insert into auth.users(id) values ('f1000000-0000-4000-8000-000000000001'),('f1000000-0000-4000-8000-000000000002');
+insert into public.platform_admins(user_id,role,active) values ('f1000000-0000-4000-8000-000000000001','admin',true),('f1000000-0000-4000-8000-000000000002','operator',true);
+insert into public.commerce_products(id,slug,name,collection) values ('f2000000-0000-4000-8000-000000000001','qs-media-fixture','Fixture','drive');
+insert into storage.objects(bucket_id,name) values ('commerce-product-media-private','private/f2000000-0000-4000-8000-000000000001/f3000000-0000-4000-8000-000000000001.png');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','f1000000-0000-4000-8000-000000000002',true);
+do $$ declare p uuid:='f2000000-0000-4000-8000-000000000001'; m uuid:='f3000000-0000-4000-8000-000000000001'; begin
+ begin perform public.commerce_record_private_media(p,now(),m,'private/foreign.png','product','Fixture'); raise exception 'foreign path accepted'; exception when invalid_parameter_value then null; end;
+ perform public.commerce_record_private_media(p,now(),m,'private/'||p||'/'||m||'.png','product','Fixture');
+ begin perform public.commerce_review_private_media(p,now(),m,'approve','Synthetic evidence reference'); raise exception 'operator approved'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+ if not exists(select 1 from public.commerce_product_media where id='f3000000-0000-4000-8000-000000000001' and rights_status='pending' and not publication_permission and publication_status='unpublished') then raise exception 'private media not correctly created'; end if;
+ if exists(select 1 from storage.buckets where id='commerce-product-media-private' and public) then raise exception 'private bucket exposed'; end if;
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','f1000000-0000-4000-8000-000000000001',true);
+do $$ declare p uuid:='f2000000-0000-4000-8000-000000000001'; m uuid:='f3000000-0000-4000-8000-000000000001'; begin
+ begin perform public.commerce_review_private_media(p,now(),m,'approve','short'); raise exception 'missing evidence accepted'; exception when invalid_parameter_value then null; end;
+ perform public.commerce_review_private_media(p,now(),m,'approve','Synthetic evidence reference');
+end $$;
+reset role;
+do $$ begin
+ if not exists(select 1 from public.commerce_product_media where id='f3000000-0000-4000-8000-000000000001' and rights_status='approved' and publication_permission and verification_status='verified') then raise exception 'review not saved'; end if;
+ if not exists(select 1 from public.commerce_product_qa where product_id='f2000000-0000-4000-8000-000000000001' and media_verification='pending' and final_decision='blocked') then raise exception 'QA bypassed'; end if;
+ if not exists(select 1 from public.commerce_audit_events where action='product.media.reviewed' and actor_user_id='f1000000-0000-4000-8000-000000000001') then raise exception 'missing audit'; end if;
+end $$;
+set local role anon;
+do $$ begin
+ if exists(select 1 from public.commerce_product_media where id='f3000000-0000-4000-8000-000000000001') then raise exception 'private product media exposed'; end if;
+ if exists(select 1 from storage.objects where bucket_id='commerce-product-media-private') then raise exception 'private storage directly visible'; end if;
+end $$;
+reset role;
+-- Valid private media is exposed through the catalog only after full approval.
+insert into public.commerce_product_content(product_id,headline,short_description) values ('f2000000-0000-4000-8000-000000000001','Synthetic headline','Synthetic description');
+insert into public.commerce_variants(id,product_id,sku,status,price_amount,currency) values ('f5000000-0000-4000-8000-000000000001','f2000000-0000-4000-8000-000000000001','QS-MEDIA-SKU','active',100,'NGN');
+insert into public.commerce_suppliers(id,name,status) values ('f4000000-0000-4000-8000-000000000001','Synthetic supplier','approved');
+insert into public.commerce_supplier_products(supplier_id,variant_id,is_selected) values ('f4000000-0000-4000-8000-000000000001','f5000000-0000-4000-8000-000000000001',true);
+update public.commerce_product_qa set sourcing_status='verified',exact_sku_verified=true,sample_status='approved',quality_result='pass',functional_result='pass',packaging_result='pass',media_verification='approved',economics_approval=true,shipping_terms_approval=true,returns_warranty_approval=true,price_approval=true,content_approval=true,final_decision='ready' where product_id='f2000000-0000-4000-8000-000000000001';
+delete from storage.objects where bucket_id='commerce-product-media-private';
+set local role authenticated;
+do $$ begin
+ perform public.commerce_publish_reviewed_product('f2000000-0000-4000-8000-000000000001',now());
+ raise exception 'missing private object allowed publication';
+exception when check_violation then null; end $$;
+reset role;
+insert into storage.objects(bucket_id,name) values ('commerce-product-media-private','private/f2000000-0000-4000-8000-000000000001/f3000000-0000-4000-8000-000000000001.png');
+set local role authenticated;
+select public.commerce_publish_reviewed_product('f2000000-0000-4000-8000-000000000001',now());
+reset role;
+set local role anon;
+do $$ begin
+ if not exists(select 1 from public.commerce_product_media where id='f3000000-0000-4000-8000-000000000001' and asset_url='https://shop.quincestone.com/api/catalog-media/f3000000-0000-4000-8000-000000000001') then raise exception 'approved published media not readable'; end if;
+ if exists(select 1 from storage.objects where bucket_id='commerce-product-media-private') then raise exception 'direct storage exposed'; end if;
+end $$;
+reset role;
+rollback;
