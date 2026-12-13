@@ -1,5 +1,8 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { ActionLink, Arrow, PageHero, Reveal } from "../components/corporate";
+import { contactEmail } from "../lib/destinations";
+import { applySeo } from "../seo";
 
 export type LegalPageKind = "privacy" | "terms" | "cookies" | "security";
 type Section = { id: string; title: string; text: string; bullets?: string[] };
@@ -80,9 +83,33 @@ const docs: Record<LegalPageKind, Doc> = {
     {id:"claims",title:"Public security claims",text:"Quincestone does not currently claim SOC 2, ISO 27001, HIPAA, PCI certification, GDPR certification, regulatory approval, a particular data-residency guarantee, insurance coverage, or a guaranteed breach-response outcome on this page."},
   ]},
 };
-const links = [["Privacy","/privacy"],["Terms","/terms"],["Cookies","/cookies"],["Security","/security"]] as const;
+const links = [["Legal overview","/legal"],["Privacy","/privacy"],["Terms","/terms"],["Cookies","/cookies"],["Security","/security"]] as const;
 export function LegalPage({kind}:{kind:LegalPageKind}){
   const page=docs[kind];
-  useEffect(()=>{ window.document.title=`${page.title} | Quincestone`; let canonical=window.document.querySelector<HTMLLinkElement>('link[rel="canonical"]'); if(!canonical){canonical=window.document.createElement("link");canonical.rel="canonical";window.document.head.appendChild(canonical);} canonical.href=`https://quincestone.com/${kind}`; let meta=window.document.querySelector<HTMLMetaElement>('meta[name="description"]'); if(!meta){meta=window.document.createElement("meta");meta.name="description";window.document.head.appendChild(meta);} meta.content=page.lead; },[kind,page]);
+  useEffect(()=>applySeo({title:`${page.title} | Quincestone`,description:page.lead,path:`/${kind}`}),[kind,page]);
   return <article className="legal-page"><header className="legal-hero"><p className="eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p className="legal-lead">{page.lead}</p><div className="legal-meta"><span>Effective {updated}</span><span>Last updated {updated}</span></div></header><div className="legal-layout"><aside className="legal-index" aria-label="On this page"><p>On this page</p>{page.sections.map(s=><a key={s.id} href={`#${s.id}`}>{s.title.replace(/^\d+\. /,"")}</a>)}</aside><div className="legal-content">{page.sections.map(s=><section className="legal-section" id={s.id} key={s.id}><h2>{s.title}</h2><p>{s.text}</p>{s.bullets&&<ul>{s.bullets.map(b=><li key={b}>{b}</li>)}</ul>}</section>)}<nav className="legal-crosslinks" aria-label="Legal pages"><span>Quincestone trust & legal</span>{links.map(([label,href])=><Link key={href} to={href}>{label}</Link>)}</nav></div></div></article>;
+}
+
+const hub: [LegalPageKind, string][] = [
+  ["privacy", "What information Quincestone processes, why, who helps us process it and the choices available to you."],
+  ["terms", "The rules for using Quincestone websites, applications, demonstrations, assessments and related services."],
+  ["cookies", "The essential browser technologies we use, and the analytics and advertising technologies we do not claim."],
+  ["security", "Our authority boundaries, secret handling, auditability and how to report a security issue."],
+];
+
+export function LegalHub() {
+  useEffect(() => applySeo({ title: "Legal | Quincestone", description: "Quincestone privacy policy, terms of use, cookie policy and security policy.", path: "/legal" }), []);
+  return <div className="cx-page">
+    <PageHero eyebrow="Legal" title="Policies that say what we actually do." lede={`These policies cover Quincestone websites and applications. Each one is effective from ${updated} and describes current practice, not aspirations.`}>
+      <ActionLink to="/trust">Trust and security overview</ActionLink>
+    </PageHero>
+    <section className="cx-section">
+      <div className="cx-container">
+        <div className="cx-pathways cx-pathways--2">
+          {hub.map(([kind, text], index) => <Reveal key={kind} delay={(index % 2) * 60}><Link className="cx-pathway" to={`/${kind}`}><span className="cx-label">Last updated {updated}</span><h2 className="cx-h3">{docs[kind].title}</h2><p>{text}</p><span className="cx-link">Read {docs[kind].title}<Arrow /></span></Link></Reveal>)}
+        </div>
+        <Reveal className="cx-note cx-note--block"><p>Questions about these policies, data requests and legal correspondence can be sent to <a href={`mailto:${contactEmail}`}>{contactEmail}</a> or through the <Link to="/contact?reason=legal-privacy">legal and privacy contact pathway</Link>. Company registration and jurisdiction details will be published here once they are verified for publication.</p></Reveal>
+      </div>
+    </section>
+  </div>;
 }

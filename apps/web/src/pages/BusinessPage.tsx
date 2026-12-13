@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { ActionLink, CtaBand, PageHero, Reveal, SectionHead } from "../components/corporate";
+import { destinations } from "../lib/destinations";
 import { applySeo } from "../seo";
 
 type Scenario = {
@@ -42,12 +43,41 @@ const scenarios: Scenario[] = [
   }},
 ];
 
+const opportunities = [
+  ["Business services", "Engage Quincestone to build or modernize your website, customer journeys, launch plan or operations.", "/assessment", "Request an assessment"],
+  ["Business OS workspace", "Run an active engagement in your own authorized workspace: projects, requests and delivery in one place.", destinations.business, "Open Business OS"],
+  ["Supply and partner", "Propose products for Quincestone Shop, integrate a platform, or negotiate commercial terms through Quincestone Deals.", "/contact?reason=platform-integration", "Propose a partnership"],
+] as const;
+
+const services = [
+  ["Digital Foundation & Engineering", "Corporate and startup websites, e-commerce experiences, school and church websites, organization portals and tailored business platforms.", "Available by scoped engagement"],
+  ["Experience & Conversion Modernization", "Audit and restructure existing websites, improve customer journeys, accessibility, mobile usability, performance and conversion paths.", "Available by scoped engagement"],
+  ["Digital Identity & Presence Infrastructure", "Establish business websites and profiles, configure eligible map and discovery listings, improve technical SEO and maintain consistent online information.", "Available; listings depend on provider eligibility"],
+  ["Business Launch & Revenue Architecture", "Structure business models, revenue streams, pricing, payment flows, platform requirements and practical launch operations.", "Available by scoped engagement"],
+  ["Digital Operations Stewardship", "Plan and implement customer workflows, operational dashboards, automation, reporting and governed Quincestone Edge experiences.", "Scoped case by case; some integrations are partner-dependent"],
+] as const;
+
+const onboarding = [
+  ["Assessment", "Describe your business and journey. A person reviews it; there is no automated verdict."],
+  ["Scope and agreement", "We agree scope, responsibilities and any fees in writing before work begins."],
+  ["Workspace", "Your team receives an authorized Business OS workspace with membership checked on the server."],
+  ["Build and operate", "We deliver the agreed work, with human review at every consequential boundary."],
+  ["Measure and improve", "Outcomes are recorded, so the next improvement is based on evidence."],
+] as const;
+
+const value = [
+  ["One identity", "Your team signs in with Quincestone Account. Workspace access is granted separately and checked on the server."],
+  ["Governed operations", "Edge understands and routes requests; policy and people decide what happens."],
+  ["Commerce built in", "Fixed-price selling through Shop and negotiated terms through Deals share one backend."],
+  ["Evidence by default", "Decisions, actions and outcomes leave a trace you can inspect."],
+] as const;
+
 const stages = ["Interaction", "Understand", "Qualify", "Knowledge", "Policy", "Authority", "Action", "Outcome"] as const;
 
 export function BusinessPage() {
   useEffect(() => applySeo({
-    title: "Quincestone Business — From interaction to outcome",
-    description: "Understand requests, collect context, apply knowledge and policy, and route business work with human judgment where it matters.",
+    title: "For businesses | Quincestone",
+    description: "Business services, onboarding and the Business OS workspace: how organizations build, sell and operate with Quincestone.",
     path: "/business",
   }), []);
   const [scenarioIndex, setScenarioIndex] = useState(0);
@@ -74,11 +104,58 @@ export function BusinessPage() {
     setStageIndex(0);
   }
 
-  return <div className="business-page">
-    <section className="business-hero"><p className="eyebrow">QUINCESTONE FOR BUSINESS</p><h1>Your website should do more than receive people.</h1><p className="lede">Turn the public front door into an operating path: understand the request, collect the right context, apply knowledge and policy, route work, and preserve human judgment where it matters.</p><div className="actions"><Link className="button" to="/assessment">Request a business assessment</Link><a className="text-link" href="https://app.quincestone.com">Open Business workspace →</a></div></section>
+  return <div className="cx-page business-page">
+    <PageHero eyebrow="For businesses" title="Build, sell and operate with Quincestone." lede="Whether you are launching your first website or running an established organization, Quincestone helps you build the digital foundation, run the work in an authorized workspace and grow on infrastructure designed for trust.">
+      <ActionLink to="/assessment">Request a business assessment</ActionLink>
+      <ActionLink to={destinations.business} variant="secondary">Open Business OS</ActionLink>
+    </PageHero>
 
+    <section className="cx-section">
+      <div className="cx-container">
+        <SectionHead eyebrow="Opportunities" title="Three ways to work with Quincestone." />
+        <div className="cx-tiles cx-tiles--3">
+          {opportunities.map(([title, text, to, cta], index) => <Reveal key={title} className="cx-tile" delay={index * 60}><h3 className="cx-h3">{title}</h3><p>{text}</p><ActionLink to={to} variant="text">{cta}</ActionLink></Reveal>)}
+        </div>
+      </div>
+    </section>
+
+    <section className="cx-section cx-paper" data-qs-theme="light">
+      <div className="cx-container">
+        <SectionHead eyebrow="Quincestone business services" title="Build the digital foundation. Improve how the business operates.">
+          <p>Every engagement is scoped against your actual needs, existing systems and our delivery capacity before any commitment is made.</p>
+        </SectionHead>
+        <ol className="cx-services" aria-label="Quincestone Business service lines">
+          {services.map(([title, text, availability], index) => <li key={title}><Reveal delay={index * 40}><span className="cx-tile__index">{String(index + 1).padStart(2, "0")}</span><h3 className="cx-h4">{title}</h3><p>{text}</p><span className="cx-label">{availability}</span></Reveal></li>)}
+        </ol>
+        <p className="cx-note">Third-party listings, map visibility, search positions, verification and commercial outcomes remain subject to provider rules and measurable evidence. They are never guaranteed.</p>
+      </div>
+    </section>
+
+    <section className="cx-section">
+      <div className="cx-container">
+        <SectionHead eyebrow="Onboarding" title="From first conversation to a working system.">
+          <p>Nothing starts without an agreed scope, and nothing consequential happens without the right authority.</p>
+        </SectionHead>
+        <ol className="cx-steps cx-steps--5">
+          {onboarding.map(([title, text], index) => <li key={title}><Reveal delay={index * 50}><span className="cx-label">Step {index + 1}</span><h3 className="cx-h4">{title}</h3><p>{text}</p></Reveal></li>)}
+        </ol>
+      </div>
+    </section>
+
+    <section className="cx-section">
+      <div className="cx-container">
+        <SectionHead eyebrow="Platform value" title="Why build on Quincestone.">
+          <p>The same infrastructure that runs Quincestone's own commerce is available to the businesses we work with.</p>
+        </SectionHead>
+        <div className="cx-tiles cx-tiles--4">
+          {value.map(([title, text], index) => <Reveal key={title} className="cx-tile cx-tile--signal" delay={index * 50}><h3 className="cx-h4">{title}</h3><p>{text}</p></Reveal>)}
+        </div>
+      </div>
+    </section>
+
+    <div className="cx-container cx-demo-wrap">
     <section className="business-demo" aria-labelledby="business-demo-title">
-      <header><div><p className="eyebrow">SYSTEM IN MOTION</p><h2 id="business-demo-title">A request enters. Something happens next.</h2></div><p className="business-demo__truth">Interactive demonstration — no live customer activity is represented.</p></header>
+      <header><div><p className="eyebrow">SYSTEM IN MOTION</p><h2 id="business-demo-title">A request enters. Something happens next.</h2></div><p className="business-demo__truth">Interactive demonstration. No live customer activity is represented.</p></header>
       <div className="business-demo__presets" aria-label="Example requests">{scenarios.map((item, index) => <button type="button" className={scenarioIndex === index && !custom ? "is-active" : ""} onClick={() => selectScenario(index)} key={item.label}>{item.label}</button>)}</div>
       <div className="business-demo__surface">
         <label className="business-demo__input"><span>INCOMING INTERACTION</span><textarea rows={3} value={request} maxLength={260} onChange={(event) => setRequest(event.target.value)} /></label>
@@ -87,19 +164,11 @@ export function BusinessPage() {
         <div className="business-demo__legend"><span>TRACEABLE</span><span>AUTHORITY-AWARE</span><span>DEMONSTRATION</span><span>NO LIVE CUSTOMER DATA</span></div>
       </div>
     </section>
+    </div>
 
-    <section className="business-editorial"><div className="business-editorial__label">THE OPERATING GAP</div><div><h2>Traffic is not an outcome.</h2><p>A question goes unanswered. A form captures too little context. A useful enquiry reaches the wrong person. A consequential exception is handled without a visible boundary.</p><p><strong>Sometimes the problem is not demand. It is what happens next.</strong></p></div></section>
-    <section className="business-split"><article><p className="eyebrow">NO WEBSITE?</p><h2>Start with the operating model.</h2><p>Define what customers ask, what qualifies, what the business knows, what policy allows, who owns the request, and what result should be recorded.</p><strong>Intent → qualification → knowledge → policy → authority → outcome</strong></article><article><p className="eyebrow">ALREADY HAVE A WEBSITE?</p><h2>Find where the journey breaks.</h2><p>Keep what works. Improve the point where context disappears, routing fails, policy becomes manual, or outcomes stop being measured.</p><strong>Visitor → interaction → governed action → human review → outcome</strong></article></section>
-    <section className="business-editorial"><div className="business-editorial__label">QUINCESTONE BUSINESS SERVICES</div><div><h2>Build the digital foundation. Improve how the business operates.</h2><p>Quincestone works with companies, startups, independent businesses and organizations to establish or improve the digital systems that support their work.</p></div></section>
-    <section className="belief-grid" aria-label="Quincestone Business service lines">
-      <article><span>01</span><h2>Digital Foundation &amp; Engineering</h2><p>Corporate and startup websites, e-commerce experiences, school and church websites, organization portals and tailored business platforms.</p></article>
-      <article><span>02</span><h2>Experience &amp; Conversion Modernization</h2><p>Audit and restructure existing websites, improve customer journeys, accessibility, mobile usability, performance and conversion paths.</p></article>
-      <article><span>03</span><h2>Digital Identity &amp; Presence Infrastructure</h2><p>Establish business websites and profiles, configure eligible map and discovery listings, improve technical SEO and maintain consistent online information.</p></article>
-      <article><span>04</span><h2>Business Launch &amp; Revenue Architecture</h2><p>Structure business models, revenue streams, pricing, payment flows, platform requirements and practical launch operations.</p></article>
-      <article><span>05</span><h2>Digital Operations Stewardship</h2><p>Plan and implement customer workflows, operational dashboards, automation, reporting and governed Quincestone Edge experiences.</p></article>
-    </section>
-    <section className="business-editorial"><div className="business-editorial__label">WHO WE SUPPORT</div><div><h2>From a local storefront to a growing organization.</h2><p>Our service model can support physical retailers, service businesses, startups, schools, churches, nonprofits and established companies. The proposed scope is assessed against actual needs, available systems and delivery capacity before a commitment is made.</p><p>Third-party listings, map visibility, search positions, verification and commercial outcomes remain subject to provider rules and measurable evidence; they are never guaranteed.</p></div></section>
-    <section className="business-cta"><p className="eyebrow">BUSINESS WORKSPACE</p><h2>Manage an active Quincestone engagement.</h2><p>Authorized business clients use the dedicated workspace for projects, requests and delivery coordination.</p><a className="button" href="https://app.quincestone.com">Open Quincestone Business</a></section>
-    <section className="business-cta"><p className="eyebrow">START WITH THE GAP</p><h2>Find where value is being lost.</h2><p>The assessment structures the journey for human review. It does not fabricate a diagnosis.</p><Link className="button" to="/assessment">Start with an assessment</Link></section>
+    <CtaBand eyebrow="Start with the gap" title="Find where value is being lost.">
+      <ActionLink to="/assessment">Start with an assessment</ActionLink>
+      <ActionLink to="/contact?reason=discuss-implementation" variant="secondary">Talk to us</ActionLink>
+    </CtaBand>
   </div>;
 }
