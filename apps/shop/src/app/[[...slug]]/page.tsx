@@ -1,22 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { resolveCatalogueRoute } from "@quincestone/types/catalogue-taxonomy";
 import { ShopHomeEditorial, ShopStandardPage, ShopFieldNotesPage } from "../../views/ShopEditorialPages";
 import { ShopEliteCollection, ShopEliteProduct, ShopEliteSearch, ShopEliteCompare } from "../../views/ShopElite";
 import { ShopCartExperience } from "../../views/ShopExperience";
 
 type PageProps = { params: Promise<{ slug?: string[] }> };
 
-const collectionRoutes: Record<string, string | undefined> = {
-  discover: undefined,
-  featured: undefined,
-  new: undefined,
-  collections: undefined,
-  products: "products",
-  travel: "travel",
-  drive: "drive",
-  companion: "companion",
-  "home-outdoor": "home-outdoor",
-};
+/** Routes that list every published product. Departments, aisles and legacy paths come from the shared taxonomy. */
+const allProductRoutes = new Set(["discover", "featured", "new", "collections", "products"]);
 
 function TruthPage({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
   return <section className="shop-status-page"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{text}</p></section>;
@@ -29,8 +21,12 @@ function OrderReturn() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const path = (await params).slug ?? [];
   if (path[0] === "product" && path[1]) return { title: "Product", alternates: { canonical: `/product/${path[1]}` } };
-  const titles: Record<string, string> = { search: "Search", bag: "Bag", products: "Products", travel: "Travel", drive: "Drive", companion: "Pet", "home-outdoor": "Home" };
-  return path[0] ? { title: titles[path[0]] ?? "Shop", alternates: { canonical: `/${path.join("/")}` } } : {};
+  const catalogue = resolveCatalogueRoute(path);
+  if (catalogue?.kind === "redirect") return { alternates: { canonical: catalogue.to } };
+  if (catalogue?.kind === "scope" && catalogue.scope.kind === "aisle") return { title: `${catalogue.scope.department.label} / ${catalogue.scope.aisle.label}`, alternates: { canonical: catalogue.scope.aisle.path } };
+  if (catalogue?.kind === "scope" && catalogue.scope.kind === "department") return { title: catalogue.scope.department.label, alternates: { canonical: catalogue.scope.department.path } };
+  const titles: Record<string, string> = { search: "Search", bag: "Bag", products: "Products" };
+  return path[0] ? { title: (Object.hasOwn(titles, path[0]) ? titles[path[0]] : undefined) ?? "Shop", alternates: { canonical: `/${path.join("/")}` } } : {};
 }
 
 export default async function ShopPage({ params }: PageProps) {
@@ -39,7 +35,10 @@ export default async function ShopPage({ params }: PageProps) {
   if (path[0] === "shop" && path[1] === "product" && path[2]) redirect(`/product/${path[2]}`);
   if (path[0] === "shop" || path[0] === "account") redirect("/");
   if (path[0] === "cart") redirect("/bag");
-  if (path[0] in collectionRoutes) return <ShopEliteCollection collection={collectionRoutes[path[0]]} />;
+  const catalogue = resolveCatalogueRoute(path);
+  if (catalogue?.kind === "redirect") redirect(catalogue.to);
+  if (catalogue?.kind === "scope") return <ShopEliteCollection scope={catalogue.scope} />;
+  if (allProductRoutes.has(path[0])) return <ShopEliteCollection />;
   if (path[0] === "field-notes") return <ShopFieldNotesPage />;
   if (path[0] === "product" && path[1]) return <ShopEliteProduct slug={path[1]} />;
   if (path[0] === "search") return <ShopEliteSearch />;

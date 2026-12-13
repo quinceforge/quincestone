@@ -57,6 +57,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@quincestone/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@supabase/ssr':
         specifier: ^0.7.0
         version: 0.7.0(@supabase/supabase-js@2.112.3)
@@ -180,6 +183,9 @@ importers:
 
   apps/shop:
     dependencies:
+      '@quincestone/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@supabase/supabase-js':
         specifier: ^2.55.0
         version: 2.112.3
@@ -337,6 +343,9 @@ importers:
         specifier: ^3.25.0
         version: 3.25.76
     devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
       typescript:
         specifier: ^5.5.0
         version: 5.9.3
