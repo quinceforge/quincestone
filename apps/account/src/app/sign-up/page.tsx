@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, Suspense, useMemo, useState } from "react";
+import { FormEvent, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
 import { parseReturnDestination, parseSafeAccountPath, returnDestinationUrl } from "@/lib/return-to";
@@ -13,9 +13,18 @@ function SignUpForm() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [step, setStep] = useState(0);
+  const [values, setValues] = useState({ first_name: "", last_name: "", email: "", password: "" });
+  const [verifiedPending, setVerifiedPending] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (step > 0 || verifiedPending) heading.current?.focus(); }, [step, verifiedPending]);
+  function field(key: keyof typeof values) { return { value: values[key], onChange: (event: React.ChangeEvent<HTMLInputElement>) => setValues(previous => ({ ...previous, [key]: event.target.value })) }; }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (busy) return; setBusy(true); setMessage("");
-    const data = new FormData(event.currentTarget);
+    event.preventDefault(); if (busy || verifiedPending) return; setMessage("");
+    if (step === 0 && (!values.first_name.trim() || !values.last_name.trim())) { setMessage("Enter your first and last name."); return; }
+    if (step < 2) { setStep(step + 1); return; }
+    setBusy(true);
     try {
     const supabase = createClient();
     const origin = window.location.origin;
@@ -23,19 +32,19 @@ function SignUpForm() {
     callback.searchParams.set("return_to", returnTo);
     if (nextPath) callback.searchParams.set("continue", nextPath);
     const { data: signUpData, error } = await supabase.auth.signUp({
-      email: String(data.get("email") ?? "").trim(),
-      password: String(data.get("password") ?? ""),
-      options: { emailRedirectTo: callback.toString(), data: { first_name: String(data.get("first_name") ?? "").trim(), last_name: String(data.get("last_name") ?? "").trim() } },
+      email: values.email.trim(),
+      password: values.password,
+      options: { emailRedirectTo: callback.toString(), data: { first_name: values.first_name.trim(), last_name: values.last_name.trim() } },
     });
     if (error) { setMessage(error.message); setBusy(false); return; }
-    if (signUpData.session) window.location.assign(returnDestinationUrl(returnTo, nextPath)); else { setMessage("Check your email to verify your account."); setBusy(false); }
+    if (signUpData.session) window.location.assign(returnDestinationUrl(returnTo, nextPath)); else { setVerifiedPending(true); setValues(previous => ({ ...previous, password: "" })); setBusy(false); }
     } catch { setMessage("Unable to create your account. Please try again."); setBusy(false); }
   }
 
   const signInParams = new URLSearchParams({ return_to: returnTo });
   if (nextPath) signInParams.set("continue", nextPath);
 
-  return <main className="auth-page"><section className="auth-card" data-busy={busy}><svg className="auth-emblem" viewBox="0 0 150 150" aria-hidden="true" fill="currentColor"><path d="M49 8H142V101H104V43H90V72L49 36Z"/><path fillRule="evenodd" d="M8 45H32L111 123V142H8ZM47 76V108H65V94Z"/></svg><h1>Create your account</h1><p>One identity for your individual Quincestone relationship.</p><form onSubmit={submit} aria-busy={busy}><fieldset disabled={busy} className="auth-fields"><div className="field-row"><label>First name<input name="first_name" autoComplete="given-name" /></label><label>Last name<input name="last_name" autoComplete="family-name" /></label></div><label>Email<input required name="email" type="email" autoComplete="email" /></label><label>Password<input required name="password" type="password" minLength={8} autoComplete="new-password" /></label></fieldset>{message ? <p className="form-message" role="status">{message}</p> : null}<button className="primary-button" disabled={busy}>{busy && <span className="auth-spinner" aria-hidden="true"/>}{busy ? "Creating…" : "Create account"}</button></form><p className="auth-foot">Already have an account? <Link href={`/sign-in?${signInParams.toString()}`}>Sign in</Link></p></section></main>;
+  return <main className="auth-page"><section className="auth-card" data-busy={busy}><svg className="auth-emblem" viewBox="0 0 150 150" aria-hidden="true" fill="currentColor"><path d="M49 8H142V101H104V43H90V72L49 36Z"/><path fillRule="evenodd" d="M8 45H32L111 123V142H8ZM47 76V108H65V94Z"/></svg><h1 ref={heading} tabIndex={-1}>{verifiedPending ? "Check your email" : ["Create your account", "Secure your account", "Review your information"][step]}</h1>{verifiedPending ? <p role="status">Follow the verification link sent to your email to continue.</p> : <><p>{["Start with your name.", "Use your email and a strong password to sign in.", "Confirm your details before creating your Quincestone account."][step]}</p><form onSubmit={submit} aria-busy={busy}><fieldset disabled={busy} className="auth-fields">{step === 0 ? <><label>First name<input required name="first_name" autoComplete="given-name" {...field("first_name")} /></label><label>Last name<input required name="last_name" autoComplete="family-name" {...field("last_name")} /></label></> : step === 1 ? <><label>Email address<input required name="email" type="email" autoComplete="email" {...field("email")} /></label><label>Password<input required name="password" type="password" minLength={8} autoComplete="new-password" {...field("password")} /></label><small>Use at least 8 characters.</small></> : <dl className="auth-review"><dt>Name</dt><dd>{values.first_name} {values.last_name}</dd><dt>Email address</dt><dd>{values.email}</dd></dl>}</fieldset>{message && <p className="form-message" role="alert">{message}</p>}<button className="primary-button" disabled={busy}>{busy && <span className="auth-spinner" aria-hidden="true"/>}{busy ? "Creating…" : step === 2 ? "Create account" : "Continue"}</button>{step > 0 && <button type="button" className="text-button" disabled={busy} onClick={() => { setMessage(""); setStep(step - 1); }}>Back</button>}</form></>}<p className="auth-foot">Already have an account? <Link href={`/sign-in?${signInParams.toString()}`}>Sign in</Link></p></section></main>;
 }
 
 export default function SignUpPage() {
