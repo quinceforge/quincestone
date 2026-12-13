@@ -1,0 +1,39 @@
+name: database
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  migrations:
+    # Replays the full tracked migration history into a disposable local Supabase
+    # Postgres and runs every SQL regression and concurrency test. No hosted project,
+    # credential or secret is used.
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 20
+    steps:
+      - uses: useblacksmith/checkout@v1
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Start empty local Supabase database
+        run: |
+          mkdir -p "$RUNNER_TEMP/sb" && cd "$RUNNER_TEMP/sb"
+          supabase init --force
+          sed -i 's/"project_id": "[^"]*"/"project_id": "quincestone-ci"/' supabase/config.jsonc
+          supabase db start
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Replay migrations
+        run: scripts/db/replay-migrations.sh migrations
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: SQL regression tests
+        run: scripts/db/replay-migrations.sh tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: Concurrency tests
+        run: scripts/db/replay-migrations.sh concurrency
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
