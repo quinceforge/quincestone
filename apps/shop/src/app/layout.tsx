@@ -32,5 +32,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <html lang="en"><body><ShopLayout>{children}</ShopLayout></body></html>;
+  return <html lang="en" data-qs-theme="light"><body><ShopLayout>{children}</ShopLayout></body></html>;
 }
