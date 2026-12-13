@@ -176,3 +176,13 @@
 .corporate-shell .mobile-panel .qds-mobile-signup{background:var(--qs-architectural-white);color:var(--qs-absolute-black);}
 .corporate-shell .marketing-header .qds-mobile-account,.corporate-shell .marketing-header .marketing-menu,.corporate-shell .qds-mobile-disclosure,.corporate-shell .qds-mobile-search,.corporate-shell .qds-product-icon{border-color:var(--qs-graphite);}
 }
+
+/* Final owner palette: neutral mineral opening, no legacy navy or teal. */
+.qds-home .qds-opening{background:linear-gradient(180deg,var(--qs-absolute-black),var(--qs-graphite));}
+.qds-home .qs-hero{background:radial-gradient(ellipse at 90% 80%,var(--qs-graphite),var(--qs-absolute-black) 75%);}
+.qds-home .qs-business{background:var(--qs-graphite);}
+.qds-home .qs-commerce{background:var(--qs-architectural-white);}
+.qds-home .qs-hero h1,.qds-home .qds-narrative p,.qds-home .qds-narrative a{color:var(--qs-architectural-white);}
+.qds-home .qs-hero .button{background:var(--qs-architectural-white);border-color:var(--qs-architectural-white);}
+.qds-home .qs-hero .button.secondary{background:transparent;color:var(--qs-architectural-white);border-color:var(--qs-titanium);}
+@media(forced-colors:active){.qds-home .qds-atmosphere{display:none;}}
