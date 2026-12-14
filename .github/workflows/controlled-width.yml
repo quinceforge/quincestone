@@ -9,6 +9,10 @@ on:
       - 'apps/web/**'
       - 'apps/app/**'
       - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
       - 'scripts/certify-render.mjs'
       - 'scripts/artemis-evidence.mjs'
       - '.github/workflows/controlled-width.yml'
@@ -52,6 +56,8 @@ jobs:
       - name: Artemis exact-source evidence gate
         if: always()
         run: node scripts/artemis-evidence.mjs certification-evidence/report.json
+      - name: Verify evidence manifest
+        run: node scripts/artemis-evidence.mjs certification-evidence/report.json --verify-manifest
       - name: Preserve rendered evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
