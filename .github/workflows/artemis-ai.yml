@@ -26,6 +26,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Test advisory schema before inference
+        run: python3 scripts/artemis-review-schema.py
       - name: Install isolated inference engine
         run: |
           [[ "$EXPECTED_INSTALLER_DIGEST" =~ ^[a-f0-9]{64}$ && "$EXPECTED_MODEL_DIGEST" =~ ^[a-f0-9]{64}$ && "$OLLAMA_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Approved inference pins missing"; exit 1; }
@@ -85,12 +87,8 @@ jobs:
               raise SystemExit("Invalid model digest")
           with open(os.path.join(os.environ["RUNNER_TEMP"],"ollama-version.txt")) as f:
               engine=f.read().strip()
-          review=json.loads(result["response"])
-          if not isinstance(review,dict) or set(review)!={"findings","limitations"} or not isinstance(review["findings"],list) or not isinstance(review["limitations"],list) or not review["limitations"] or not all(isinstance(x,str) and x.strip() for x in review["limitations"]):
-              raise SystemExit("Invalid advisory review schema")
-          for finding in review["findings"]:
-              if not isinstance(finding,dict) or set(finding)!={"severity","file","description"} or finding["severity"] not in ("critical","high","medium","low","info") or not all(isinstance(finding[k],str) and finding[k].strip() for k in ("file","description")):
-                  raise SystemExit("Invalid advisory finding")
+          import runpy
+          review=runpy.run_path("scripts/artemis-review-schema.py")["validate_review"](result["response"])
           with open("artemis-ai-review.json","w") as f:
               json.dump({"source":sha,"base":base,"merge_base":merge_base,"diff_sha256":hashlib.sha256(diff.encode()).hexdigest(),"model":result.get("model"),"model_digest":digest,"engine":engine,"status":"ADVISORY","review":review},f,indent=2)
           PY
