@@ -1,3 +1,4 @@
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/account/actions";
@@ -12,7 +13,7 @@ export function AccountShell({ email, children, businessHref = "/account/busines
       <details className="unified-navigation">
         <summary aria-label="Open navigation">☰</summary>
         <div className="unified-drawer">
-          <Link href="/account" className="account-brand"><span>QUINCESTONE</span><strong>{workspace ? workspace.name : "Personal"}</strong></Link>
+          <Link href="/account" className="account-brand"><QuincestoneWordmark width={120} height={13} style={{ display: "block" }} /><strong>{workspace ? workspace.name : "Personal"}</strong></Link>
           <nav aria-label="Context selection" className="account-nav">
             <Link href="/account" aria-current={workspace ? undefined : "true"}>Personal</Link>
             <Link href={businessRoot} aria-current={workspace ? "true" : undefined}>{workspace || businessCount > 0 ? "Business" : "Business access"}</Link>
@@ -22,7 +23,7 @@ export function AccountShell({ email, children, businessHref = "/account/busines
           <a className="account-shop-link" href="https://shop.quincestone.com">Shop ↗</a>
         </div>
       </details>
-      <Link href={workspace ? businessRoot : "/account"} className="account-brand"><strong>Quincestone</strong></Link>
+      <Link href={workspace ? businessRoot : "/account"} className="account-brand"><QuincestoneWordmark width={120} height={13} style={{ display: "block" }} /></Link>
       <details className="account-menu unified-profile"><summary>{email ?? "Profile"}</summary><div>{secondary.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}<form action={signOut}><button type="submit">Sign out</button></form></div></details>
     </header>
     <main className="account-content">{children}</main>
