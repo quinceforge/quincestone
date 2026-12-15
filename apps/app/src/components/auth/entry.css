@@ -1,0 +1,53 @@
+.identity-entry {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: var(--qs-space-8) var(--qs-space-5);
+  background: var(--qs-bg-canvas);
+  color: var(--qs-text-primary);
+}
+
+.identity-entry-panel { width: min(100%, 420px); }
+.identity-entry-brand { display: block; width: 158px; max-width: 100%; height: auto; margin-bottom: var(--qs-space-8); }
+.identity-entry h1 { margin: 0 0 var(--qs-space-3); font-size: clamp(28px, 5vw, 36px); text-wrap: wrap; }
+.identity-entry-steps { display: grid; gap: var(--qs-space-4); margin-top: var(--qs-space-6); }
+.identity-entry p { color: var(--qs-text-secondary); line-height: var(--qs-leading-body); overflow-wrap: anywhere; }
+.identity-entry label { display: grid; gap: var(--qs-space-2); font-size: var(--qs-text-sm); }
+.identity-entry input {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--qs-space-3);
+  border: 1px solid var(--qs-border-strong);
+  border-radius: var(--qs-radius-md);
+  background: var(--qs-bg-surface);
+  color: var(--qs-text-primary);
+  font-size: var(--qs-text-body);
+}
+.identity-entry :is(input, button, a):focus-visible { outline: 2px solid var(--qs-brand-focus); outline-offset: 3px; }
+.identity-entry-button {
+  min-height: 48px;
+  padding: var(--qs-space-2) var(--qs-space-4);
+  border: 1px solid var(--qs-text-primary);
+  border-radius: var(--qs-radius-md);
+  background: var(--qs-text-primary);
+  color: var(--qs-text-inverse);
+  font-weight: 600;
+  cursor: pointer;
+}
+.identity-entry-button:disabled { cursor: wait; opacity: .7; }
+.identity-entry a, .identity-entry-text-button {
+  color: var(--qs-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.identity-entry-text-button {
+  justify-self: start;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+.identity-entry .identity-error { margin: 0; padding-inline-start: var(--qs-space-3); border-inline-start: 2px solid var(--qs-text-primary); color: var(--qs-text-primary); }
+.identity-entry-footer { margin-top: var(--qs-space-6); font-size: var(--qs-text-sm); }
