@@ -27,7 +27,11 @@ All surfaces operate on the [One Quincestone Backend](03_ONE_QUINCESTONE_BACKEND
 
 A weaker state never implies a stronger one. Frontend success is not persistence proof; a READY preview is not production verification.
 
-## Ecosystem surfaces
+## Approved target and transitional topology
+
+The owner-approved QS-ALIGN direction defines six target applications: `apps/web`, `apps/shop`, `apps/app`, `apps/deals`, `apps/admin`, `apps/api`. The target App at `app.quincestone.com` unifies Personal and authorized Business contexts; Personal is default, with a contextual navigation switch and server-authorized business selection only when necessary. The API at `api.quincestone.com` is a versioned governed integration boundary, not another backend or identity authority. Account remains operational during migration; retirement requires parity, safe redirects, rollback, independent acceptance and explicit authorization. No dashboard domain is introduced. See [QS-ALIGN-001](QS-ALIGN-001.md).
+
+## Transitional ecosystem surfaces (historical evidence snapshot)
 
 ```mermaid
 flowchart TB
@@ -60,7 +64,7 @@ flowchart TB
 
 Shop and Deals are peers. Shop owns fixed-price commerce; Deals owns negotiated commerce. QDE owns the deal experience; Quincestone Core owns governed execution.
 
-## Six-layer map
+## Six-layer map (transitional snapshot)
 
 | Layer | Components |
 |---|---|
@@ -87,7 +91,7 @@ Edge understands intent, structures context, supports qualification, consults ap
 
 ```mermaid
 flowchart TB
-  P["Authenticated person"] --> A["Quincestone Account"]
+  P["Authenticated person"] --> A["Personal context (legacy Account during migration)"]
   P --> M["Server membership lookup"]
   M --> W["Authorized workspace context"]
   M -->|no membership| X["Deny access"]
@@ -143,7 +147,7 @@ flowchart TB
   E --> C --> O
 ```
 
-Artemis may interact, observe, verify, record evidence and detect regressions across Shop–Account–Shop, checkout/order, Deals negotiation/payment, Account–App membership, Human Review–Action–Outcome, Admin authorization, provider results and device/E2E journeys. Artemis must never become runtime product authority.
+Artemis automated evidence and security checks support, but do not replace, independent technical acceptance. Artemis may interact, observe, verify, record evidence and detect regressions across Shop–Account–Shop, checkout/order, Deals negotiation/payment, Account–App membership, Human Review–Action–Outcome, Admin authorization, provider results and device/E2E journeys. Artemis must never become runtime product authority.
 
 ## System authority
 
@@ -187,7 +191,7 @@ Verification proceeds through:
 
 - This document owns ecosystem, surface, Core, provider and verification architecture.
 - [One Quincestone Backend](03_ONE_QUINCESTONE_BACKEND.md) owns the shared-backend hard boundary.
-- [README](../README.md) is the concise entry map; [AGENTS](../AGENTS.md) contains mandatory rules.
+- [README](../README.md) is the institutional charter and entry map; [AGENTS](../AGENTS.md) contains mandatory rules.
 - [Deployment](09_DEPLOYMENT_AND_ENVIRONMENTS.md), [database](database.md) and [provider register](11_PROVIDER_REGISTER.md) own current evidence.
 - Application READMEs own local responsibilities and development boundaries.
 - Release records and phase freezes are historical evidence, not current architecture authority.

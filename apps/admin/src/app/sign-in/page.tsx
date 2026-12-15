@@ -1,3 +1,4 @@
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 import { safeAdminPath, signInErrorMessage } from "@/lib/platform-access";
 import { signIn } from "./actions";
 
@@ -8,9 +9,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const next = safeAdminPath(params.next);
   const error = signInErrorMessage(params.error);
   return <main className="auth-page"><section className="auth-card">
-    <div className="eyebrow">QUINCESTONE / CONTROL PLANE</div>
+    <QuincestoneWordmark className="auth-brand" width={148} height={16} />
+    <p className="eyebrow">Platform control plane</p>
     <h1>Sign in</h1>
-    <p className="lede">Internal platform administration. Signing in proves identity only; platform authority also requires an authenticator code and an active platform role.</p>
+    <p className="lede">Sign in with your platform account. You’ll verify access with an authenticator code.</p>
     <form action={signIn} className="auth-form">
       <input type="hidden" name="next" value={next} />
       <label>Email<input required name="email" type="email" autoComplete="username" /></label>
