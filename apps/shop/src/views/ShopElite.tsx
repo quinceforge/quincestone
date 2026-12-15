@@ -35,7 +35,7 @@ const standards = [
   ["Experience", "The customer outcome remains part of the product."],
 ] as const;
 
-function useCatalog() {
+export function useCatalog() {
   const [rows, setRows] = useState<CatalogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -82,7 +82,7 @@ function Media({ product, className = "" }: { product: Product; className?: stri
   </div>;
 }
 
-function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product }: { product: Product }) {
   const variant = product.variants[0];
   return <Link className="qs-elite-card" to={`/product/${product.slug}`}>
     <Media product={product} />
