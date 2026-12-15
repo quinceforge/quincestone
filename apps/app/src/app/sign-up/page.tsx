@@ -1,4 +1,5 @@
 "use client";
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
@@ -62,9 +63,9 @@ export default function SignUpPage() {
   return (
     <main className="auth qs-entry-signup">
       <section className="auth-frame">
-        <aside className="auth-aside auth-aside-signup"><div className="auth-aside-top"><div className="brand">QUINCESTONE</div><span className="auth-aside-label">Business platform</span></div><div className="auth-aside-copy"><span className="auth-index">01 / BEGIN</span><h2>Turn intent<br />into action.</h2><p>Establish your workspace, structure the work and keep every decision connected to the outcome.</p></div><div className="auth-aside-foot"><span>QUINCESTONE</span><span>PRIVATE WORKSPACE</span></div></aside>
+        <aside className="auth-aside auth-aside-signup"><div className="auth-aside-top"><div className="brand"><QuincestoneWordmark width={148} height={16} style={{ display: "block", maxWidth: "100%" }} /></div><span className="auth-aside-label">Business platform</span></div><div className="auth-aside-copy"><span className="auth-index">01 / BEGIN</span><h2>Turn intent<br />into action.</h2><p>Establish your workspace, structure the work and keep every decision connected to the outcome.</p></div><div className="auth-aside-foot"><span>QUINCESTONE</span><span>PRIVATE WORKSPACE</span></div></aside>
         <div className="auth-panel">
-          <div className="auth-mobile-brand brand">QUINCESTONE</div>
+          <div className="auth-mobile-brand brand"><QuincestoneWordmark width={148} height={16} style={{ display: "block", maxWidth: "100%" }} /></div>
           <div className="auth-heading"><span className="eyebrow">Create Quincestone access</span><h1>Start with Quincestone</h1><p className="lede">Create one Quincestone identity for your Account and any businesses you are authorized to operate.</p></div>
           <form className="auth-form" onSubmit={submit}>
             <label className="field" htmlFor="email"><span>Work email</span><input id="email" required type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>

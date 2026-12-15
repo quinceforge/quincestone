@@ -84,8 +84,8 @@ export function Home() {
     <div className="qds-opening"><section className="qs-hero">
       <div className="qs-hero-inner">
         <Reveal className="qs-hero-copy">
-          <h1>A more intelligent world of commerce.</h1>
-          <p className="qs-hero-lede">Discover more. Build better. Move forward with technology that brings commerce, people and businesses together.</p>
+          <h1>Intent<br /><em>into outcomes.</em></h1>
+          <p className="qs-hero-lede">Quincestone is a technology and commerce company building digital experiences, products and business infrastructure. Across Commerce, Edge, Business and Deal, we help people and organizations discover, build and improve what moves them forward.</p>
           <div className="actions"><Link className="button" to="/commerce">Explore Commerce</Link><Link className="button secondary" to="/business">Business services</Link></div>
         </Reveal>
         <div className="qds-atmosphere" aria-hidden="true"><svg viewBox="0 0 800 500" fill="none" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="qds-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--qs-graphite)"/><stop offset=".45" stopColor="var(--qs-titanium)"/><stop offset=".52" stopColor="var(--qs-platinum)"/><stop offset="1" stopColor="var(--qs-absolute-black)"/></linearGradient></defs><path d="M80 500 420 110 710 30 800 130 530 210 300 500Z" fill="url(#qds-metal)"/><path d="M300 500 530 210 800 130 800 270 580 335 455 500Z" fill="var(--qs-graphite)"/><path d="M420 110 530 210 800 130" stroke="var(--qs-platinum)" strokeWidth="2"/><path d="M510 500 650 345 800 300 800 500Z" fill="url(#qds-metal)"/></svg></div>

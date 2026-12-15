@@ -11,7 +11,7 @@ describe("Quincestone application", () => {
     try {
       render(<MemoryRouter initialEntries={["/edge"]}><App /></MemoryRouter>);
       scrollTo.mockClear();
-      fireEvent.click(screen.getAllByRole("link", { name: "Platform" }).slice(-1)[0]);
+      fireEvent.click(screen.getAllByRole("link", { name: "Overview" }).slice(-1)[0]);
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Discover. Build. Operate. Scale.");
       expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: "instant" });
     } finally {

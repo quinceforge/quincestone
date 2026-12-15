@@ -1,5 +1,7 @@
 "use client";
 
+import { QuincestoneQMark } from "@quincestone/ui/brand-signature";
+
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
@@ -22,5 +24,5 @@ export default function ForgotPasswordPage() {
     setBusy(false);
   }
 
-  return <main className="auth-page"><section className="auth-card" data-busy={busy}><svg className="auth-emblem" viewBox="0 0 150 150" aria-hidden="true" fill="currentColor"><path d="M49 8H142V101H104V43H90V72L49 36Z"/><path fillRule="evenodd" d="M8 45H32L111 123V142H8ZM47 76V108H65V94Z"/></svg><h1>Reset your password</h1><p>Enter your account email and we’ll send a secure recovery link.</p><form onSubmit={submit} aria-busy={busy}><label>Email<input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>{error ? <p className="form-error" role="alert">{error}</p> : null}{message ? <p className="form-message" role="status">{message}</p> : null}<button className="primary-button" disabled={busy}>{busy && <span className="auth-spinner" aria-hidden="true"/>}{busy ? "Sending…" : "Send reset link"}</button></form><p className="auth-foot"><Link href="/sign-in">Back to sign in</Link></p></section></main>;
+  return <main className="auth-page"><section className="auth-card" data-busy={busy}><QuincestoneQMark className="auth-emblem" aria-hidden="true" /><h1>Reset your password</h1><p>Enter your account email and we’ll send a secure recovery link.</p><form onSubmit={submit} aria-busy={busy}><label>Email<input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>{error ? <p className="form-error" role="alert">{error}</p> : null}{message ? <p className="form-message" role="status">{message}</p> : null}<button className="primary-button" disabled={busy}>{busy && <span className="auth-spinner" aria-hidden="true"/>}{busy ? "Sending…" : "Send reset link"}</button></form><p className="auth-foot"><Link href="/sign-in">Back to sign in</Link></p></section></main>;
 }

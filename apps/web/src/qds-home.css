@@ -144,12 +144,12 @@
 .corporate-shell .corporate-footer {background:var(--qs-light-surface);color:var(--qs-light-text-primary);}
 .corporate-shell .qds-mobile-account {display:none;}
 @media(max-width:1100px){
-.corporate-shell .marketing-header[data-menu-open=true]{position:fixed;inset:0 0 auto;z-index:1000;background:var(--qs-absolute-black);}
+.corporate-shell .marketing-header[data-menu-open=true]{position:fixed;inset:0 0 auto;z-index:1000;background:var(--qs-stone-950);}
 .corporate-shell .marketing-header{min-height:64px;padding:0;gap:0;}
 .corporate-shell .marketing-header .brand{margin-right:auto;padding:12px 20px;}
 .corporate-shell .qds-mobile-account,.corporate-shell .marketing-menu{display:flex;align-items:center;justify-content:center;width:60px;height:64px;border-left:1px solid var(--qs-dark-border);}
 .corporate-shell .qds-mobile-account svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;}
-.corporate-shell .mobile-panel[data-open=true]{position:fixed;inset:64px 0 0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:0;display:flex;flex-direction:column;background:var(--qs-absolute-black);}
+.corporate-shell .mobile-panel[data-open=true]{position:fixed;inset:64px 0 0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:0;display:flex;flex-direction:column;background:var(--qs-stone-950);}
 .corporate-shell .qds-mobile-disclosure{min-height:72px;padding:0 24px;font-size:20px;font-weight:500;border-bottom:1px solid var(--qs-dark-border);}
 .corporate-shell .qds-mobile-solutions{padding:16px 24px 24px;}
 .corporate-shell .qds-mobile-solutions[hidden]{display:none;}
@@ -172,7 +172,7 @@
 .corporate-shell .corporate-footer {background:var(--qs-architectural-white);color:var(--qs-absolute-black);}
 @media(max-width:1100px){
 .corporate-shell .marketing-header[data-menu-open=true],
-.corporate-shell .mobile-panel[data-open=true]{background:var(--qs-absolute-black);color:var(--qs-architectural-white);}
+.corporate-shell .mobile-panel[data-open=true]{background:var(--qs-stone-950);color:var(--qs-architectural-white);}
 .corporate-shell .mobile-panel .qds-mobile-signup{background:var(--qs-architectural-white);color:var(--qs-absolute-black);}
 .corporate-shell .marketing-header .qds-mobile-account,.corporate-shell .marketing-header .marketing-menu,.corporate-shell .qds-mobile-disclosure,.corporate-shell .qds-mobile-search,.corporate-shell .qds-product-icon{border-color:var(--qs-graphite);}
 }

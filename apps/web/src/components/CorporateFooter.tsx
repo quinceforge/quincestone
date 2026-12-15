@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import "../corporate-footer.css";
-import { CorporateIdentity } from "./CorporateIdentity";
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 type FooterLink = { label: string; to: string; external?: boolean };
 type FooterGroup = { label: string; links: FooterLink[] };
@@ -37,7 +37,7 @@ export function CorporateFooter() {
     <footer className="corporate-footer" aria-label="Quincestone corporate footer">
       <div className="corporate-footer__inner">
         <div className="corporate-footer__identity">
-          <Link className="corporate-footer__wordmark" to="/" aria-label="Quincestone home"><CorporateIdentity /></Link>
+          <Link className="corporate-footer__wordmark" to="/" aria-label="Quincestone home"><QuincestoneWordmark /></Link>
         </div>
 
         <nav className="corporate-footer__nav" aria-label="Footer navigation">
