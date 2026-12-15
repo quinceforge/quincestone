@@ -1,4 +1,5 @@
 "use client";
+import { AccountAuthBrand } from "../../components/account-auth-brand";
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
@@ -23,5 +24,5 @@ export default function ResetPasswordPage() {
     setBusy(false);
   }
 
-  return <main className="auth-page"><section className="auth-card"><p className="eyebrow">QUINCESTONE ACCOUNT</p><h1>Choose a new password</h1><p>Set a new password for your Quincestone identity.</p><form onSubmit={submit}><label>New password<input required name="password" type="password" minLength={8} autoComplete="new-password" /></label><label>Confirm password<input required name="confirm_password" type="password" minLength={8} autoComplete="new-password" /></label>{error ? <p className="form-error" role="alert">{error}</p> : null}{message ? <p className="form-message" role="status">{message}</p> : null}<button className="primary-button" disabled={busy}>{busy ? "Updating…" : "Update password"}</button></form><p className="auth-foot"><Link href="/">Continue to Account</Link></p></section></main>;
+  return <main className="auth-page"><section className="auth-card"><AccountAuthBrand /><h1>Choose a new password</h1><p>Set a new password for your Quincestone identity.</p><form onSubmit={submit}><label>New password<input required name="password" type="password" minLength={8} autoComplete="new-password" /></label><label>Confirm password<input required name="confirm_password" type="password" minLength={8} autoComplete="new-password" /></label>{error ? <p className="form-error" role="alert">{error}</p> : null}{message ? <p className="form-message" role="status">{message}</p> : null}<button className="primary-button" disabled={busy}>{busy ? "Updating…" : "Update password"}</button></form><p className="auth-foot"><Link href="/">Continue to Account</Link></p></section></main>;
 }
