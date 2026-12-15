@@ -31,3 +31,33 @@ body,
 .shop-shell .qs-shop-footer .qs-lockup i {
   color: var(--qs-text-secondary);
 }
+
+.shop-shell .qs-shop-header {
+  background: var(--qs-bg-canvas);
+  border-color: var(--qs-border-default);
+}
+
+.shop-shell .qs-shop-mobile {
+  background: var(--qs-bg-canvas);
+  border-color: var(--qs-border-default);
+}
+
+@media (max-width: 390px) {
+  .shop-shell .qs-shop-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .qs-shop-header .qs-lockup {
+    gap: 0.4rem;
+  }
+
+  .qs-shop-header .shop-wordmark {
+    width: 104px;
+  }
+
+  .qs-shop-header .qs-lockup i {
+    padding-left: 0.4rem;
+  }
+}
