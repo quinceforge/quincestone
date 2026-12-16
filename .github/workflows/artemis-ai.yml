@@ -203,6 +203,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/pr-agent-env"
           "$RUNNER_TEMP/pr-agent-env/bin/pip" --isolated install --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r scripts/artemis-pr-agent-requirements.txt
           "$RUNNER_TEMP/pr-agent-env/bin/pip" --isolated install --no-deps --no-build-isolation --no-index ./.artemis-pr-agent-src
+          fixture_runner="$GITHUB_WORKSPACE/scripts/artemis-review-pr-agent-fixture.py"
           mkdir "$RUNNER_TEMP/review-fixture"
           cd "$RUNNER_TEMP/review-fixture"
           git init -b main
@@ -214,7 +215,7 @@ jobs:
           git checkout -b proposed
           printf 'export const enabled = true;\n' > fixture.ts
           git commit -am change
-          "$RUNNER_TEMP/pr-agent-env/bin/python" -m pr_agent.cli --pr_url main review
+          "$RUNNER_TEMP/pr-agent-env/bin/python" "$fixture_runner"
           test -s review.md
           cp review.md "$RUNNER_TEMP/pr-agent-fixture-review.md"
       - name: Review complete bounded diff and run real adversarial fixture
@@ -242,4 +243,5 @@ jobs:
             ${{ runner.temp }}/artemis-ai-failure.json
             ${{ runner.temp }}/artemis-ai-review.json
             ${{ runner.temp }}/pr-agent-fixture-review.md
+            ${{ runner.temp }}/pr-agent-fixture-validation.json
           if-no-files-found: error
