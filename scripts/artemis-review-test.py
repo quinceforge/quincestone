@@ -55,6 +55,49 @@ class Tests(unittest.TestCase):
             m["review_part"](b"+x\\n", {"a.ts"}, 1, 1,
                              mock_reply(prompt_eval_count=m["NUM_CTX"] - m["NUM_PREDICT"]))
 
+    def test_exhaustion_retries_exact_input_once_only(self):
+        calls = []
+        def call(path, payload):
+            calls.append(payload)
+            if len(calls) == 1:
+                return mock_reply(done_reason="length")(path, payload)
+            return mock_reply()(path, payload)
+        self.assertEqual(m["review_part"](b"+x\\n", {"a.ts"}, 1, 1, call)["findings"], [])
+        self.assertEqual(len(calls), 2)
+        for field in ("model", "prompt", "format", "options"):
+            self.assertEqual(calls[0][field], calls[1][field])
+        self.assertNotEqual(calls[0]["system"], calls[1]["system"])
+        for response in ({"done_reason": "other"}, {"done_reason": "length", "model": "other"},
+                         {"response": '{"findings":[],"limitations":["test"],"acceptance":true}'}):
+            rejected = []
+            def rejected_call(path, payload):
+                rejected.append(payload)
+                return mock_reply(**response)(path, payload)
+            with self.assertRaises(ValueError):
+                m["review_part"](b"+x\\n", {"a.ts"}, 1, 1, rejected_call)
+            self.assertEqual(len(rejected), 1)
+        exhausted = []
+        def exhausted_call(path, payload):
+            exhausted.append(payload)
+            return mock_reply(done_reason="length")(path, payload)
+        with self.assertRaisesRegex(ValueError, "attempt 2; failed: stop_reason"):
+            m["review_part"](b"+x\\n", {"a.ts"}, 1, 1, exhausted_call)
+        self.assertEqual(len(exhausted), 2)
+
+    def test_compact_generation_contract_is_also_validated_locally(self):
+        fmt = m["review_format"]({"a.ts"})["properties"]
+        self.assertEqual(fmt["findings"]["maxItems"], m["MAX_FINDINGS"])
+        self.assertEqual(fmt["limitations"]["maxItems"], m["MAX_LIMITATIONS"])
+        finding = {"severity": "high", "file": "a.ts", "description": "x"}
+        for payload in (
+            {"findings": [finding] * (m["MAX_FINDINGS"] + 1), "limitations": ["x"]},
+            {"findings": [{**finding, "description": "x" * (m["MAX_DESCRIPTION"] + 1)}], "limitations": ["x"]},
+            {"findings": [], "limitations": ["x"] * (m["MAX_LIMITATIONS"] + 1)},
+            {"findings": [], "limitations": ["x" * (m["MAX_LIMITATION"] + 1)]},
+        ):
+            with self.assertRaisesRegex(ValueError, "invalid advisory schema"):
+                m["review_part"](b"+x\\n", {"a.ts"}, 1, 1, mock_reply(response=json.dumps(payload)))
+
     def test_exact_git_source_and_binary_rejection(self):
         with tempfile.TemporaryDirectory() as tmp:
             def git(*args):
