@@ -1,0 +1,12 @@
+# Quincestone Auth email
+
+Supabase Auth generates and verifies the one-time links. Resend delivers the messages over custom SMTP. Keep the sending key in Supabase Auth settings and scope it to sending on the verified `send.quincestone.com` domain.
+
+| Supabase template | Subject | HTML source |
+| --- | --- | --- |
+| Confirm signup | Confirm your Quincestone email | [confirm-signup.html](confirm-signup.html) |
+| Reset password | Reset your Quincestone password | [reset-password.html](reset-password.html) |
+
+In the isolated Dev project, select `Quincestone <accounts@send.quincestone.com>` as the sender. Use `smtp.resend.com`, port `465`, username `resend`, and a sending-only Resend key as the SMTP password. Keep link tracking disabled for Auth emails. Install both subjects and HTML bodies in the Auth email templates. These files preserve Supabase's `{{ .ConfirmationURL }}` and the App's PKCE callback.
+
+Use the protected QA preview as the Dev Site URL and allow the preview's `/callback`. Request and open each email in the same browser profile as the protected preview. Use a fresh Dev identity to verify confirmation and a confirmed Dev identity to verify reset. Record receipt, sender, destination route, and successful sign-in after reset. Preserve neither one-time links nor passwords in evidence. Keep the release gate open until both flows pass.
