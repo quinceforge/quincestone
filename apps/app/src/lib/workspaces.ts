@@ -1,5 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 
+export class WorkspaceUnavailableError extends Error {
+  constructor() {
+    super("Workspace setup is temporarily unavailable.");
+    this.name = "WorkspaceUnavailableError";
+  }
+}
+
 function slugify(value: string) {
   return value
     .trim()
@@ -29,7 +36,7 @@ export async function getCurrentWorkspaceMembership() {
     .maybeSingle();
 
   if (membershipError) {
-    throw new Error("We couldn't resolve your Quincestone workspace.");
+    throw new WorkspaceUnavailableError();
   }
 
   if (!membership) return null;
@@ -41,7 +48,7 @@ export async function getCurrentWorkspaceMembership() {
     .maybeSingle();
 
   if (workspaceError) {
-    throw new Error("We couldn't resolve your Quincestone workspace.");
+    throw new WorkspaceUnavailableError();
   }
 
   if (!workspace) return null;
@@ -76,6 +83,7 @@ export async function createWorkspace(name: string) {
 
     if (!error && workspace) return workspace.id as string;
     if (error?.code === "23505") continue;
+    if (error?.code === "PGRST205" || error?.code === "42P01") throw new WorkspaceUnavailableError();
     if (error?.code === "42501") throw new Error("Workspace creation is not authorized for this account.");
     throw new Error(error?.message ?? "The workspace could not be created.");
   }
