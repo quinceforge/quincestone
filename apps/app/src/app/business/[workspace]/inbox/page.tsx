@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { businessPath } from "@/lib/business-navigation";
 import { notFound } from "next/navigation";
 import { getAuthorizedBusinessBySlug } from "@/lib/account-businesses";
 import { businessActivityDate, enquiryStatusLabel, getBusinessInbox } from "@/lib/business-overview";
@@ -14,6 +16,7 @@ export default async function BusinessInbox({ params }: { params: Promise<{ work
       <h1>Inbox</h1>
       <section aria-labelledby="business-review-heading">
         <h2 className="business-heading" id="business-review-heading">Awaiting review</h2>
+        <Link className="business-row-link" href={businessPath(authority.workspace.slug, "reviews")}>Open human review</Link>
         {inbox.reviews === null ? <p className="muted">We couldn’t load the review queue.</p> :
           inbox.reviews.length === 0 ? <p className="muted">No enquiries are waiting for review.</p> : (
             <>
@@ -31,6 +34,7 @@ export default async function BusinessInbox({ params }: { params: Promise<{ work
       </section>
       <section aria-labelledby="business-enquiries-heading">
         <h2 className="business-heading" id="business-enquiries-heading">Recent enquiries</h2>
+        <Link className="business-row-link" href={businessPath(authority.workspace.slug, "interactions")}>Open interactions</Link>
         {inbox.enquiries === null ? <p className="muted">We couldn’t load enquiries.</p> :
           inbox.enquiries.length === 0 ? <p className="muted">No customer enquiries yet.</p> : (
             <>

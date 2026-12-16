@@ -7,7 +7,7 @@ const MAX_NAME = 160;
 const MAX_EMAIL = 254;
 
 export async function POST(request: Request) {
-  const context = await getCurrentWorkspace();
+  const context = await getCurrentWorkspace(new URL(request.url).searchParams.get("workspace") ?? undefined);
   if (!context) {
     return NextResponse.json({ error: { code: "unauthorized", message: "An authenticated workspace is required." } }, { status: 401 });
   }

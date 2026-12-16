@@ -5,7 +5,7 @@ import { getCurrentWorkspace } from "@/lib/workspace-context";
 const DECISIONS = new Set(["approved", "rejected", "resolved"]);
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const context = await getCurrentWorkspace();
+  const context = await getCurrentWorkspace(new URL(request.url).searchParams.get("workspace") ?? undefined);
   if (!context) return NextResponse.json({ error: { code: "unauthorized", message: "An authenticated workspace is required." } }, { status: 401 });
   if (context.role !== "owner" && context.role !== "admin") {
     return NextResponse.json({ error: { code: "forbidden", message: "Only workspace owners and admins can make human-review decisions." } }, { status: 403 });
@@ -23,6 +23,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (reason.length < 3 || reason.length > 2000) return NextResponse.json({ error: { code: "invalid_reason", message: "A decision reason between 3 and 2,000 characters is required." } }, { status: 400 });
 
   const supabase = await createClient();
+  const review = await supabase.from("human_reviews").select("id").eq("workspace_id", context.workspace.id).eq("id", id).maybeSingle();
+  if (review.error) return NextResponse.json({ error: { code: "review_lookup_failed", message: "The review could not be loaded." } }, { status: 500 });
+  if (!review.data) return NextResponse.json({ error: { code: "review_not_found", message: "The review could not be found in this business." } }, { status: 404 });
+
   const { data, error } = await supabase.rpc("decide_human_review", {
     target_review: id,
     target_decision: decision,

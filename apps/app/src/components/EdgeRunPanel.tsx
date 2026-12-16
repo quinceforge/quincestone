@@ -1,5 +1,6 @@
 "use client";
 
+import { workspaceApiPath } from "@/lib/business-navigation";
 import { useState } from "react";
 
 type EdgeResult = {
@@ -23,7 +24,7 @@ const examples = [
   "I need a quote for a new project.",
 ];
 
-export function EdgeRunPanel() {
+export function EdgeRunPanel({ workspace }: { workspace?: string }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState(examples[0]);
@@ -36,7 +37,7 @@ export function EdgeRunPanel() {
     setError("");
     setResult(null);
     try {
-      const response = await fetch("/api/interactions/run", {
+      const response = await fetch(workspaceApiPath("/api/interactions/run", workspace), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -66,7 +67,7 @@ export function EdgeRunPanel() {
         <label>Customer email<input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="customer@example.com" type="email" autoComplete="email" /></label>
         <label>
           <span className="panel-kicker">Customer request</span>
-          <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} rows={5} aria-label="Customer request" style={{ width: "100%", resize: "vertical", padding: 12, border: "1px solid #d9d7cf", borderRadius: 8, background: "#fff", font: "inherit" }} />
+          <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} rows={5} aria-label="Customer request" style={{ width: "100%", resize: "vertical", padding: 12, font: "inherit" }} />
         </label>
       </div>
       <div className="actions" style={{ marginTop: 12 }}>

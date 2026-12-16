@@ -49,6 +49,7 @@ export function AccountShell({
     ? [
       { label: "Overview", href: businessRoot },
       { label: "Inbox", href: `${businessRoot}/inbox` },
+      { label: "Business tools", href: `${businessRoot}/tools` },
       { label: "Business profile", href: `${businessRoot}/setup` },
     ]
     : personalLinks;

@@ -187,7 +187,7 @@
 }
 
 .personal-shortcuts a:hover { background: var(--qs-bg-surface); }
-.personal-shortcuts a span:last-child { color: var(--qs-text-secondary); font-size: 24px; line-height: 1; }
+.personal-shortcuts a > span:last-child { color: var(--qs-text-secondary); font-size: 24px; line-height: 1; }
 .personal-bottom-nav { display: none; }
 
 @media (max-width: 800px) {
@@ -230,4 +230,18 @@
     font-weight: 600;
   }
   .unified-shell .personal-bottom-nav a:focus-visible { outline-offset: -4px; }
+}
+
+.account-setting-description {
+  display: block;
+  margin-top: var(--qs-space-1);
+  color: var(--qs-text-secondary);
+  font-size: var(--qs-text-sm);
+}
+
+.personal-address-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--qs-space-4);
 }

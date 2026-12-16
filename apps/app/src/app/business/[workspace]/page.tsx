@@ -1,3 +1,4 @@
+import { businessPath } from "@/lib/business-navigation";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAuthorizedBusinessBySlug } from "@/lib/account-businesses";
@@ -10,7 +11,7 @@ export default async function BusinessHome({ params }: { params: Promise<{ works
   if (!authority) notFound();
 
   const overview = await getBusinessOverview(authority.workspace.id);
-  const root = `/business/${encodeURIComponent(authority.workspace.slug)}`;
+  const root = businessPath(authority.workspace.slug);
   const canManage = canManageBusinessContext(authority.role);
 
   return (
@@ -60,7 +61,7 @@ export default async function BusinessHome({ params }: { params: Promise<{ works
           </div>
           <div>
             <dt>Edge</dt>
-            <dd>{overview.activeInstallations === null ? "Status unavailable" : overview.activeInstallations > 0 ? "Connected" : "No active connection"}</dd>
+            <dd>{overview.activeInstallations === null ? "Status unavailable" : overview.activeInstallations > 0 ? "Connected" : "No active connection"}<Link className="business-row-link" href={`${root}/integrations`}>Open integrations</Link></dd>
           </div>
         </dl>
       </section>

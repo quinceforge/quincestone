@@ -62,3 +62,53 @@
 }
 
 .business-dashboard .business-attention:hover { border-color: var(--qs-border-default); }
+
+.unified-shell .page-section :is(p, dd, pre) { overflow-wrap: anywhere; }
+.unified-shell .page-section form label {
+  display: grid;
+  gap: var(--qs-space-2);
+}
+.unified-shell .page-section :is(input, textarea, select) {
+  width: 100%;
+  min-width: 0;
+}
+
+.unified-shell .page-section :is(input, textarea, select) {
+  min-height: 44px;
+  padding: var(--qs-space-2) var(--qs-space-3);
+  border: 1px solid var(--qs-border-strong);
+  border-radius: var(--qs-radius-md);
+  background: var(--qs-bg-surface);
+  color: var(--qs-text-primary);
+  font: inherit;
+}
+
+.unified-shell .page-section .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qs-space-3);
+}
+
+.unified-shell .page-section .button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--qs-space-2) var(--qs-space-4);
+  border: 1px solid var(--qs-text-primary);
+  border-radius: var(--qs-radius-md);
+  background: var(--qs-text-primary);
+  color: var(--qs-text-inverse);
+  text-align: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.unified-shell .page-section .button.secondary {
+  border-color: var(--qs-border-strong);
+  background: transparent;
+  color: var(--qs-text-primary);
+}
+
+.unified-shell .page-section button:disabled { opacity: .7; cursor: default; }

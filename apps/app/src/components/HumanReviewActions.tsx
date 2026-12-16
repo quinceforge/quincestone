@@ -1,8 +1,9 @@
 "use client";
 
+import { workspaceApiPath } from "@/lib/business-navigation";
 import { useState } from "react";
 
-export function HumanReviewActions({ reviewId }: { reviewId: string }) {
+export function HumanReviewActions({ reviewId, workspace }: { reviewId: string; workspace?: string }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -11,7 +12,7 @@ export function HumanReviewActions({ reviewId }: { reviewId: string }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/human-reviews/${reviewId}`, {
+      const response = await fetch(workspaceApiPath(`/api/human-reviews/${reviewId}`, workspace), {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ decision, reason }),
@@ -29,7 +30,7 @@ export function HumanReviewActions({ reviewId }: { reviewId: string }) {
     <div style={{ marginTop: 16, display: "grid", gap: 10 }}>
       <label>
         Decision context
-        <textarea value={reason} onChange={(event) => setReason(event.target.value)} minLength={3} maxLength={2000} rows={3} placeholder="Explain the human judgment and intended next step." style={{ width: "100%", marginTop: 8, padding: 10, border: "1px solid #d9d7cf", borderRadius: 8, background: "#fff", font: "inherit" }} />
+        <textarea value={reason} onChange={(event) => setReason(event.target.value)} minLength={3} maxLength={2000} rows={3} placeholder="Explain the human judgment and intended next step." style={{ width: "100%", marginTop: 8, padding: 10, font: "inherit" }} />
       </label>
       {error ? <p role="alert" className="empty">{error}</p> : null}
       <div className="actions">
