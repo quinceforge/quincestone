@@ -9,6 +9,10 @@ on:
       - 'apps/web/**'
       - 'apps/app/**'
       - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
       - 'scripts/certify-render.mjs'
       - 'scripts/artemis-evidence.mjs'
       - '.github/workflows/controlled-width.yml'
@@ -16,15 +20,15 @@ permissions:
   contents: read
 jobs:
   rendered-browser:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://certification.invalid
       NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_certification_fixture
       PLAYWRIGHT_MODULE: /tmp/qs-browser/node_modules/playwright/index.mjs
       CERTIFIED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -52,6 +56,8 @@ jobs:
       - name: Artemis exact-source evidence gate
         if: always()
         run: node scripts/artemis-evidence.mjs certification-evidence/report.json
+      - name: Verify evidence manifest
+        run: node scripts/artemis-evidence.mjs certification-evidence/report.json --verify-manifest
       - name: Preserve rendered evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

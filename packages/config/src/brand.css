@@ -1,11 +1,15 @@
 :root {
+  /* QVS 3.0 — Premium Design System Family · canonical lock */
   --qs-absolute-black: #080808;
   --qs-architectural-white: #FAFAFA;
   --qs-brand-graphite: #25272B;
-  --qs-platinum: #DCE0E4;
+  --qs-deep-oxide: #263A35;
   --qs-titanium: #8D9196;
-
-  /* QVS 3.0 — Premium Design System Family · canonical lock */
+  --qs-platinum: #DCE0E4;
+  --qs-deep-navy: #101C2C;
+  --qs-chalk: #F5F2E9;
+  --qs-pure-white: #FFFFFF;
+  --qs-mineral: #DFE8E1;
   --qs-stone-0: #ffffff;
   --qs-stone-25: #fcfbf8;
   --qs-stone-50: #f7f5f0;
