@@ -4,5 +4,5 @@ import { SignUpForm } from "./sign-up-form";
 
 export default async function SignUpPage({ searchParams }: { searchParams: EntrySearchParams }) {
   const { next } = await searchParams;
-  return <EntryShell><SignUpForm next={safeAuthenticatedNext(typeof next === "string" ? next : null)} /></EntryShell>;
+  return <EntryShell signup><SignUpForm next={safeAuthenticatedNext(typeof next === "string" ? next : null)} /></EntryShell>;
 }

@@ -161,13 +161,20 @@ try {
     });
     await record(width+" signup",async()=>{
       await page.goto("http://127.0.0.1:4174/sign-up");
-      await page.getByRole("heading",{name:"Create your Quincestone account",exact:true}).waitFor();
+      await page.getByRole("heading",{name:"What should we call you?",exact:true}).waitFor();
       assert.equal(await page.locator("input").count(),2);
+      const progress=page.getByRole("list",{name:"Signup progress",exact:true});
+      assert.equal(await progress.locator('[aria-current="step"]').textContent(),"Your name");
       const bg=await page.locator(".identity-entry").evaluate(el=>getComputedStyle(el).backgroundColor);
       assert.equal(bg,"rgb(8, 8, 8)");
       await page.getByLabel("First name",{exact:true}).fill("Visual");
       await page.getByLabel("Last name",{exact:true}).fill("Review");
       await page.getByRole("button",{name:"Continue",exact:true}).click();
+      const signInStep=page.getByRole("heading",{name:"Set up your sign-in",exact:true});
+      await signInStep.waitFor();
+      assert.ok(await signInStep.evaluate(el=>el===document.activeElement));
+      assert.equal(await progress.locator('[aria-current="step"]').textContent(),"Sign-in details");
+      assert.ok(await page.getByText("Nice to meet you, Visual.",{exact:false}).isVisible());
       assert.equal(await page.locator("input").count(),3);
       await page.getByLabel("Email",{exact:true}).focus();
       const focus=await page.getByLabel("Email",{exact:true}).evaluate(el=>({focused:document.activeElement===el,outline:getComputedStyle(el).outlineStyle}));
@@ -175,6 +182,8 @@ try {
       assert.ok((await page.getByRole("link",{name:"Sign in",exact:true}).getAttribute("href")).startsWith("/sign-in?next="));
       await capture(page,width+"-signup-focus");
       await page.getByRole("button",{name:"Back",exact:true}).click();
+      await page.getByRole("heading",{name:"What should we call you?",exact:true}).waitFor();
+      assert.equal(await progress.locator('[aria-current="step"]').textContent(),"Your name");
       assert.equal(await page.getByLabel("First name",{exact:true}).inputValue(),"Visual");
       const g=await geometry(page); assert.equal(g.width,width); assert.ok(g.scrollWidth<=width+2,"Signup horizontal overflow");
       return { ...g,background:bg,steps:2,focus,submitted:false };

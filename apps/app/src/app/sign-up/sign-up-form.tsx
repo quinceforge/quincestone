@@ -91,7 +91,17 @@ export function SignUpForm({ next }: { next: string }) {
   }
 
   return <>
-    <h1 ref={heading} id="identity-heading" tabIndex={-1}>{step === "confirmation" ? "Check your email" : "Create your Quincestone account"}</h1>
+    {step !== "confirmation" && (
+      <ol className="identity-signup-progress" role="list" aria-label="Signup progress">
+        <li aria-current={step === "name" ? "step" : undefined} data-complete={step === "credentials" || undefined}>Your name</li>
+        <li aria-current={step === "credentials" ? "step" : undefined}>Sign-in details</li>
+      </ol>
+    )}
+    <h1 ref={heading} id="identity-heading" tabIndex={-1}>
+      {step === "confirmation" ? "Check your email" : step === "name" ? "What should we call you?" : "Set up your sign-in"}
+    </h1>
+    {step === "name" && <p className="identity-signup-intro">One Quincestone account for your orders, saved items, and any businesses you’re part of.</p>}
+    {step === "credentials" && <p className="identity-signup-intro">Nice to meet you, {firstName.trim()}. Use an email you can access to confirm your account.</p>}
     {step === "confirmation" ? (
       <div className="identity-entry-steps">
         <p>If your account needs confirmation, open the link sent to <strong>{email.trim().toLowerCase()}</strong>.</p>
@@ -102,11 +112,17 @@ export function SignUpForm({ next }: { next: string }) {
     ) : (
       <form key={step} className="identity-entry-steps" onSubmit={submit}>
         {step === "name" ? <>
-          <label>First name<input required autoComplete="given-name" maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label>
-          <label>Last name<input required autoComplete="family-name" maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label>
+          <div className="identity-signup-names">
+            <label>First name<input required autoComplete="given-name" maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label>
+            <label>Last name<input required autoComplete="family-name" maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label>
+          </div>
         </> : <>
           <label>Email<input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-          <label>Password<input required type="password" minLength={8} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+          <label>
+            Password
+            <input required type="password" minLength={8} autoComplete="new-password" aria-describedby="signup-password-hint" value={password} onChange={(event) => setPassword(event.target.value)} />
+          </label>
+          <p className="identity-signup-hint" id="signup-password-hint">Use at least 8 characters.</p>
           <label>Confirm password<input required type="password" minLength={8} autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>
         </>}
         {error && <p role="alert" className="identity-error">{error}</p>}
