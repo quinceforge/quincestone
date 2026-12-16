@@ -282,3 +282,8 @@ Repository access does not independently grant rights to reproduce, redistribute
 Quincestone commits to intelligent commerce, trusted commercial relationships, sustainable business infrastructure, responsible innovation, disciplined engineering and meaningful global economic participation. Our measure of progress is genuine commercial value supported by evidence, not the number of applications, integrations or promises.
 
 This charter evolves when approved institutional direction, product boundaries or enduring governance materially change.
+
+## Financial governance references
+
+- [Financial infrastructure and provider strategy](docs/23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md)
+- [Execution register](docs/audit/2026-12-05-ecosystem-execution-register.md)

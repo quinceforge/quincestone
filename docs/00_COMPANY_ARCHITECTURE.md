@@ -130,7 +130,7 @@ Providers supply capability; they do not own Quincestone product identity, polic
 - **IntelligenceProvider:** cloud AI, Colibrì, future private/local inference.
 - **BusinessProvider:** Ever Gauzy, Google, future CRM/ERP/operations systems.
 - **CommerceProvider:** Shopify where verified, supplier/catalog services and future commerce infrastructure.
-- **PaymentProvider:** Stripe and explicitly approved alternatives.
+- **PaymentProvider:** Stripe first where eligible, and explicitly approved alternatives (Paystack is evaluated for a Nigeria-first entity). See [financial infrastructure and provider strategy](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md).
 - **CalendarProvider:** Google Calendar and verified alternatives.
 
 Colibrì is replaceable intelligence infrastructure below Edge. It may execute models or private/local inference; it owns no Quincestone product, policy, workflow or decision.
@@ -154,7 +154,7 @@ Artemis automated evidence and security checks support, but do not replace, inde
 | Authority | Authoritative only for | Current evidence |
 |---|---|---|
 | Supabase | Shared backend platform for canonical Quincestone Auth, records, RLS, functions, events and audit evidence confirmed in [database.md](database.md) | **CONNECTED / DEPLOYED**; exact project `quincestone` verified; domain authority varies |
-| Stripe | Provider payment, checkout, refund and dispute state when reconciled | Live-mode account **CONNECTED**; product/price exist; no webhook endpoint verified |
+| Stripe | Provider payment, checkout, refund and dispute state when reconciled | Eligibility and operational status are governed by the [provider register](11_PROVIDER_REGISTER.md#financial-provider-eligibility-register); historical connectivity does not establish current availability. |
 | Shopify | Downstream catalog/order capability according to verified integration | Projection schema **DEPLOYED**; runtime connection **NOT VERIFIED** |
 | Resend | Email delivery when sender and actual delivery are verified | One domain **CONFIGURED**; delivery flows **NOT VERIFIED** |
 | Vercel | Project configuration, artifacts and domain routing | See [deployment evidence](09_DEPLOYMENT_AND_ENVIRONMENTS.md) |
@@ -195,3 +195,7 @@ Verification proceeds through:
 - [Deployment](09_DEPLOYMENT_AND_ENVIRONMENTS.md), [database](database.md) and [provider register](11_PROVIDER_REGISTER.md) own current evidence.
 - Application READMEs own local responsibilities and development boundaries.
 - Release records and phase freezes are historical evidence, not current architecture authority.
+
+## Financial infrastructure authority
+
+Quincestone owns commercial relationships, intelligence, operations and orchestration; eligible providers own provider-executed financial services. Provider use never removes Quincestone's regulatory obligations. The [financial infrastructure and provider strategy](23_FINANCIAL_INFRASTRUCTURE_AND_PROVIDER_STRATEGY.md) owns financial architecture, revenue architecture, adoption and build-versus-buy gates.
