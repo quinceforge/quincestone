@@ -75,13 +75,14 @@ export async function createWorkspace(name: string) {
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const slug = attempt === 0 ? baseSlug : `${baseSlug}-${crypto.randomUUID().slice(0, 8)}`;
-    const { data: workspace, error } = await supabase
+    const workspaceId = crypto.randomUUID();
+    // The owner membership is added by an AFTER INSERT trigger. A RETURNING
+    // clause checks the member-only SELECT policy before that trigger runs.
+    const { error } = await supabase
       .from("workspaces")
-      .insert({ name: cleanName, slug, created_by: user.id })
-      .select("id")
-      .single();
+      .insert({ id: workspaceId, name: cleanName, slug, created_by: user.id });
 
-    if (!error && workspace) return workspace.id as string;
+    if (!error) return workspaceId;
     if (error?.code === "23505") continue;
     if (error?.code === "PGRST205" || error?.code === "42P01") throw new WorkspaceUnavailableError();
     if (error?.code === "42501") throw new Error("Workspace creation is not authorized for this account.");
