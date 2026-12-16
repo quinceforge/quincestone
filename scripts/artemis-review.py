@@ -111,6 +111,23 @@ def manifest_info(path, expected=None, model_dir=None):
             checked_hash(blob, key)
     return {"manifest_sha256": actual, "blobs": len(descriptors), "verified_local_blobs": model_dir is not None}
 
+def installed_manifest_info(model_dir, expected):
+    # Ollama v0.40.21 prefers manifests-v2; the legacy manifest is a
+    # downgrade anchor with additional descriptors, not the active model.
+    root = Path(model_dir).resolve(strict=True)
+    key = digest(expected)
+    active = root / "manifests-v2" / "ollama.com" / "library" / "qwen2.5-coder" / "1.5b"
+    blob = root / "blobs" / ("sha256-" + key)
+    if blob.is_symlink() or not blob.is_file():
+        raise ValueError("Missing canonical manifest blob")
+    if active.is_symlink() and active.resolve(strict=True) != blob.resolve(strict=True):
+        raise ValueError("Active manifest points to a different blob")
+    # Upstream falls back to a byte-identical copy if symlinks are unavailable.
+    checked_hash(blob, key)
+    installed = manifest_info(active, key, root)
+    return {**installed, "storage": "manifests-v2",
+            "canonical_manifest_blob_sha256": key}
+
 def api_json(path, payload=None, timeout=180):
     # Only loopback; no redirects or proxy/environment routing.
     if path not in ("/api/version", "/api/tags", "/api/generate"):
@@ -178,7 +195,7 @@ def run_review(args):
     version, model = os.environ["OLLAMA_VERSION"], digest(os.environ["EXPECTED_MODEL_DIGEST"])
     archive = digest(os.environ["EXPECTED_ARCHIVE_DIGEST"])
     checked_hash(args.archive, archive)
-    installed = manifest_info(args.local_manifest, model, args.model_dir)
+    installed = installed_manifest_info(args.model_dir, model)
     verify_engine(version, model)
     merge_base, paths, raw = source_diff(source, base)
     parts = review_all(raw, paths)
@@ -200,12 +217,17 @@ def main():
     discover.add_argument("path")
     discover.add_argument("--expected")
     discover.add_argument("--model-dir")
+    installed = sub.add_parser("installed-manifest")
+    installed.add_argument("--expected", required=True)
+    installed.add_argument("--model-dir", required=True)
     review = sub.add_parser("review")
-    for name in ("archive", "local-manifest", "model-dir", "output"):
+    for name in ("archive", "model-dir", "output"):
         review.add_argument("--" + name, required=True)
     args = parser.parse_args()
     if args.command == "manifest":
         print(json.dumps(manifest_info(args.path, args.expected, args.model_dir), sort_keys=True))
+    elif args.command == "installed-manifest":
+        print(json.dumps(installed_manifest_info(args.model_dir, args.expected), sort_keys=True))
     else:
         run_review(args)
 

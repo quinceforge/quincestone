@@ -85,5 +85,48 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 m["manifest_info"](manifest, expected, root)
 
+    def test_active_v2_manifest_not_legacy_downgrade_anchor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            blobs = root / "blobs"
+            blobs.mkdir()
+            descriptors = []
+            for data in (b"model", b"config"):
+                sha = hashlib.sha256(data).hexdigest()
+                (blobs / ("sha256-" + sha)).write_bytes(data)
+                descriptors.append({"digest": "sha256:" + sha, "size": len(data)})
+            raw = json.dumps({"schemaVersion": 2, "config": descriptors[1], "layers": [descriptors[0]]}).encode()
+            expected = hashlib.sha256(raw).hexdigest()
+            blob = blobs / ("sha256-" + expected)
+            blob.write_bytes(raw)
+            active = root / "manifests-v2/ollama.com/library/qwen2.5-coder/1.5b"
+            active.parent.mkdir(parents=True)
+            legacy = root / "manifests/registry.ollama.ai/library/qwen2.5-coder/1.5b"
+            legacy.parent.mkdir(parents=True)
+            legacy.write_bytes(b"unapproved downgrade anchor")
+            with self.assertRaises(OSError):
+                m["installed_manifest_info"](root, expected)
+            active.symlink_to(blob)
+            evidence = m["installed_manifest_info"](root, expected)
+            self.assertEqual(evidence["storage"], "manifests-v2")
+            self.assertEqual(evidence["canonical_manifest_blob_sha256"], expected)
+            self.assertTrue(evidence["verified_local_blobs"])
+            active.unlink()
+            active.write_bytes(raw)
+            self.assertTrue(m["installed_manifest_info"](root, expected)["verified_local_blobs"])
+            active.unlink()
+            active.symlink_to(legacy)
+            with self.assertRaises(ValueError):
+                m["installed_manifest_info"](root, expected)
+            active.unlink()
+            active.symlink_to(blob)
+            blob.write_bytes(raw + b" ")
+            with self.assertRaises(ValueError):
+                m["installed_manifest_info"](root, expected)
+            blob.write_bytes(raw)
+            (blobs / descriptors[0]["digest"].replace(":", "-")).write_bytes(b"alter")
+            with self.assertRaises(ValueError):
+                m["installed_manifest_info"](root, expected)
+
 if __name__ == "__main__":
     unittest.main()
