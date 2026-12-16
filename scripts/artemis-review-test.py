@@ -39,6 +39,22 @@ class Tests(unittest.TestCase):
             with self.subTest(reply=reply), self.assertRaises(ValueError):
                 m["review_part"](b"+x\n", {"a.ts"}, 1, 1, mock_reply(**reply))
 
+    def test_structured_format_and_fail_closed_metadata(self):
+        def call(path, payload):
+            fmt = payload["format"]
+            self.assertFalse(fmt["additionalProperties"])
+            self.assertEqual(fmt["required"], ["findings", "limitations"])
+            self.assertEqual(fmt["properties"]["findings"]["items"]["properties"]["file"]["enum"],
+                             ["a.ts"])
+            self.assertEqual(payload["options"]["num_predict"], m["NUM_PREDICT"])
+            return mock_reply()(path, payload)
+        self.assertEqual(m["review_part"](b"+x\\n", {"a.ts"}, 1, 1, call)["findings"], [])
+        with self.assertRaisesRegex(ValueError, "stop_reason"):
+            m["review_part"](b"+x\\n", {"a.ts"}, 1, 1, mock_reply(done_reason="length"))
+        with self.assertRaisesRegex(ValueError, "prompt_budget"):
+            m["review_part"](b"+x\\n", {"a.ts"}, 1, 1,
+                             mock_reply(prompt_eval_count=m["NUM_CTX"] - m["NUM_PREDICT"]))
+
     def test_exact_git_source_and_binary_rejection(self):
         with tempfile.TemporaryDirectory() as tmp:
             def git(*args):
