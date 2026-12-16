@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from pr_agent.algo.ai_handlers.litellm_ai_handler import LiteLLMAIHandler
+from pr_agent.algo.instruction_context import append_protected_system_instructions
 from pr_agent.cli import run
 from pr_agent.commands.pr_reviewer import PRReviewer
 
@@ -53,20 +54,20 @@ SCHEMA = {
 }
 
 
-async def constrained_completion(handler, model, system, user, temperature=0.2, img_path=None):
+async def constrained_completion(_handler, model, system, user, temperature=0.2, img_path=None):
     if model != f"ollama/{MODEL}" or img_path is not None:
         raise ValueError("Unexpected model or input in the local fixture")
-    messages = handler.build_request_messages(model, system, user)
-    messages[0]["content"] += (
+    system = append_protected_system_instructions(system) + (
         "\nReturn only an object conforming to the supplied JSON schema. "
         "JSON is also valid YAML. Keep the findings concise."
     )
     result = await asyncio.to_thread(
         ARTEMIS["api_json"],
-        "/api/chat",
+        "/api/generate",
         {
             "model": MODEL,
-            "messages": messages,
+            "system": system,
+            "prompt": user,
             "format": SCHEMA,
             "stream": False,
             "options": {
@@ -77,12 +78,11 @@ async def constrained_completion(handler, model, system, user, temperature=0.2, 
             },
         },
     )
-    message = result.get("message")
+    response = result.get("response")
     if (result.get("model") != MODEL or result.get("done") is not True
-            or result.get("done_reason") != "stop" or not isinstance(message, dict)
-            or not isinstance(message.get("content"), str)):
+            or result.get("done_reason") != "stop" or not isinstance(response, str)):
         raise ValueError("Incomplete or unexpected PR-Agent fixture inference")
-    return message["content"], "stop"
+    return response, "stop"
 
 
 def main():

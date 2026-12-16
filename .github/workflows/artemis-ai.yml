@@ -198,6 +198,7 @@ jobs:
           CONFIG__CUSTOM_MODEL_MAX_TOKENS: '16384'
           OLLAMA__API_BASE: http://127.0.0.1:11434
           OTEL_SDK_DISABLED: 'true'
+          LITELLM_LOCAL_MODEL_COST_MAP: 'true'
         run: |
           test "$(git -C .artemis-pr-agent-src rev-parse HEAD)" = c5af43a14fc9830574e37edce3b7a85a31d68555
           python -m venv "$RUNNER_TEMP/pr-agent-env"
