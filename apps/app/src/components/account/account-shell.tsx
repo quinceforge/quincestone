@@ -46,7 +46,11 @@ export function AccountShell({
   const home = workspace ? businessRoot : "/account";
   const contextName = workspace?.name ?? "Personal";
   const navLinks = workspace
-    ? [{ label: "Overview", href: businessRoot }, { label: "Business profile", href: `${businessRoot}/setup` }]
+    ? [
+      { label: "Overview", href: businessRoot },
+      { label: "Inbox", href: `${businessRoot}/inbox` },
+      { label: "Business profile", href: `${businessRoot}/setup` },
+    ]
     : personalLinks;
 
   function closeMenus() {
