@@ -31,11 +31,11 @@ class Tests(unittest.TestCase):
         self.assertEqual(m["select_run"]([good, latest], H, B, 204), latest)
 
     def test_job_failures(self):
-        good = {"name": "quality", "status": "completed", "conclusion": "success"}
-        m["check_jobs"]([good], ["quality"])
-        for bad in ([], [{**good, "conclusion": "skipped"}], [{**good, "conclusion": "failure"}], [good, good]):
+        good = {"name": "quality", "id": 123, "run_id": 102, "run_attempt": 1, "status": "completed", "conclusion": "success"}
+        m["check_jobs"]([good], ["quality"], 102, 1)
+        for bad in ([], [{**good, "conclusion": "skipped"}], [{**good, "conclusion": "failure"}], [good, good], [{**good, "run_attempt": 2}]):
             with self.assertRaises(ValueError):
-                m["check_jobs"](bad, ["quality"])
+                m["check_jobs"](bad, ["quality"], 102, 1)
 
     def test_artifact_binding(self):
         good = artifact()
@@ -62,13 +62,44 @@ class Tests(unittest.TestCase):
             if "/workflows/" in endpoint:
                 return {"workflow_runs": [run()]}
             if "/jobs?" in endpoint:
-                return {"jobs": [{"name": name, "status": "completed", "conclusion": "success"}
-                                 for name in ("codeql", "semgrep")]}
+                return {"jobs": [{"name": name, "id": i+1000, "run_id": 102, "run_attempt": 1, "status": "completed", "conclusion": "success"}
+                                 for i, name in enumerate(("codeql", "semgrep"))]}
             if "/artifacts?" in endpoint:
                 return {"artifacts": [artifact()]}
             raise AssertionError(endpoint)
         result = m["collect"](get, gates, H, B, M, 204, max_wait=0, interval=0)
         self.assertEqual(result["artemis-security.yml"]["artifact_metadata"][0]["id"], 500)
+
+    def test_stale_success_not_retained(self):
+        gates = {"quality.yml": {"jobs": ["quality"], "artifacts": []},
+                 "controlled-width.yml": {"jobs": ["rendered-browser"], "artifacts": []}}
+        quality_calls = 0
+        def get(endpoint):
+            nonlocal quality_calls
+            if "/workflows/quality.yml/" in endpoint:
+                quality_calls += 1
+                return {"workflow_runs": [run(conclusion="success" if quality_calls == 1 else "failure")]}
+            if "/workflows/controlled-width.yml/" in endpoint:
+                return {"workflow_runs": [run() if quality_calls > 1 else {**run(), "status": "in_progress"}]}
+            if "/jobs?" in endpoint:
+                return {"jobs": [{"name": "quality", "id": 1, "run_id": 102, "run_attempt": 1,
+                                 "status": "completed", "conclusion": "success"}]}
+            raise AssertionError(endpoint)
+        with self.assertRaisesRegex(ValueError, "concluded failure"):
+            m["collect"](get, gates, H, B, M, 204, max_wait=1, interval=0)
+
+    def test_final_snapshot_rechecks_rerun(self):
+        gates = {"quality.yml": {"jobs": ["quality"], "artifacts": []}}
+        calls = 0
+        def get(endpoint):
+            nonlocal calls
+            if "/workflows/" in endpoint:
+                calls += 1
+                return {"workflow_runs": [run() if calls == 1 else {**run(), "run_attempt": 2, "conclusion": "failure"}]}
+            return {"jobs": [{"name": "quality", "id": 1, "run_id": 102, "run_attempt": 1,
+                             "status": "completed", "conclusion": "success"}]}
+        with self.assertRaisesRegex(ValueError, "concluded failure"):
+            m["collect"](get, gates, H, B, M, 204, max_wait=1, interval=0)
 
 if __name__ == "__main__":
     unittest.main()

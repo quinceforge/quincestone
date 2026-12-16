@@ -39,7 +39,7 @@ for builds, Artemis security and rendered-width evidence, and the pinned
 Artemis advisory AI pilot where applicable. `Artemis Proof / exact-source evidence`
 aggregates successful applicable exact-PR workflow and artifact metadata; it
 does not grant acceptance, replace independent review, or imply production
-verification. Existing Open Code Review remains optional advisory tooling on a
+verification. Proof is a point-in-time snapshot: it rechecks the latest run and job attempt, records job IDs and run-level artifact metadata (not artifact contents or attempt provenance), and requires a complete successful attempt rather than carrying over jobs from an older attempt. Workflow and checker changes require independent review; this PR-controlled implementation is not an independently tamper-proof required branch policy. Existing Open Code Review remains optional advisory tooling on a
 GitHub-hosted runner. No new paid AI provider is introduced.
 
 **Transition state: IMPLEMENTED in the candidate, not yet VERIFIED or DEPLOYED.**

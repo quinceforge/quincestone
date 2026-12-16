@@ -66,11 +66,15 @@ def select_run(runs, head, base, pr):
         matching.append(run)
     return max(matching, key=lambda r: (r["run_number"], r["id"]), default=None)
 
-def check_jobs(jobs, expected):
+def check_jobs(jobs, expected, run_id, attempt):
+    verified = []
     for name in expected:
         found = [job for job in jobs if job.get("name") == name]
-        if len(found) != 1 or found[0].get("status") != "completed" or found[0].get("conclusion") != "success":
-            raise ValueError("Missing or non-successful required job: " + name)
+        if (len(found) != 1 or found[0].get("status") != "completed" or found[0].get("conclusion") != "success"
+                or found[0].get("run_id") != run_id or found[0].get("run_attempt") != attempt):
+            raise ValueError("Missing or non-successful required job in current attempt: " + name)
+        verified.append({"name": name, "id": found[0]["id"], "run_attempt": attempt})
+    return verified
 
 def check_artifacts(artifacts, expected, head, run_id):
     verified = []
@@ -91,30 +95,39 @@ def collect(get, gates, head, base, merge, pr, max_wait=2700, interval=20):
              "ai": "artemis-ai-review-" + head, "pins": "artemis-proposed-pins-" + head,
              "lock": "artemis-pr-agent-proposed-lock"}
     deadline = time.monotonic() + max_wait
-    records = {}
+    def latest(workflow):
+        path = "/actions/workflows/" + urllib.parse.quote(workflow, safe="") + "/runs"
+        response = get(path + "?" + urllib.parse.urlencode({"head_sha": head, "event": "pull_request", "per_page": 100}))
+        return select_run(response["workflow_runs"], head, base, pr)
+
     while True:
+        records = {}
         for workflow, gate in gates.items():
-            if workflow in records:
-                continue
-            path = "/actions/workflows/" + urllib.parse.quote(workflow, safe="") + "/runs"
-            response = get(path + "?" + urllib.parse.urlencode({"head_sha": head, "event": "pull_request", "per_page": 100}))
-            run = select_run(response["workflow_runs"], head, base, pr)
+            run = latest(workflow)
             if run is None or run.get("status") != "completed":
                 continue
             if run.get("conclusion") != "success":
                 raise ValueError(f"Required workflow {workflow} concluded {run.get('conclusion')}")
             rid = run["id"]
-            jobs = get(f"/actions/runs/{rid}/jobs?filter=latest&per_page=100")["jobs"]
-            check_jobs(jobs, gate["jobs"])
+            attempt = run["run_attempt"]
+            jobs = get(f"/actions/runs/{rid}/attempts/{attempt}/jobs?per_page=100")["jobs"]
+            verified_jobs = check_jobs(jobs, gate["jobs"], rid, attempt)
             artifacts = []
             if gate["artifacts"]:
                 data = get(f"/actions/runs/{rid}/artifacts?per_page=100")["artifacts"]
                 artifacts = check_artifacts(data, [names[key] for key in gate["artifacts"]], head, rid)
             records[workflow] = {"run_id": rid, "run_attempt": run["run_attempt"],
-                                  "jobs": gate["jobs"], "artifact_metadata": artifacts}
+                                  "jobs": verified_jobs, "artifact_metadata": artifacts}
             print(f"Verified completed exact-source evidence: {workflow} run {rid}", flush=True)
         if len(records) == len(gates):
-            return records
+            # Confirm that no newer run or rerun changed the completed snapshot.
+            fresh = {workflow: latest(workflow) for workflow in gates}
+            if all(run is not None and run.get("status") == "completed"
+                   and run.get("conclusion") == "success"
+                   and (run["id"], run["run_attempt"]) ==
+                       (records[workflow]["run_id"], records[workflow]["run_attempt"])
+                   for workflow, run in fresh.items()):
+                return records
         if time.monotonic() >= deadline:
             raise TimeoutError("Missing completed exact-source gates: " + ", ".join(sorted(set(gates) - records.keys())))
         time.sleep(interval)
