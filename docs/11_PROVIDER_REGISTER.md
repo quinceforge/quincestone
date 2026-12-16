@@ -30,3 +30,20 @@ The source-ref check establishes the repository and commit. Provider configurati
 Provider capability never transfers Quincestone identity, policy, authorization, workflow or UX ownership. Account existence, configuration, connection, deployment, runtime verification and production readiness are separate states.
 
 All provider results return through governed server adapters and are reconciled into the shared Quincestone backend. Stripe retains payment-provider authority; Resend retains delivery authority; Colibrì and Ever Gauzy remain replaceable capability providers. None owns Quincestone's canonical entity model. See [One Quincestone Backend](03_ONE_QUINCESTONE_BACKEND.md).
+
+## Engineering assurance transition (2026-12-16)
+
+The owner has authorized retirement of Blacksmith as Quincestone's engineering
+runner and external Proof dependency. The replacement is GitHub-hosted Actions
+for builds, Artemis security and rendered-width evidence, and the pinned
+Artemis advisory AI pilot where applicable. `Artemis Proof / exact-source evidence`
+aggregates successful applicable exact-PR workflow and artifact metadata; it
+does not grant acceptance, replace independent review, or imply production
+verification. Existing Open Code Review remains optional advisory tooling on a
+GitHub-hosted runner. No new paid AI provider is introduced.
+
+**Transition state: IMPLEMENTED in the candidate, not yet VERIFIED or DEPLOYED.**
+Keep the existing external app connection and required-check policy until the
+replacement passes on the exact candidate, an independent reviewer checks the
+evidence, and the release owner authorizes merge and repository-scoped removal.
+Historical provider and audit evidence is preserved; do not rewrite it.

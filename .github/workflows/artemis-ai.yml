@@ -12,6 +12,8 @@ on:
       - '.github/workflows/artemis-ai.yml'
       - 'scripts/artemis-review*.py'
       - 'scripts/artemis-pr-agent-requirements.txt'
+      - '.github/workflows/artemis-proof.yml'
+      - 'scripts/artemis-proof*.py'
 permissions:
   contents: read
 jobs:
