@@ -6,10 +6,6 @@ Quincestone is a governed business and commerce ecosystem connecting people, bus
 
 This institutional entry point defines enduring direction and governance. It does not certify operational availability. Approved behavior belongs to product specifications; system boundaries belong to canonical architecture; implementation and release claims require source, test and runtime evidence.
 
-## Edge business installations
-
-Edge may be installed on approved business-owned websites as a workspace-bound intake channel. A public installation key identifies the installation; it is not a secret, login, role or authorization grant. Public traffic enters through `edge-channel-gateway`, while authorized members use `edge-workspace`. Both follow the same governed operating pipeline and canonical backend.
-
 ## Institutional purpose
 
 Our vision is an interconnected commercial ecosystem in which individuals and organizations can discover value, establish trusted relationships and operate effectively across markets. Our mission is to understand demand, connect it to appropriate products and opportunities, and enable accountable execution and learning.
@@ -53,7 +49,7 @@ Edge is the governed operating layer between interaction and business action, wi
 
 Demand enters through interactions; Edge structures context, understands intent, qualifies needs, consults approved knowledge, evaluates policy and routes work. Consequential action requires sufficient authorization and Human Review where required. Provider outcomes are reconciled and recorded before learning from results.
 
-Approved business-owned websites may host workspace-bound Edge intake installations. Public installation keys identify channels, not identities or permissions. Origin checks are defense in depth; disabled or revoked installations fail closed. Businesses retain customer relationships and consequential authority. See the [Edge operating model](docs/EDGE_OPERATING_MODEL.md).
+Approved business-owned websites may host workspace-bound Edge intake installations. Public installation keys identify channels, not identities or permissions. Public intake and authorized member operations use distinct governed interfaces. Origin checks are defense in depth; disabled or revoked installations fail closed. Businesses retain customer relationships and consequential authority. See the [Edge operating model](docs/EDGE_OPERATING_MODEL.md).
 
 Future commercial discovery, supplier intelligence, service inquiries and opportunity matching may use these primitives under approved product ownership; they do not transfer transaction or marketplace authority to Edge.
 
@@ -61,7 +57,7 @@ Future commercial discovery, supplier intelligence, service inquiries and opport
 
 One identity provides a default Personal experience and an authorized Business experience. A simple Personal / Business switch changes navigation and context, not identity or authority. Workspace and tenant concepts remain internal; show business selection only when multiple authorized businesses exist. Business onboarding is optional and progressive. Personal purchases, saved items, profile, settings and relationships remain private; business records require independently verified membership, role and resource ownership. Merchant and enterprise capabilities are business entitlements, not separate identity systems. The top-left menu opens contextual navigation containing the Personal / Business switch; the top-right profile opens the single identity experience. Mobile uses a dismissible drawer that closes after selection; tablet uses a collapsible drawer; desktop uses an expandable sidebar. Default to Personal and remember the last authorized context, falling back safely when access is revoked. Personal navigation prioritizes Overview, Discover, Orders, Saved items and My deals; Business prioritizes Overview, Edge, Customers, Products, Orders, Deals and Analytics, subject to approved functionality and permissions. Shop, support and settings remain accessible without duplicate menus. Provide keyboard access, focus restoration and screen-reader support. Avoid mandatory workspace creation, unnecessary cards and technical terminology.
 
-The existing apps/account and account.quincestone.com are transitional compatibility surfaces. Migrate every supported personal journey, authentication callback and safe return route before retirement; preserve records, verify isolation, redirects and rollback, and obtain separate retirement authorization. No account data deletion is implied. Dashboard is a feature, not a separate domain.
+The existing [apps/account](apps/account/README.md) and account.quincestone.com are transitional compatibility surfaces. Migrate every supported personal journey, authentication callback and safe return route before retirement; preserve records, verify isolation, redirects and rollback, and obtain separate retirement authorization. No account data deletion is implied. Dashboard is a feature, not a separate domain.
 
 ### Business OS and merchant infrastructure
 
@@ -160,7 +156,7 @@ APIs, search, storage, events, payments, intelligence and observability require 
 
 The canonical source is remote main in [quinceforge/quincestone](https://github.com/quinceforge/quincestone). The target topology has six physical applications including apps/api, after verified retirement of apps/account. Existing applications use React/Vite or Next.js as appropriate; API runtime and hosting decisions are governed by the API specification and verified release evidence. Shared packages are packages/ui, packages/types, packages/config and packages/intelligence. Supabase migrations and Edge Functions reside under supabase. Shared packages require documented public exports, explicit workspace dependencies and server/client separation.
 
-GitHub governs source; Supabase supplies backend infrastructure; Vercel supplies deployment infrastructure; Stripe supplies payment capability. Resend, Google, Shopify, Colibrì and Ever Gauzy have bounded provider roles where approved and verified. Colibrì and Ever Gauzy are replaceable capabilities, not product or policy authorities. OpenAI and other intelligence providers, Blacksmith and Codex engineering tooling are subject to approved integration and assurance boundaries. Provider selection considers security, reliability, performance, cost, scale, portability, data ownership, maturity and maintenance. See the [provider register](docs/11_PROVIDER_REGISTER.md) and [deployment evidence](docs/09_DEPLOYMENT_AND_ENVIRONMENTS.md) for configuration and readiness, not this README.
+GitHub governs source; Supabase supplies backend infrastructure; Vercel supplies deployment infrastructure; Stripe supplies payment capability. Resend, Google, Shopify, Colibrì and Ever Gauzy have bounded provider roles where approved and verified. Colibrì and Ever Gauzy are replaceable capabilities, not product or policy authorities. OpenAI and other intelligence providers, Codex engineering tooling and GitHub Actions are subject to approved integration and assurance boundaries. Artemis is the canonical engineering assurance plane. Provider selection considers security, reliability, performance, cost, scale, portability, data ownership, maturity and maintenance. See the [provider register](docs/11_PROVIDER_REGISTER.md) and [deployment evidence](docs/09_DEPLOYMENT_AND_ENVIRONMENTS.md) for configuration and readiness, not this README.
 
 ## Identity, security and data governance
 
@@ -206,7 +202,7 @@ Engineering prioritizes correctness, security, reliability, accessibility, perfo
 
 ### AI-assisted engineering and accountability
 
-Human owners establish strategy, product direction, commercial policy and release authority. Architecture defines boundaries; implementation agents such as Codex implement scoped changes; independent assurance, including Artemis for ecosystem verification and approved Blacksmith review infrastructure where applicable, evaluates evidence. ChatGPT may support strategy, architecture and documentation. No tool or agent may independently accept its own work or authorize a merge or production release.
+Human owners establish strategy, product direction, commercial policy and release authority. Architecture defines boundaries; implementation agents such as Codex implement scoped changes; Artemis coordinates deterministic CI, ecosystem verification, advisory AI review and separate independent assurance. ChatGPT may support strategy, architecture and documentation. No tool or agent may independently accept its own work or authorize a merge or production release.
 
 Before implementation, inspect current source, instructions, specifications, existing behavior, open work, dependencies and acceptance criteria. Do not restart programmes, duplicate functionality, invent architecture, remove established behavior, bypass controls, fabricate results, conceal limitations, commit secrets or mutate production without authorization. Reports distinguish verified facts, changes, tests executed, assumptions, blockers, risks and approvals.
 
@@ -226,7 +222,7 @@ Establish requirements, verify repository state, align architecture, define scop
 
 Test unit, integration, end-to-end, API contracts, database migrations, authorization and tenant isolation. Cover catalogue publication, lifecycle, pricing, checkout, payments, webhooks, orders, refunds, cancellations, negotiations, merchant and Admin operations. Include security regressions, accessibility, responsive behavior, performance, failure recovery and exact-release verification. Test critical journeys through authoritative persistence and state transitions, not only presentation.
 
-CI/CD must enforce approved protected-branch and required-check policies, formatting, static analysis, type checking, tests, builds, dependency and secret scanning, migration validation, documentation consistency and independent review. Preserve approved GitHub and Blacksmith infrastructure. Controlled deployment and rollback require evidence and authorization; automation never bypasses institutional controls.
+CI/CD must enforce approved protected-branch and required-check policies, formatting, static analysis, type checking, tests, builds, dependency and secret scanning, migration validation, documentation consistency and independent review. Use GitHub-hosted Actions runners and Artemis evidence gates; external proof services are not required to establish this scoped source evidence. Preserve approved branch controls until the replacement checks are independently verified and authorized. Controlled deployment and rollback require evidence and authorization; automation never bypasses institutional controls.
 
 ### Operational reliability
 
