@@ -1,0 +1,105 @@
+import { NextResponse } from "next/server";
+import { parseEdgeIntakeResult } from "./edge-intake-client";
+
+type RuntimeInput = {
+  baseUrl: string;
+  anonKey: string;
+  accessToken: string;
+  workspaceId: string;
+  message: string;
+  idempotencyKey: string;
+  customerId?: string;
+};
+
+export function validEdgeIdempotencyKey(value: unknown): value is string {
+  return typeof value === "string" && value.length >= 16 && value.length <= 200;
+}
+
+export async function forwardWorkspaceEdge(input: RuntimeInput) {
+  try {
+    const response = await fetch(`${input.baseUrl}/functions/v1/edge-workspace`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${input.accessToken}`,
+        apikey: input.anonKey,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        workspace_id: input.workspaceId,
+        message: input.message,
+        idempotency_key: input.idempotencyKey,
+        ...(input.customerId ? { customer_id: input.customerId } : {}),
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(30_000),
+    });
+
+    const payload: unknown = await response.json().catch(() => null);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return NextResponse.json({ error: { code: "invalid_runtime_response", message: "The intelligence runtime could not confirm intake. Retry the same request." } }, { status: 502 });
+    }
+    if (response.ok) {
+      try {
+        parseEdgeIntakeResult(payload, input.workspaceId);
+      } catch {
+        return NextResponse.json({ error: { code: "intake_unconfirmed", message: "The runtime could not confirm intake. Retry the same request without changing its details." } }, { status: 502 });
+      }
+    }
+    const retryAfter = response.headers.get("retry-after");
+    const headers = retryAfter && /^[0-9]{1,6}$/.test(retryAfter) ? { "retry-after": retryAfter } : undefined;
+    return NextResponse.json(payload, { status: response.status, headers });
+  } catch {
+    return NextResponse.json({ error: { code: "runtime_unavailable", message: "The intelligence runtime is unavailable. Retry the same request." } }, { status: 503 });
+  }
+}
+
+const MAX_JSON_BYTES = 16_384;
+
+export async function readWorkspaceIntake(request: Request): Promise<
+  { ok: true; input: Record<string, unknown>; workspace?: string } | { ok: false; response: NextResponse }
+> {
+  const fail = (status: number, code: string, message: string) => ({
+    ok: false as const, response: NextResponse.json({ error: { code, message } }, { status }),
+  });
+  const url = new URL(request.url);
+  const origin = request.headers.get("origin");
+  const site = request.headers.get("sec-fetch-site");
+  if ((origin !== null && origin !== url.origin) || (site !== null && site !== "same-origin")) {
+    return fail(403, "forbidden_origin", "The request must originate from Quincestone App.");
+  }
+  if ((request.headers.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase() !== "application/json") {
+    return fail(415, "invalid_content_type", "Request body must be JSON.");
+  }
+  const selections = url.searchParams.getAll("workspace");
+  if (selections.length > 1) return fail(400, "invalid_workspace", "Select one business.");
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_JSON_BYTES) {
+    return fail(413, "request_too_large", "Request body is too large.");
+  }
+  if (!request.body) return fail(400, "invalid_json", "Request body must be valid JSON.");
+  const reader = request.body.getReader();
+  try {
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let bytes = 0;
+    let content = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_JSON_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return fail(413, "request_too_large", "Request body is too large.");
+      }
+      content += decoder.decode(value, { stream: true });
+    }
+    content += decoder.decode();
+    const input: unknown = JSON.parse(content);
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      return fail(400, "invalid_json", "Request body must be a JSON object.");
+    }
+    return { ok: true, input: input as Record<string, unknown>, workspace: selections[0] };
+  } catch {
+    return fail(400, "invalid_json", "Request body must be valid JSON.");
+  } finally {
+    reader.releaseLock();
+  }
+}
