@@ -15,6 +15,35 @@ export function validEdgeIdempotencyKey(value: unknown): value is string {
   return typeof value === "string" && value.length >= 16 && value.length <= 200;
 }
 
+// Only documented runtime error codes and their expected status cross the App boundary.
+const runtimeErrors: Record<string, { status: number; message: string }> = {
+  unauthorized: { status: 401, message: "Your session could not be verified." },
+  forbidden: { status: 403, message: "You are not a member of this workspace." },
+  workspace_required: { status: 400, message: "A workspace is required." },
+  workspace_not_found: { status: 404, message: "Workspace not found." },
+  customer_not_found: { status: 400, message: "Customer does not belong to this workspace." },
+  invalid_message: { status: 400, message: "Customer request must be between 3 and 2,000 characters." },
+  invalid_idempotency_key: { status: 400, message: "The interaction idempotency key is invalid." },
+  invalid_json: { status: 400, message: "Request body must be valid JSON." },
+  request_too_large: { status: 413, message: "Request body is too large." },
+  idempotency_conflict: { status: 409, message: "This request identifier cannot be reused." },
+  interaction_in_progress: { status: 409, message: "This request is still being processed. Retry with the same reference." },
+  interaction_recovery_required: { status: 409, message: "This request has been held for review." },
+  installation_unavailable: { status: 404, message: "This Edge installation is unavailable." },
+  configuration_error: { status: 500, message: "The intelligence runtime is not configured." },
+  runtime_failure: { status: 500, message: "The intelligence runtime could not complete this request." },
+};
+
+function safeRuntimeFailure(payload: object, status: number) {
+  const error = (payload as { error?: unknown }).error;
+  const code = error && typeof error === "object" && "code" in error ? error.code : null;
+  const known = typeof code === "string" && Object.hasOwn(runtimeErrors, code) ? runtimeErrors[code] : null;
+  if (known && known.status === status) {
+    return { status, body: { error: { code, message: known.message } } };
+  }
+  return { status: 502, body: { error: { code: "invalid_runtime_response", message: "The intelligence runtime could not confirm intake. Retry the same request." } } };
+}
+
 export async function forwardWorkspaceEdge(input: RuntimeInput) {
   try {
     const response = await fetch(`${input.baseUrl}/functions/v1/edge-workspace`, {
@@ -47,6 +76,10 @@ export async function forwardWorkspaceEdge(input: RuntimeInput) {
     }
     const retryAfter = response.headers.get("retry-after");
     const headers = retryAfter && /^[0-9]{1,6}$/.test(retryAfter) ? { "retry-after": retryAfter } : undefined;
+    if (!response.ok) {
+      const failure = safeRuntimeFailure(payload, response.status);
+      return NextResponse.json(failure.body, { status: failure.status, headers });
+    }
     return NextResponse.json(payload, { status: response.status, headers });
   } catch {
     return NextResponse.json({ error: { code: "runtime_unavailable", message: "The intelligence runtime is unavailable. Retry the same request." } }, { status: 503 });
