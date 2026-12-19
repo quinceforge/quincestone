@@ -29,7 +29,7 @@ main{width:min(100%,384px)}h1{font-size:28px;line-height:1.2;letter-spacing:-.02
 label{display:grid;gap:6px;margin:0 0 14px;font-size:14px;font-weight:600}input{width:100%;padding:12px;border:1px solid #c6c6c6;border-radius:6px;background:#fff;font:inherit}button{width:100%;padding:14px 16px;border:0;border-radius:8px;background:#080808;color:#fafafa;font:600 15px system-ui;cursor:pointer}button:focus-visible{outline:2px solid #444;outline-offset:4px}
 </style></head><body><main><h1>Reset your password</h1>
 <p>Enter your Quincestone email address and the one-time code from your password reset email.</p>
-<form method="post" action="/verify-recovery"><label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label>Recovery code<input name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button type="submit">Continue securely</button></form>
+<form method="post" action="/verify-recovery"><label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label>Recovery code<input name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" minlength="6" maxlength="10" required></label><button type="submit">Continue securely</button></form>
 </main></body></html>`, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
 }
 
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   const email = one(form?.getAll("email") ?? [])?.trim().toLowerCase();
   const token = one(form?.getAll("token") ?? []);
   if (!email || email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ||
-      !token || !/^\d{6}$/.test(token)) return redirect(expired);
+      !token || !/^\d{6,10}$/.test(token)) return redirect(expired);
 
   try {
     const supabase = await createClient();

@@ -9,7 +9,7 @@ vi.mock("../../lib/supabase/server", () => ({
 const origin = "https://app.quincestone.com";
 const url = origin + "/verify-recovery";
 const email = "qa@example.com";
-const token = "012345";
+const token = "01234567";
 const form = "email=" + encodeURIComponent(email) + "&token=" + token;
 const post = (body = form, headers: Record<string, string> = {}) =>
   new Request(url, {
@@ -45,6 +45,12 @@ describe("App-hosted password recovery", () => {
     expect(verifyOtp).toHaveBeenCalledWith({ email, token, type: "recovery" });
   });
 
+  it.each(["012345", "01234567", "0123456789"])("accepts provider-supported code length: %s", async (code) => {
+    const result = await POST(post("email=" + encodeURIComponent(email) + "&token=" + code));
+    expect(result.status).toBe(303);
+    expect(verifyOtp).toHaveBeenCalledWith({ email, token: code, type: "recovery" });
+  });
+
   it("accepts no-referrer form only with same-origin Fetch Metadata", async () => {
     expect((await POST(post(undefined, { origin: "null", "sec-fetch-site": "same-origin" }))).status).toBe(303);
     expect(verifyOtp).toHaveBeenCalledTimes(1);
@@ -56,7 +62,7 @@ describe("App-hosted password recovery", () => {
     expect(verifyOtp).not.toHaveBeenCalled();
   });
 
-  it.each(["", "email=invalid&token=123456", "email=qa%40example.com&token=12345", form + "&token=999999", form + "&email=other%40example.com", form + "&padding=" + "a".repeat(2049)])("does not redeem malformed, duplicate or oversized forms", async (body) => {
+  it.each(["", "email=invalid&token=123456", "email=qa%40example.com&token=12345", "email=qa%40example.com&token=01234567890", "email=qa%40example.com&token=abcd1234", form + "&token=999999", form + "&email=other%40example.com", form + "&padding=" + "a".repeat(2049)])("does not redeem malformed, duplicate or oversized forms", async (body) => {
     const result = await POST(post(body));
     expect(result.headers.get("location")).toContain("/forgot-password");
     expect(verifyOtp).not.toHaveBeenCalled();
