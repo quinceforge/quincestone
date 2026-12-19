@@ -1,0 +1,154 @@
+import { describe, expect, it, vi } from "vitest";
+import { MAX_EDGE_BODY_BYTES, normalizeEdgeOrigin, publicEdgeReceipt, readEdgeJson, trustedClientAddress } from "../../../../supabase/functions/_shared/edge-intake";
+import { runEdgePipeline, type EdgePipelineInput } from "../../../../supabase/functions/_shared/edge-pipeline";
+
+const request = (bytes: Uint8Array, length?: string) => new Request("https://example.com", {
+  method: "POST", body: new ReadableStream({
+    start(controller) {
+      const split = Math.max(1, bytes.length - 4);
+      controller.enqueue(bytes.slice(0, split));
+      controller.enqueue(bytes.slice(split));
+      controller.close();
+    },
+  }), ...(length ? { headers: { "content-length": length } } : {}),
+  duplex: "half",
+} as RequestInit);
+const encode = (text: string) => new TextEncoder().encode(text);
+
+describe("Edge intake request boundary", () => {
+  it("parses JSON across streamed chunks including UTF-8", async () => {
+    const body = { message: "abcdefghij😀" };
+    await expect(readEdgeJson(request(encode(JSON.stringify(body))))).resolves.toEqual(body);
+  });
+  it.each([undefined, "10"])("enforces actual byte length when content-length is %s", async (length) => {
+    await expect(readEdgeJson(request(encode(JSON.stringify({ message: "é".repeat(MAX_EDGE_BODY_BYTES) })), length)))
+      .rejects.toMatchObject({ code: "request_too_large", status: 413 });
+  });
+  it("rejects oversized declared bodies and malformed JSON", async () => {
+    await expect(readEdgeJson(request(encode("{}"), "8193"))).rejects.toMatchObject({ status: 413 });
+    await expect(readEdgeJson(request(encode("{")))).rejects.toMatchObject({ status: 400 });
+  });
+  it.each(["null", "[]", "true", '"message"'])("requires a JSON object: %s", async (value) => {
+    await expect(readEdgeJson(request(encode(value)))).rejects.toMatchObject({ status: 400 });
+  });
+  it("allows only proper HTTPS origins and local development HTTP", () => {
+    expect(normalizeEdgeOrigin("https://business.example")).toBe("https://business.example");
+    expect(normalizeEdgeOrigin("http://localhost:3000")).toBe("http://localhost:3000");
+    for (const origin of ["http://business.example", "https://business.example/path", "https://business.example?q=x", "https://user@business.example", "null", "ftp://business.example"]) {
+      expect(normalizeEdgeOrigin(origin)).toBe("");
+    }
+  });
+  it("exposes a fixed receipt, never internal decision content", () => {
+    expect(publicEdgeReceipt("int-1", true)).toEqual({
+      received: true, duplicate: true, reference: "int-1", status: "received", message: "Your request was received by the business.",
+    });
+  });
+});
+
+describe("Edge trusted client address", () => {
+  const headers = (values: Record<string, string>) => new Headers(values);
+  it("reads only the platform-set CF-Connecting-IP", () => {
+    expect(trustedClientAddress(headers({ "cf-connecting-ip": "203.0.113.7" }))).toBe("203.0.113.7");
+    expect(trustedClientAddress(headers({ "cf-connecting-ip": "2001:DB8::1" }))).toBe("[2001:db8::1]");
+  });
+  it.each([
+    { "x-forwarded-for": "198.51.100.1" },
+    { "x-real-ip": "198.51.100.1" },
+    { "true-client-ip": "198.51.100.1" },
+    { forwarded: "for=198.51.100.1" },
+  ])("never derives the address from client-forgeable headers: %j", (values) => {
+    expect(trustedClientAddress(headers(values))).toBeNull();
+  });
+  it.each(["203.0.113.7, 198.51.100.1", "256.1.1.1", "localhost", "", "::ffff:zz"])("rejects malformed values: %s", (value) => {
+    expect(trustedClientAddress(headers({ "cf-connecting-ip": value }))).toBeNull();
+  });
+});
+
+type RpcResult = { data: unknown; error: { code?: string } | null };
+const interactionRow = { id: "int-1", customer_id: null, trace_id: "qn_int-1", status: "escalated", outcome: { status: "ready_for_review" } };
+function fixture(overrides: Partial<Record<"edge_intake_receive" | "edge_intake_claim" | "edge_intake_complete", RpcResult>> = {}, failingRead?: string) {
+  const defaults: Record<string, RpcResult> = {
+    edge_intake_receive: { data: [{ interaction_id: "int-1", state: "received", duplicate: false }], error: null },
+    edge_intake_claim: { data: [{ claim_token: "claim-1", attempt: 1, state: "processing" }], error: null },
+    edge_intake_complete: { data: [{ state: "processed", trace_id: "qn_int-1", duplicate: false }], error: null },
+    edge_intake_fail: { data: "failed_retryable", error: null },
+  };
+  const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
+    void args;
+    return ({ ...defaults, ...overrides })[fn] ?? { data: null, error: { code: "42883" } };
+  });
+  const read = (table: string) => table === failingRead ? { data: null, error: { message: "unavailable" } }
+    : table === "interactions" ? { data: interactionRow, error: null }
+    : table === "workspace_business_context" ? { data: null, error: null } : { data: [], error: null };
+  // Read-only query builder: any write method is absent and would throw.
+  const from = vi.fn((table: string) => {
+    const chain: Record<string, unknown> = {};
+    for (const method of ["select", "eq", "order", "limit"]) chain[method] = vi.fn(() => chain);
+    chain.maybeSingle = vi.fn(async () => read(table));
+    chain.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve(read(table)).then(resolve, reject);
+    return chain;
+  });
+  const input: EdgePipelineInput = {
+    admin: { rpc, from }, workspace: { id: "workspace-1", name: "Business" }, source: "edge_installation",
+    installationId: "install-1", channelSessionId: "session-0000000001", message: "Request a quote",
+    idempotencyKey: "request-key-123456789",
+  };
+  const called = () => rpc.mock.calls.map(([fn]) => fn);
+  return { input, rpc, from, called };
+}
+
+describe("Edge recoverable intake pipeline", () => {
+  it("receives, claims, decides read-only and completes in one call", async () => {
+    const f = fixture();
+    await expect(runEdgePipeline(f.input)).resolves.toMatchObject({ duplicate: false, trace: { traceId: "qn_int-1", interactionId: "int-1", executionVersion: "edge-workspace-5" } });
+    expect(f.called()).toEqual(["edge_intake_receive", "edge_intake_claim", "edge_intake_complete"]);
+    expect(f.rpc.mock.calls[0][1]).toMatchObject({
+      target_workspace_id: "workspace-1", target_idempotency_key: "request-key-123456789", target_source: "edge_installation",
+      target_installation_id: "install-1", target_channel_session_id: "session-0000000001", target_customer_id: null,
+    });
+    expect(f.rpc.mock.calls[2][1]).toMatchObject({
+      target_interaction_id: "int-1", target_claim_token: "claim-1", target_interaction_status: "escalated",
+      target_trace: { execution_version: "edge-workspace-5" }, target_review: { priority: "normal" },
+    });
+  });
+  it("replays a processed intake without claiming or writing", async () => {
+    const f = fixture({ edge_intake_receive: { data: [{ interaction_id: "int-1", state: "processed", duplicate: true }], error: null } });
+    await expect(runEdgePipeline(f.input)).resolves.toMatchObject({ duplicate: true, interaction: { id: "int-1" } });
+    expect(f.called()).toEqual(["edge_intake_receive"]);
+  });
+  it("maps an idempotency collision to 409 without processing", async () => {
+    const f = fixture({ edge_intake_receive: { data: null, error: { code: "QE409" } } });
+    await expect(runEdgePipeline(f.input)).rejects.toMatchObject({ status: 409, code: "idempotency_conflict" });
+    expect(f.called()).toEqual(["edge_intake_receive"]);
+  });
+  it("refuses intake for an installation revoked before receipt", async () => {
+    const f = fixture({ edge_intake_receive: { data: null, error: { code: "QE410" } } });
+    await expect(runEdgePipeline(f.input)).rejects.toMatchObject({ status: 404, code: "installation_unavailable" });
+  });
+  it("reports a live claim held by another worker as in progress", async () => {
+    const f = fixture({ edge_intake_claim: { data: [{ claim_token: null, attempt: 1, state: "processing" }], error: null } });
+    await expect(runEdgePipeline(f.input)).rejects.toMatchObject({ status: 409, code: "interaction_in_progress" });
+    expect(f.called()).not.toContain("edge_intake_complete");
+  });
+  it("does not rerun a terminal intake", async () => {
+    const f = fixture({ edge_intake_claim: { data: [{ claim_token: null, attempt: 5, state: "failed_terminal" }], error: null } });
+    await expect(runEdgePipeline(f.input)).rejects.toMatchObject({ code: "interaction_recovery_required" });
+    expect(f.called()).not.toContain("edge_intake_complete");
+  });
+  it.each(["workspace_business_context", "knowledge_documents", "policies"])("releases the claim as retryable when %s cannot be read", async (table) => {
+    const f = fixture({}, table);
+    await expect(runEdgePipeline(f.input)).rejects.toThrow();
+    expect(f.called()).toEqual(["edge_intake_receive", "edge_intake_claim", "edge_intake_fail"]);
+    expect(f.rpc.mock.calls[2][1]).toMatchObject({ target_interaction_id: "int-1", target_claim_token: "claim-1", target_retryable: true });
+  });
+  it("treats revocation during processing as unavailable, not as a receipt", async () => {
+    const f = fixture({ edge_intake_complete: { data: [{ state: "failed_terminal", trace_id: null, duplicate: false }], error: null } });
+    await expect(runEdgePipeline(f.input)).rejects.toMatchObject({ status: 404, code: "installation_unavailable" });
+    expect(f.called()).not.toContain("edge_intake_fail");
+  });
+  it("does not release a claim it has already lost", async () => {
+    const f = fixture({ edge_intake_complete: { data: null, error: { code: "QE423" } } });
+    await expect(runEdgePipeline(f.input)).rejects.toMatchObject({ status: 409, code: "interaction_in_progress" });
+    expect(f.called()).not.toContain("edge_intake_fail");
+  });
+});
