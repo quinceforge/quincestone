@@ -1,6 +1,7 @@
 "use client";
 
 import { workspaceApiPath } from "@/lib/business-navigation";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { classifyEdgeIntakeFailure, parseEdgeIntakeResult, prepareEdgeIntakeAttempt, type EdgeIntakeAttempt, type EdgeIntakeResult, type EdgeIntakeFailure } from "@/lib/edge-intake-client";
 
@@ -11,6 +12,7 @@ const examples = [
 ];
 
 export function EdgeRunPanel({ workspace, workspaceId }: { workspace: string; workspaceId: string }) {
+  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -57,7 +59,10 @@ export function EdgeRunPanel({ workspace, workspaceId }: { workspace: string; wo
         setError(typeof payload?.error?.message === "string" ? payload.error.message : "The intelligence runtime could not confirm intake.");
         return;
       }
-      setResult(parseEdgeIntakeResult(payload, workspaceId));
+      const confirmed = parseEdgeIntakeResult(payload, workspaceId);
+      setResult(confirmed);
+      // Re-read the authorized server-rendered interaction list after confirmed intake.
+      router.refresh();
     } catch (err) {
       setFailure("retry");
       setError(err instanceof Error ? err.message : "The intelligence runtime is unavailable. Retry the same request.");
