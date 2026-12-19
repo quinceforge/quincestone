@@ -29,6 +29,27 @@ describe("Edge runtime transport", () => {
     expect(response.status).toBe(409);
     expect(response.headers.get("retry-after")).toBe("10");
   });
+  it("does not forward internal error details or extra upstream fields", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      error: { code: "runtime_failure", message: "internal fixture detail", stack: "fixture stack" },
+      debug: "fixture diagnostic",
+    }), { status: 500 })));
+    const response = await forwardWorkspaceEdge(input);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: { code: "runtime_failure", message: "The intelligence runtime could not complete this request." },
+    });
+  });
+  it.each(["unrecognized_error", "constructor", "invalid_message"])("fails closed for unknown or status-mismatched upstream code (%s)", async code => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      error: { code, message: "internal fixture detail" },
+    }), { status: 500 })));
+    const response = await forwardWorkspaceEdge(input);
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: { code: "invalid_runtime_response", message: "The intelligence runtime could not confirm intake. Retry the same request." },
+    });
+  });
   it.each(["not JSON", "null", "[]", "{}", '{"duplicate":true}'])("never returns success for malformed upstream output (%s)", async body => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
     expect((await forwardWorkspaceEdge(input)).status).toBe(502);
