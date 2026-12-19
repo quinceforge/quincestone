@@ -50,8 +50,9 @@ describe("App-hosted password recovery", () => {
     expect(verifyOtp).toHaveBeenCalledTimes(1);
   });
 
-  it.each([{ origin: "https://evil.invalid" }, { origin: "null" }, { "sec-fetch-site": "cross-site" }])("rejects cross-origin requests", async (headers) => {
-    expect((await POST(post(undefined, headers as Record<string, string>))).status).toBe(403);
+  const rejectedHeaders: Record<string, string>[] = [{ origin: "https://evil.invalid" }, { origin: "null" }, { "sec-fetch-site": "cross-site" }];
+  it.each(rejectedHeaders)("rejects cross-origin requests", async (headers) => {
+    expect((await POST(post(undefined, headers))).status).toBe(403);
     expect(verifyOtp).not.toHaveBeenCalled();
   });
 
