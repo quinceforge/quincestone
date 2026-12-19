@@ -51,7 +51,7 @@ describe("Edge trusted client address", () => {
     expect(trustedClientAddress(headers({ "cf-connecting-ip": "203.0.113.7" }))).toBe("203.0.113.7");
     expect(trustedClientAddress(headers({ "cf-connecting-ip": "2001:DB8::1" }))).toBe("[2001:db8::1]");
   });
-  it.each([
+  it.each<Record<string, string>>([
     { "x-forwarded-for": "198.51.100.1" },
     { "x-real-ip": "198.51.100.1" },
     { "true-client-ip": "198.51.100.1" },
