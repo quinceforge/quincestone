@@ -2,7 +2,7 @@ import { EdgeRunPanel } from "@/components/EdgeRunPanel";
 import { createClient } from "@/lib/supabase/server";
 import type { WorkspaceContext } from "@/lib/workspace-context";
 
-export async function InteractionsPage({ context, scoped = false }: { context: WorkspaceContext; scoped?: boolean }) {
+export async function InteractionsPage({ context }: { context: WorkspaceContext; scoped?: boolean }) {
   const supabase = await createClient();
   const { data: interactions, error } = await supabase
     .from("interactions")
@@ -19,7 +19,7 @@ export async function InteractionsPage({ context, scoped = false }: { context: W
       <h1>Interactions</h1>
       <p className="lede">Customer demand enters Quincestone as an interaction. Edge now turns that interaction into a governed intent, qualification, policy decision, workflow route, proposed action and recorded outcome.</p>
 
-      <EdgeRunPanel workspace={scoped ? context.workspace.slug : undefined} />
+      <EdgeRunPanel key={context.workspace.id} workspace={context.workspace.slug} workspaceId={context.workspace.id} />
 
       {error ? <p role="alert">These records could not be loaded. Try refreshing the page.</p> : hasData ? (
         <div className="record-list" aria-label="Recent customer interactions">
@@ -36,9 +36,9 @@ export async function InteractionsPage({ context, scoped = false }: { context: W
         </div>
       ) : (
         <div className="panel panel-empty">
-          <div className="panel-kicker">Production state</div>
+          <div className="panel-kicker">Workspace state</div>
           <h2>No interactions yet</h2>
-          <p className="empty">There is no production interaction data available for this workspace. Run a governed Edge interaction above to create the first operational record.</p>
+          <p className="empty">There are no recorded interactions for this business. Run a governed Edge interaction above to create the first operational record.</p>
         </div>
       )}
     </section>
