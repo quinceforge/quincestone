@@ -21,13 +21,29 @@ The unifying principle is:
 
 The Corporate/Shop relationship is frozen in [QEU 1.0](19_QEU_PHASE_1_FREEZE.md): one Quincestone visual constitution expressed through distinct Institution and Commerce modes.
 
+## Approved palette
+
+| Color | Value |
+| --- | --- |
+| Absolute Black | `#080808` |
+| Architectural White | `#FAFAFA` |
+| Titanium | `#8D9196` |
+| Platinum | `#DCE0E4` |
+| Graphite | `#25272B` |
+| Deep Oxide | `#263A35` |
+
+Shop, Admin and legacy Account opt into this palette through the shared
+semantic tokens. Use Architectural White for primary text on dark surfaces,
+Platinum for secondary text, and Titanium for muted text. Graphite grounds
+navigation panels and footers. Deep Oxide is a supporting surface color.
+
 ## Character
 
 QVS communicates intelligence, precision, trust, calm, authority, commerce, infrastructure, judgment, craft, momentum, and human control.
 
 The signature is:
 
-**Warm ivory. Deep carbon. Mineral teal. Editorial scale. Operational precision. Thin structural lines. Restrained geometry. Clear hierarchy. Intelligent motion. Calm authority.**
+**Editorial scale. Operational precision. Thin structural lines. Restrained geometry. Clear hierarchy. Intelligent motion. Calm authority.**
 
 Do not introduce crypto aesthetics, neon, glassmorphism, decorative dashboards, generic SaaS feature-card grids, rainbow/AI gradients, fake metrics, fabricated reviews/urgency, or animation without communicative purpose.
 
