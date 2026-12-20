@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { runEdgePipeline } from "../_shared/edge-pipeline.ts";
 import { EDGE_INTAKE_ERROR_MESSAGES, EdgeIntakeError, readEdgeJson } from "../_shared/edge-intake.ts";
 
-const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" } });
+const json = (body: unknown, status = 200, extraHeaders: Record<string, string> = {}) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS", "access-control-expose-headers": "retry-after", ...extraHeaders } });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json(null, 204);
@@ -41,7 +41,8 @@ Deno.serve(async (req) => {
     return json(await runEdgePipeline({ admin, workspace, message, customerId, idempotencyKey, source: "app" }));
   } catch (error) {
     if (error instanceof EdgeIntakeError) {
-      return json({ error: { code: error.code, message: EDGE_INTAKE_ERROR_MESSAGES[error.code] } }, error.status);
+      return json({ error: { code: error.code, message: EDGE_INTAKE_ERROR_MESSAGES[error.code] } }, error.status,
+        error.code === "interaction_in_progress" ? { "retry-after": "5" } : {});
     }
     console.error(JSON.stringify({ code: "workspace_edge_failed", error: error instanceof Error ? error.message : "unknown" }));
     return json({ error: { code: "runtime_failure", message: "The workspace intelligence runtime could not complete this request." } }, 500);
