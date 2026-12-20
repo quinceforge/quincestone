@@ -1,0 +1,40 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DiscoveryReadiness } from "../src/pages/DiscoveryReadiness";
+const { rpc } = vi.hoisted(()=>({rpc:vi.fn()}));
+vi.mock("../src/lib/supabase",()=>({isSupabaseConfigured:true,supabase:{rpc}}));
+const reference = "11111111-1111-4111-8111-111111111111";
+afterEach(()=>{rpc.mockReset();vi.unstubAllGlobals()});
+function fill() {
+  render(<MemoryRouter><DiscoveryReadiness/></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText("Your name"),{target:{value:"Pilot Tester"}});
+  fireEvent.change(screen.getByLabelText("Work email"),{target:{value:"pilot@example.com"}});
+  fireEvent.change(screen.getByLabelText("Business name"),{target:{value:"Example merchant"}});
+  fireEvent.change(screen.getByLabelText("Product JSONL"),{target:{value:'{"item_id":"PRIVATE_SAMPLE_DO_NOT_TRANSMIT"}'}});
+  fireEvent.click(screen.getByRole("checkbox"));
+}
+describe("discovery request",()=>{
+  it("retains inputs on failure and reuses the same request id on retry",async()=>{
+    vi.stubGlobal("crypto",{randomUUID:()=>reference});
+    rpc.mockResolvedValueOnce({data:null,error:{message:"unavailable"}}).mockResolvedValueOnce({data:reference,error:null});
+    fill();
+    fireEvent.click(screen.getByRole("button",{name:"Request human review"}));
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("Business name")).toHaveValue("Example merchant");
+    fireEvent.click(screen.getByRole("button",{name:"Request human review"}));
+    await screen.findByText("Review requested.");
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc.mock.calls[0][1].request_id).toBe(rpc.mock.calls[1][1].request_id);
+    expect(JSON.stringify(rpc.mock.calls[0][1])).not.toContain("PRIVATE_SAMPLE_DO_NOT_TRANSMIT");
+    expect(rpc.mock.calls[0][0]).toBe("submit_discovery_readiness");
+  });
+  it("does not report success from a malformed or empty reference",async()=>{
+    vi.stubGlobal("crypto",{randomUUID:()=>reference});
+    rpc.mockResolvedValue({data:null,error:null});
+    fill();fireEvent.click(screen.getByRole("button",{name:"Request human review"}));
+    await waitFor(()=>expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.queryByText("Review requested.")).toBeNull();
+  });
+});

@@ -18,3 +18,7 @@ Status: PLANNED. Dependency: #186 (exact inspected head 5c3b9cd4e948c9fa3018a7a8
 - BLOCKED: canonical Stripe account eligibility, jurisdiction, sandbox credentials, signed-in order ownership and approved non-production environment. No production changes authorized.
 
 Provider references to validate before implementation: https://docs.stripe.com/agentic-commerce and https://docs.stripe.com/payments/machine.
+
+## Discovery readiness pilot (PR #187 reconciliation)
+- The bounded Edge intake and local feed-format preflight are a separate, earlier stage; see [implementation and evidence](discovery-readiness-pilot.md). Merchant evidence is unverified and a review request cannot authorize distribution, checkout, payment or a paid engagement.
+- The database reconciliation is a release candidate only. Do not activate until exact-head CI, database replay, non-production runtime, ingress abuse control and independent acceptance are recorded. Preserve #185 and #186 gates.

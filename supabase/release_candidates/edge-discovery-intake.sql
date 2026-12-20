@@ -1,0 +1,85 @@
+-- RELEASE CANDIDATE ONLY: not an applied or tracked migration.
+-- Generate a new migration after CLI availability and independent acceptance.
+-- Depends on tracked 20260913131725_assessment_human_review_control_plane.sql.
+-- Existing assessment_requests is the canonical record; no duplicate store.
+begin;
+-- Retain legacy anonymous insert capability only for public input columns.
+-- Prevent a direct anonymous caller setting ID, assessment_status or review fields.
+revoke insert on public.assessment_requests from anon;
+grant insert(name,email,company,website,message,company_site) on public.assessment_requests to anon;
+-- Operator-only SELECT is enforced by the existing assessment_requests_platform_read RLS policy.
+grant select on public.assessment_requests to authenticated;
+create or replace function public.submit_discovery_readiness(request_id uuid, payload jsonb)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  merchant_name text; merchant_email text; merchant_company text; merchant_website text;
+  observation jsonb; observed_keys text[] := '{}'; observed_key text; observed_state text; evidence text;
+  answers jsonb := '{}'::jsonb; feed jsonb; feed_state text; rows_count integer; valid_count integer;
+  summary text; new_id uuid; existing public.assessment_requests%rowtype;
+begin
+  if request_id is null or payload is null or jsonb_typeof(payload) is distinct from 'object' or octet_length(payload::text)>10000
+    or payload->'consent' is distinct from 'true'::jsonb or coalesce(payload->>'company_site','') <> '' then
+    raise exception 'invalid request' using errcode='22023';
+  end if;
+  if jsonb_typeof(payload->'name') is distinct from 'string' or jsonb_typeof(payload->'email') is distinct from 'string'
+    or jsonb_typeof(payload->'company') is distinct from 'string' or jsonb_typeof(payload->'website') is distinct from 'string' then
+    raise exception 'invalid business details' using errcode='22023';
+  end if;
+  merchant_name:=btrim(payload->>'name'); merchant_email:=lower(btrim(payload->>'email')); merchant_company:=btrim(payload->>'company'); merchant_website:=btrim(payload->>'website');
+  if char_length(merchant_name) not between 2 and 100 or char_length(merchant_company) not between 2 and 120
+    or char_length(merchant_email) not between 3 and 254 or merchant_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+    or char_length(merchant_website)>300 or (merchant_website<>'' and merchant_website !~ '^https?://[^[:space:]/@?#]+([/?#][^[:space:]]*)?$') then
+    raise exception 'invalid business details' using errcode='22023';
+  end if;
+  if payload->'review'->>'kind' is distinct from 'discovery_readiness_v1' then raise exception 'invalid review kind' using errcode='22023'; end if;
+  if jsonb_typeof(payload->'review'->'observations') is distinct from 'array' then raise exception 'invalid observations' using errcode='22023'; end if;
+  if jsonb_array_length(payload->'review'->'observations')<>7 then raise exception 'seven observations required' using errcode='22023'; end if;
+  for observation in select value from jsonb_array_elements(payload->'review'->'observations') loop
+    observed_key:=observation->>'key'; observed_state:=observation->>'state'; evidence:=btrim(coalesce(observation->>'evidence',''));
+    if jsonb_typeof(observation) is distinct from 'object' or jsonb_typeof(observation->'key') is distinct from 'string'
+      or jsonb_typeof(observation->'state') is distinct from 'string' or jsonb_typeof(observation->'evidence') is distinct from 'string'
+      or observed_key not in ('identity','products','policies','offers','access','market','visibility') or observed_key=any(observed_keys)
+      or observed_state not in ('observed','missing','not_assessed') or char_length(evidence)>160
+      or (observed_state<>'not_assessed' and evidence='') or (observed_state='not_assessed' and evidence<>'') then
+      raise exception 'invalid observation' using errcode='22023';
+    end if;
+    observed_keys:=array_append(observed_keys,observed_key);
+    answers:=answers||jsonb_build_object(observed_key,observed_state||case when evidence<>'' then ': '||evidence else '' end);
+  end loop;
+  feed:=payload->'review'->'feed'; feed_state:=feed->>'status';
+  if jsonb_typeof(feed) is distinct from 'object' or jsonb_typeof(feed->'status') is distinct from 'string'
+     or feed_state not in ('not_assessed','invalid','format_checks_passed')
+     or jsonb_typeof(feed->'rows') is distinct from 'number' or jsonb_typeof(feed->'validRows') is distinct from 'number'
+     or (feed->>'rows') !~ '^[0-9]{1,3}$' or (feed->>'validRows') !~ '^[0-9]{1,3}$' then
+    raise exception 'invalid feed summary' using errcode='22023';
+  end if;
+  rows_count:=(feed->>'rows')::integer; valid_count:=(feed->>'validRows')::integer;
+  if rows_count>500 or valid_count>rows_count
+    or (feed_state='not_assessed' and (rows_count<>0 or valid_count<>0))
+    or (feed_state='format_checks_passed' and (rows_count=0 or rows_count<>valid_count))
+    or (feed_state='invalid' and rows_count>0 and rows_count=valid_count) then
+    raise exception 'inconsistent feed summary' using errcode='22023';
+  end if;
+  answers:=answers||jsonb_build_object('feed_summary',feed_state||': '||valid_count||' of '||rows_count||' rows; merchant-supplied, not verified');
+  summary:=jsonb_build_object('version',1,'kind','discovery_readiness_v1','answers',answers,
+    'report',jsonb_build_object('priority','UNVERIFIED MERCHANT INTAKE','flags',jsonb_build_array('Discovery readiness','No provider approval'),'recommendation','Human review required: inspect business evidence, catalogue and eligibility. A paid pilot needs separately agreed terms.'))::text;
+  if char_length(summary)>2000 then raise exception 'review summary too long' using errcode='22023'; end if;
+  -- Same opaque client-generated UUID + same canonical input = safe retry. Different input is rejected.
+  insert into public.assessment_requests(id,name,email,company,website,message,company_site,assessment_status)
+  values(request_id,merchant_name,merchant_email,merchant_company,merchant_website,summary,'','human_review')
+  on conflict(id) do nothing returning id into new_id;
+  if new_id is not null then return new_id; end if;
+  select * into existing from public.assessment_requests where id=request_id;
+  if not found or existing.name is distinct from merchant_name or existing.email is distinct from merchant_email
+    or existing.company is distinct from merchant_company or existing.website is distinct from merchant_website or existing.message is distinct from summary then
+    raise exception 'request conflict' using errcode='22023';
+  end if;
+  return request_id;
+end;
+$$;
+revoke all on function public.submit_discovery_readiness(uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.submit_discovery_readiness(uuid,jsonb) to anon,authenticated;
+-- A public intake RPC deliberately has no account/session requirement; it may only create
+-- a bounded human-review request. No reads, approvals, payments, or provider calls are exposed.
+-- Release gate: durable ingress abuse control and concurrency/negative SQL acceptance.
+commit;

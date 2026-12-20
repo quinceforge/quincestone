@@ -1,0 +1,22 @@
+# Edge discovery readiness — PR #187 reconciliation
+Status: IMPLEMENTED source candidate, production activation BLOCKED.
+2026-12-20. Baseline PR #187 head 9239ad5a0a641281e745ca49668bb79eae3d3990, stacked on #186; main 490afc78a465afff89bcfa807f7dd740e0d81c22. Keep #185 strategy and #186 publication/payment prerequisites. This is discovery intake only; no checkout, distribution, autonomous crawling, ranking, payment or provider activation.
+ 
+## Vertical contract
+- Corporate Edge /edge/discovery is a public pre-engagement tool. The business may enter evidence plus public product JSONL. Feed data stays local; bounded summary only is submitted.
+- The report is merchant-supplied, unverified, no computed authority; only human review can approve a next step.
+- Candidate RPC uses existing assessment_requests, default human_review, an opaque UUID for exact retry, enforce allowlist and bounded inputs, no public reads.
+- Existing Admin queue already parses message.answers and message.report. Operator selection requires both the existing RLS policy and authenticated SELECT grant.
+- The SQL source is deliberately a release candidate outside tracked migrations, pending Supabase CLI generation, disposable PostgreSQL replay, rate-control and independent acceptance. Do not run on production.
+- Real provider feed submission remains subject to #187 original catalogue publication gates and jurisdiction/eligibility. No externally supplied merchant catalogue is treated as Shop stock.
+
+## Live read-only evidence
+- quincestone production: assessment_requests and decide_assessment_review exist; submit_public_form does not; authenticated has no table SELECT grant even though operator RLS policy exists. anon has broad INSERT. This is a pre-existing release gap, not repaired on hosted database.
+- quincestone dev: assessment_requests exists but neither submit_public_form nor decide_assessment_review exists; anon INSERT and authenticated SELECT grants absent. Dev schema must reconcile with tracked migrations before pilot.
+- Do not apply Quincestone migration to a misidentified project; reconcile the approved non-production route and exact migration ledger first.
+- Remote full clone blocked by TLS trust chain; local checkout and complete pnpm check unavailable. Use exact candidate CI and independent reviewer.
+
+## Merchant pilot
+Scope pilot selection only after the merchant confirms a real public website, authorized catalogue, verified target markets/currency and source of stock/prices. Record separately agreed paid scope and acceptance criteria. No claims of rankings, acceptance, payment or commerce outcomes are made. Customer identities, private commercial terms and outreach records are not stored in this public source repository.
+
+Required gates: exact-head CI, independent review, disposable PostgreSQL SQL fixtures (authorization, duplicate matching/conflict with concurrent calls, direct-column bypass, malformed input), canonical Dev schema and runtime, browser accessibility/mobile/error retry, durable abuse control, explicit production release approval.

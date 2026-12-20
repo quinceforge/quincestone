@@ -4,10 +4,24 @@ import { decideAssessment } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-function parseAssessment(message: string) {
+type ParsedAssessment = { answers: Record<string, string>; report: { score?: number; priority?: string; flags?: string[]; recommendation?: string } };
+function parseAssessment(message: string): ParsedAssessment {
   try {
-    const parsed = JSON.parse(message) as { answers?: Record<string, string>; report?: { score?: number; priority?: string; flags?: string[]; recommendation?: string } };
-    return { answers: parsed.answers ?? {}, report: parsed.report ?? {} };
+    const parsed: unknown = JSON.parse(message);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { answers: {}, report: {} };
+    const entry = parsed as { answers?: unknown; report?: unknown; kind?: unknown };
+    const rawAnswers = entry.answers;
+    const answers = rawAnswers && typeof rawAnswers === "object" && !Array.isArray(rawAnswers)
+      ? Object.fromEntries(Object.entries(rawAnswers).filter(([, value]) => typeof value === "string").slice(0, 25)) as Record<string, string> : {};
+    // These fields are public-supplied preliminary context, not an approval or verified finding.
+    const rawReport = entry.report && typeof entry.report === "object" && !Array.isArray(entry.report) ? entry.report as Record<string, unknown> : {};
+    const report = {
+      score: entry.kind !== "discovery_readiness_v1" && typeof rawReport.score === "number" && Number.isFinite(rawReport.score) ? rawReport.score : undefined,
+      priority: entry.kind === "discovery_readiness_v1" ? "UNVERIFIED DISCOVERY INTAKE" : typeof rawReport.priority === "string" ? rawReport.priority : undefined,
+      flags: Array.isArray(rawReport.flags) ? rawReport.flags.filter((value): value is string => typeof value === "string").slice(0, 12) : [],
+      recommendation: typeof rawReport.recommendation === "string" ? rawReport.recommendation : undefined,
+    };
+    return { answers, report };
   } catch {
     return { answers: {}, report: {} };
   }
@@ -24,7 +38,7 @@ export default async function AssessmentsPage() {
   const history = (assessments ?? []).filter((item) => ["approved", "rejected"].includes(item.assessment_status));
 
   return <main className="main"><div className="content">
-    <div className="header"><div><div className="eyebrow">EDGE / HUMAN REVIEW</div><h1>Assessment control plane.</h1><p className="lede">Every public Edge assessment arrives here as a structured recommendation. Operators review the evidence, add judgment, and decide what happens next.</p></div><div className="status"><div className="status-label">Authority</div><div className="status-value">Operator</div></div></div>
+    <div className="header"><div><div className="eyebrow">EDGE / HUMAN REVIEW</div><h1>Assessment control plane.</h1><p className="lede">Public Edge submissions are unverified inputs. Operators inspect evidence, add judgment, and decide what happens next.</p></div><div className="status"><div className="status-label">Authority</div><div className="status-value">Operator</div></div></div>
     <div className="notice"><strong>AI proposes. Humans decide.</strong><span>Approval, requested changes and rejection are durable decisions and are audited server-side. No public assessment can approve itself.</span></div>
     {error ? <div className="section"><h2>Queue unavailable</h2><p className="lede">{error.message}</p></div> : <>
       <div className="grid"><section className="section"><span className="nav-label">WAITING</span><h2>{queue.length}</h2><p>Assessments awaiting platform judgment.</p></section><section className="section"><span className="nav-label">APPROVED</span><h2>{history.filter((x) => x.assessment_status === "approved").length}</h2><p>Assessments cleared for the next governed step.</p></section><section className="section"><span className="nav-label">REJECTED</span><h2>{history.filter((x) => x.assessment_status === "rejected").length}</h2><p>Assessments closed without approval.</p></section></div>
