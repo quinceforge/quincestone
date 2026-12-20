@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (fullName.length < 2 || fullName.length > MAX_NAME) {
     return NextResponse.json({ error: { code: "invalid_name", message: "Customer name must be between 2 and 160 characters." } }, { status: 400 });
   }
-  if (email.length > MAX_EMAIL || !/^\S+@\S+\.\S+$/.test(email)) {
+  if (email.length > MAX_EMAIL || !/^[^@\s]+@[^@\s]+[.][^@\s]+$/.test(email)) {
     return NextResponse.json({ error: { code: "invalid_email", message: "A valid customer email is required." } }, { status: 400 });
   }
   if (message.length < 3 || message.length > MAX_MESSAGE) {
@@ -42,60 +42,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: { code: "configuration_error", message: "The intelligence runtime is not configured." } }, { status: 500 });
   }
 
+  // Do not send named intake to an older runtime which would ignore customer details.
+  // Enable only after the atomic intake migration and Edge function are verified together.
+  if (process.env.EDGE_ATOMIC_CUSTOMER_INTAKE_ENABLED !== "true") {
+    return NextResponse.json({ error: { code: "configuration_error", message: "Atomic customer intake is not configured." } }, { status: 503 });
+  }
+
   const supabase = await createClient();
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token || session.user?.id !== context.user.id) {
     return NextResponse.json({ error: { code: "unauthorized", message: "Your session is no longer valid." } }, { status: 401 });
   }
 
-  let customerId: string;
-  const existingCustomer = await supabase
-    .from("customers")
-    .select("id, full_name")
-    .eq("workspace_id", context.workspace.id)
-    .eq("email", email)
-    .maybeSingle();
-
-  if (existingCustomer.error) {
-    return NextResponse.json({ error: { code: "customer_lookup_failed", message: "The customer record could not be loaded." } }, { status: 500 });
-  }
-  if (existingCustomer.data?.id) {
-    customerId = existingCustomer.data.id as string;
-    if (existingCustomer.data.full_name !== fullName) {
-      const { error: updateError } = await supabase
-        .from("customers")
-        .update({ full_name: fullName })
-        .eq("id", customerId)
-        .eq("workspace_id", context.workspace.id);
-      if (updateError) {
-        return NextResponse.json({ error: { code: "customer_update_failed", message: "The customer record could not be updated." } }, { status: 500 });
-      }
-    }
-  } else {
-    const { data: customer, error: customerError } = await supabase
-      .from("customers")
-      .insert({ workspace_id: context.workspace.id, full_name: fullName, email })
-      .select("id")
-      .single();
-
-    if (customerError || !customer) {
-      if (customerError?.code === "23505") {
-        const retry = await supabase
-          .from("customers")
-          .select("id")
-          .eq("workspace_id", context.workspace.id)
-          .eq("email", email)
-          .maybeSingle();
-        if (retry.data?.id) customerId = retry.data.id as string;
-        else return NextResponse.json({ error: { code: "customer_create_failed", message: "The customer could not be created." } }, { status: 500 });
-      } else {
-        return NextResponse.json({ error: { code: "customer_create_failed", message: "The customer could not be created." } }, { status: 500 });
-      }
-    } else {
-      customerId = customer.id as string;
-    }
-  }
-
   return forwardWorkspaceEdge({ baseUrl, anonKey, accessToken: session.access_token,
-    workspaceId: context.workspace.id, customerId, message, idempotencyKey });
+    workspaceId: context.workspace.id, customer: { full_name: fullName, email }, message, idempotencyKey });
 }
