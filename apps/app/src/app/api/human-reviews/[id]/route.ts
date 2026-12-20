@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentWorkspace } from "@/lib/workspace-context";
-import { readWorkspaceIntake } from "@/lib/edge-workspace-runtime";
+import { createClient } from "../../../../lib/supabase/server";
+import { getCurrentWorkspace } from "../../../../lib/workspace-context";
+import { readWorkspaceIntake } from "../../../../lib/edge-workspace-runtime";
 
 const DECISIONS = new Set(["approved", "rejected", "resolved"]);
 
