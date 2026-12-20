@@ -1,7 +1,7 @@
 "use client";
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Image from "next/image";
 import { ShopLink as Link, ShopNavLink as NavLink } from "../lib/navigation";
 
 import { departments } from "../lib/departments";
@@ -10,7 +10,7 @@ const account = "https://app.quincestone.com";
 const worlds = departments.map(({ id, label }) => [label, `/${id}`] as const);
 
 function Lockup() {
-  return <span className="qs-lockup"><Image src="/quincestone-mark.svg" alt="" width={25} height={25} /><strong>QUINCESTONE</strong><i>SHOP</i></span>;
+  return <span className="qs-lockup"><QuincestoneWordmark className="shop-wordmark" /><i>SHOP</i></span>;
 }
 
 export function ShopLayout({ children }: { children: ReactNode }) {

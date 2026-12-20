@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
-<title id="title">Quincestone Q mark</title>
-<rect width="256" height="256" rx="40" fill="#25272B"/>
-<circle cx="116" cy="116" r="62" fill="none" stroke="#FAFAFA" stroke-width="18"/>
-<path d="M150 150l42 42" fill="none" stroke="#FAFAFA" stroke-width="18" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 137 137" role="img" aria-label="Quincestone" fill="#FAFAFA" fill-rule="evenodd"><rect width="137" height="137" fill="#080808"/><g transform="translate(13 13) scale(0.8102189781021898)"><path d="M43 0H137V96.25H98.5V35.75H83.5V66.25L43 31.25Z"/><path d="M0 38H25.5L104.25 117V137H0ZM40.5 63.5V101.5H58.25V81.5Z"/></g></svg>

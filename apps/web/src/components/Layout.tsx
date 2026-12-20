@@ -5,7 +5,7 @@ import "../p2-interaction.css";
 import "../web-reconciliation.css";
 import "../footer-mobile-architecture.css";
 import { CorporateFooter } from "./CorporateFooter";
-import { QuincestoneWordmark } from "../../../../packages/ui/src/brand-signature";
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 type Item={label:string;to:string;description:string;external?:boolean};
 const searchItems:Item[]=[
