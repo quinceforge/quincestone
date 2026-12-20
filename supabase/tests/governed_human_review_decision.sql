@@ -86,4 +86,52 @@ begin
    raise exception 'decision transaction, actor or action boundary failed';
  end if;
 end $$;
+-- Verify the canonical service lifecycle separately from real provider dispatch.
+-- Hosted Dev may omit the historical runtime migration; CI must exercise it.
+do $$
+declare signature text;
+begin
+  foreach signature in array array[
+    'public.claim_action_execution(uuid)',
+    'public.complete_action_execution(uuid,text,jsonb)',
+    'public.fail_action_execution(uuid,text,text,text,timestamptz,text)'
+  ] loop
+    if not has_function_privilege('service_role',signature,'EXECUTE')
+       or has_function_privilege('authenticated',signature,'EXECUTE')
+       or has_function_privilege('anon',signature,'EXECUTE') then
+      raise exception 'canonical service lifecycle grants incorrect: %', signature;
+    end if;
+  end loop;
+end $$;
+select set_config('t.action_id',(
+  select id::text from public.action_executions
+  where human_review_id=current_setting('t.review_one')::uuid
+),true);
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+do $$
+declare
+  action_id uuid := current_setting('t.action_id')::uuid;
+  claimed public.action_executions;
+  completed public.action_executions;
+begin
+  claimed := public.claim_action_execution(action_id);
+  if claimed.status is distinct from 'running' or claimed.attempt_count is distinct from 1 then
+    raise exception 'canonical service lifecycle claim failed';
+  end if;
+  completed := public.complete_action_execution(action_id,'synthetic-ci-reference','{"fixture":true}'::jsonb);
+  if completed.status is distinct from 'succeeded'
+     or completed.provider_reference is distinct from 'synthetic-ci-reference' then
+    raise exception 'canonical service lifecycle completion failed';
+  end if;
+end $$;
+reset role;
+do $$ begin
+  if (select count(*) from public.events
+      where aggregate_id=current_setting('t.action_id')::uuid
+        and event_type='action.executed' and actor_type='system' and actor_id is null)<>1 then
+    raise exception 'canonical service lifecycle completion event missing';
+  end if;
+end $$;
+-- No provider is invoked; all fixture rows are rolled back.
 rollback;
