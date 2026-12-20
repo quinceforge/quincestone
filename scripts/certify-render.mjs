@@ -322,14 +322,14 @@ try {
       try {
         await page.goto("http://127.0.0.1:4175/products");
         await page.getByRole("link",{name:/Certification travel fixture/}).waitFor();
-        await page.getByLabel("Currency",{exact:true}).selectOption("USD");
+        await page.getByRole("combobox",{name:"Currency",exact:true}).selectOption("USD");
         assert.equal(await page.getByRole("link",{name:/Certification home fixture/}).count(),0);
         await page.getByLabel("Search products").fill("graphite travel");
         await page.getByRole("link",{name:/Certification travel fixture/}).click();
         await page.getByRole("heading",{name:"Certification travel fixture",exact:true}).waitFor();
         assert.equal(await page.getByRole("button",{name:"Choose an option",exact:true}).isEnabled(),false);
         await page.getByRole("radio",{name:/Graphite/i}).check();
-        await page.getByLabel("Quantity",{exact:true}).selectOption("2");
+        await page.getByRole("combobox",{name:"Quantity",exact:true}).selectOption("2");
         if(width===390||width===1440)await capture(page,width+"-shop-fixture-product");
         assert.ok((await geometry(page)).scrollWidth<=width+2,"Populated product overflow");
         await page.getByRole("button",{name:"Add to bag",exact:true}).click();
@@ -337,7 +337,8 @@ try {
         await page.getByRole("link",{name:"Bag, 2 items",exact:true}).click();
         await page.getByRole("link",{name:"Certification travel fixture",exact:true}).waitFor();
         assert.match(await page.locator(".qs3-summary-row strong").textContent(),/36\.00/);
-        await page.getByLabel("Quantity",{exact:true}).selectOption("3");
+        await page.getByRole("combobox",{name:/Quantity for Certification travel fixture/i}).selectOption("3");
+        await page.locator(".qs3-summary-row strong").filter({hasText:/54\.00/}).waitFor();
         assert.match(await page.locator(".qs3-summary-row strong").textContent(),/54\.00/);
         if(width===390||width===1440)await capture(page,width+"-shop-fixture-bag");
         assert.ok((await geometry(page)).scrollWidth<=width+2,"Populated bag overflow");

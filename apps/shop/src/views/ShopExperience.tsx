@@ -97,7 +97,7 @@ export function ShopCartExperience() {
             {line.product?<Link to={`/product/${line.product.slug}`}><strong>{line.product.name}</strong></Link>:<strong>Product no longer available</strong>}
             <span>{line.variant?variantLabel(line.variant):"Remove to continue checkout"}</span>
             {isPriced(line.variant)?<span>{money(line.variant.price_amount,line.variant.currency)} each</span>:<span>Price unavailable</span>}
-            <div className="qs2-quantity"><label>Quantity<select value={line.quantity} disabled={busy} onChange={event=>updateCart(cart.map(item=>item.variantId===line.variantId?{...item,quantity:Number(event.target.value)}:item))}>{Array.from({length:MAX_CART_QUANTITY},(_,i)=>i+1).map(n=><option key={n}>{n}</option>)}</select></label><button type="button" disabled={busy} onClick={()=>updateCart(cart.filter(item=>item.variantId!==line.variantId))}>Remove</button></div>
+            <div className="qs2-quantity"><label>Quantity<select aria-label={`Quantity for ${line.product?.name || "unavailable product"}${line.variant ? ", " + variantLabel(line.variant) : ""}`} value={line.quantity} disabled={busy} onChange={event=>updateCart(cart.map(item=>item.variantId===line.variantId?{...item,quantity:Number(event.target.value)}:item))}>{Array.from({length:MAX_CART_QUANTITY},(_,i)=>i+1).map(n=><option key={n}>{n}</option>)}</select></label><button type="button" disabled={busy} onClick={()=>updateCart(cart.filter(item=>item.variantId!==line.variantId))}>Remove</button></div>
           </div>{isPriced(line.variant)&&<strong className="qs3-line-total">{money(line.variant.price_amount*line.quantity,line.variant.currency)}</strong>}
         </article>;
       })}
