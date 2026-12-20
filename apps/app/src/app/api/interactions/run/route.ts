@@ -11,6 +11,10 @@ export async function POST(request: Request) {
   const parsed = await readWorkspaceIntake(request);
   if (!parsed.ok) return parsed.response;
   const { input, workspace } = parsed;
+  // Named intake must never silently fall back to a different business.
+  if (!workspace?.trim()) {
+    return NextResponse.json({ error: { code: "invalid_workspace", message: "Select a business before submitting customer intake." } }, { status: 400 });
+  }
   const context = await getCurrentWorkspace(workspace);
   if (!context) {
     return NextResponse.json({ error: { code: "unauthorized", message: "An authenticated workspace is required." } }, { status: 401 });
@@ -19,8 +23,8 @@ export async function POST(request: Request) {
   const fullName = typeof input.full_name === "string" ? input.full_name.trim() : "";
   const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
   const message = typeof input.message === "string" ? input.message.trim() : "";
-  const idempotencyKey = input.idempotency_key === undefined ? crypto.randomUUID()
-    : typeof input.idempotency_key === "string" ? input.idempotency_key.trim() : null;
+  // A server-generated key cannot be recovered by a caller after a lost response.
+  const idempotencyKey = typeof input.idempotency_key === "string" ? input.idempotency_key.trim() : null;
 
   if (fullName.length < 2 || fullName.length > MAX_NAME) {
     return NextResponse.json({ error: { code: "invalid_name", message: "Customer name must be between 2 and 160 characters." } }, { status: 400 });
