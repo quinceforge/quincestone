@@ -99,14 +99,17 @@ try {
         const menu=page.getByRole("button",{name:"Open menu",exact:true});
         await menu.click();
         assert.equal(await page.evaluate(()=>document.body.style.overflow),"hidden");
-        assert.ok(await page.locator("#mobile-panel a").first().evaluate(el=>document.activeElement===el));
+        assert.ok(await page.locator("#mobile-panel button").first().evaluate(el=>document.activeElement===el));
         await page.getByRole("button",{name:"Close menu",exact:true}).click();
         assert.equal(await menu.getAttribute("aria-expanded"),"false");
         await menu.click(); await page.keyboard.press("Escape");
         assert.ok(await menu.evaluate(el=>document.activeElement===el));
         assert.notEqual(await page.evaluate(()=>document.body.style.overflow),"hidden");
         assert.equal(await menu.getAttribute("aria-expanded"),"false");
-        await menu.click(); await page.locator("#mobile-panel").getByRole("link",{name:"Edge",exact:true}).click();
+        await menu.click();
+        const panel=page.locator("#mobile-panel");
+        await panel.getByRole("button",{name:"Products",exact:true}).click();
+        await panel.getByRole("link",{name:/Edge/}).click();
         assert.equal(new URL(page.url()).pathname,"/edge");
         assert.equal(await page.locator(".marketing-menu").getAttribute("aria-expanded"),"false");
       } else {
@@ -115,7 +118,7 @@ try {
         assert.equal(new URL(page.url()).pathname,"/discover");
         await page.getByRole("button",{name:"Search",exact:true}).click();
         await page.locator("#site-search").fill("Edge");
-        assert.equal(await page.locator("#corporate-search").getByRole("link").count(),1);
+        assert.ok(await page.locator("#corporate-search a[href='/edge']").isVisible());
         await page.locator("#site-search").fill("zzznodestination");
         assert.ok(await page.getByRole("status").isVisible());
         await capture(page,width+"-search-empty");
@@ -123,8 +126,7 @@ try {
         assert.equal(await page.locator("#corporate-search").count(),0);
       }
       await page.locator("footer").scrollIntoViewIfNeeded();
-      if(width<=640) await page.locator(".corporate-footer__nav--mobile summary").filter({hasText:"Platform"}).click();
-      await page.locator("footer").getByRole("link",{name:"Platform",exact:true}).click();
+      await page.locator("footer .corporate-footer__group--platform").getByRole("link",{name:"Overview",exact:true}).click();
       assert.equal(await page.evaluate(()=>scrollY),0);
       return {wordmark:svg,menu:"open/close/Escape/route checked where available",scrollReset:0};
     });

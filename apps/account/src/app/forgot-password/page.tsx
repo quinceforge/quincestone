@@ -1,5 +1,6 @@
 "use client";
-import { AccountAuthBrand } from "../../components/account-auth-brand";
+
+import { QuincestoneQMark } from "@quincestone/ui/brand-signature";
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
@@ -12,7 +13,7 @@ export default function ForgotPasswordPage() {
   const [message, setMessage] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+    event.preventDefault(); if (busy) return;
     setBusy(true); setError(""); setMessage("");
     const supabase = createClient();
     const callback = new URL("/callback", window.location.origin);
@@ -23,5 +24,5 @@ export default function ForgotPasswordPage() {
     setBusy(false);
   }
 
-  return <main className="auth-page"><section className="auth-card"><AccountAuthBrand /><h1>Reset your password</h1><p>Enter your account email and we’ll send a secure recovery link.</p><form onSubmit={submit}><label>Email<input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>{error ? <p className="form-error" role="alert">{error}</p> : null}{message ? <p className="form-message" role="status">{message}</p> : null}<button className="primary-button" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button></form><p className="auth-foot"><Link href="/sign-in">Back to sign in</Link></p></section></main>;
+  return <main className="auth-page"><section className="auth-card" data-busy={busy}><QuincestoneQMark className="auth-emblem" aria-hidden="true" /><h1>Reset your password</h1><p>Enter your account email and we’ll send a secure recovery link.</p><form onSubmit={submit} aria-busy={busy}><label>Email<input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>{error ? <p className="form-error" role="alert">{error}</p> : null}{message ? <p className="form-message" role="status">{message}</p> : null}<button className="primary-button" disabled={busy}>{busy && <span className="auth-spinner" aria-hidden="true"/>}{busy ? "Sending…" : "Send reset link"}</button></form><p className="auth-foot"><Link href="/sign-in">Back to sign in</Link></p></section></main>;
 }
