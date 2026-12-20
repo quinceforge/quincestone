@@ -3,6 +3,13 @@
 -- from verified Auth, never from a client-supplied field. No browser grants.
 -- Existing customer names are intentionally preserved; a replay must not edit
 -- a customer record. Any intake collision aborts the entire customer transaction.
+-- Hosted projects do not necessarily inherit service-role table privileges.
+-- Grant only the columns needed by the service-only atomic intake function.
+-- PostgreSQL FOR SHARE requires UPDATE privilege on at least one column;
+-- grant only a timestamp column, never workspace/user/role or identity keys.
+grant select (workspace_id,user_id), update (created_at) on public.workspace_members to service_role;
+grant select (id,workspace_id,email), insert (workspace_id,full_name,email), update (updated_at) on public.customers to service_role;
+
 create or replace function public.edge_intake_receive_customer(
   target_workspace_id uuid,
   target_actor_id uuid,
