@@ -38,3 +38,18 @@ describe("discovery request",()=>{
     expect(screen.queryByText("Review requested.")).toBeNull();
   });
 });
+
+describe("free readiness summary",()=>{
+  it("generates a local result without contact details, consent or a database request",()=>{
+    render(<MemoryRouter><DiscoveryReadiness/></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Product JSONL"),{target:{value:'{"item_id":"PRIVATE_SAMPLE"}'}});
+    fireEvent.click(screen.getByRole("button",{name:"Show free summary"}));
+    const summary=screen.getByLabelText("Your local summary (select and copy)") as HTMLTextAreaElement;
+    expect(summary.value).toContain("Inspect and document");
+    expect(summary.value).not.toContain("PRIVATE_SAMPLE");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(screen.getByRole("button",{name:"Request human review"})).toBeDisabled();
+    fireEvent.click(screen.getByRole("button",{name:"Hide free summary"}));
+    expect(screen.queryByLabelText("Your local summary (select and copy)")).toBeNull();
+  });
+});

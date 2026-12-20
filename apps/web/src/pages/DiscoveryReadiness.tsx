@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { applySeo } from "../seo";
-import { buildReview, checks, publicUrl, reviewObservations, validateFeed, type Observation, type Observations } from "../lib/discovery-readiness";
+import { buildFreeSummary, buildReview, checks, publicUrl, reviewObservations, validateFeed, type Observation, type Observations } from "../lib/discovery-readiness";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import "../discovery-readiness.css";
 
@@ -18,6 +18,7 @@ export function DiscoveryReadiness() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
+  const [showSummary, setShowSummary] = useState(false);
   const pending = useRef<{ id: string; payload: string } | null>(null);
   const inFlight = useRef(false);
   const result = useMemo(() => validateFeed(feed), [feed]);
@@ -46,6 +47,7 @@ export function DiscoveryReadiness() {
     <fieldset disabled={busy}><legend>Evidence checklist</legend><p>Record what you have inspected. Evidence without an observation remains unassessed; observations are merchant-supplied, not independently verified.</p>{checks.map(([key,label,description])=><div key={key} className="discovery-check"><div><label htmlFor={key+"-state"}>{label}</label><p>{description}</p></div><select id={key+"-state"} value={observations[key]?.state ?? "not_assessed"} onChange={e=>update(key,{state:e.target.value as Observation["state"]})}><option value="not_assessed">Not assessed</option><option value="observed">Observed</option><option value="missing">Missing</option></select><label><span className="sr-only">{label} evidence</span><input placeholder="Public evidence or observation" maxLength={160} value={observations[key]?.evidence ?? ""} onChange={e=>update(key,{evidence:e.target.value})} /></label></div>)}
     <p role="status">Observed: {review.filter(x=>x.state==="observed").length} · Missing: {review.filter(x=>x.state==="missing").length} · Unassessed: {review.filter(x=>x.state==="not_assessed").length}</p></fieldset>
     <fieldset disabled={busy}><legend>Product feed format</legend><p>Optional JSONL, up to 500 product records and 200,000 characters. Raw product data remains in this browser; only summary counts are included with your review request. Do not paste secrets or private customer information.</p><label htmlFor="discovery-feed">Product JSONL</label><textarea id="discovery-feed" rows={7} maxLength={200001} value={feed} onChange={e=>setFeed(e.target.value)} /><p role="status">{result.status.replaceAll("_"," ")} · {result.validRows} of {result.rows} rows pass local checks. This is not complete provider validation.</p>{result.issues.length > 0 && <ul className="discovery-issues">{result.issues.map((issue,i)=><li key={i}>Row {issue.row}, {issue.field}: {issue.message}</li>)}</ul>}<p><a href="https://developers.openai.com/commerce/specs/file-upload/products" target="_blank" rel="noreferrer">Published product feed schema</a></p></fieldset>
+    <section className="discovery-summary" aria-labelledby="discovery-summary-title"><h2 id="discovery-summary-title">Free readiness summary</h2><p>Generate a local summary of your checklist and format results. No business details, account or submission required.</p><button className="button" type="button" aria-expanded={showSummary} aria-controls="discovery-summary-output" onClick={()=>setShowSummary(value=>!value)}>{showSummary?"Hide free summary":"Show free summary"}</button><div id="discovery-summary-output" hidden={!showSummary}>{showSummary && <><label htmlFor="discovery-summary-text">Your local summary (select and copy)</label><textarea id="discovery-summary-text" readOnly rows={12} value={buildFreeSummary(observations,result)}/></>}</div></section>
     <label className="discovery-consent"><input type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)} /> I agree to share the entered business details, evidence and summary with Quincestone for human review.</label>
     <p>Requesting a review does not create a subscription or charge. A paid pilot will require separately agreed scope and terms.</p>
     {error && <p role="alert" className="discovery-error">{error}</p>}

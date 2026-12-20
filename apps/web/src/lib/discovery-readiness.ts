@@ -68,3 +68,27 @@ export function buildReview(input: Observations, feed: FeedResult) {
     recommendation: "Human review of business evidence, offer accuracy, market requirements and product-feed format. No ranking or provider acceptance is implied.",
   };
 }
+
+// A cost-free, local summary: no contact data, raw product records, or evidence text.
+export function buildFreeSummary(input: Observations, feed: FeedResult): string {
+  const observations = reviewObservations(input);
+  const order = { missing: 0, not_assessed: 1, observed: 2 } as const;
+  const sorted = [...observations].sort((a, b) => order[a.state] - order[b.state]);
+  const next = { missing: "Fix identified gap", not_assessed: "Inspect and document", observed: "Verify and retain evidence" } as const;
+  const lines = [
+    "Quincestone Edge — Free readiness summary",
+    "Local self-assessment only; no provider approval, ranking or verified website inspection.",
+    "",
+    "Catalogue format: " + feed.status.replaceAll("_", " "),
+    "Rows passing local checks: " + feed.validRows + " / " + feed.rows,
+    "",
+    "Prioritized next steps:",
+    ...sorted.map(item => "- " + item.label + ": " + next[item.state]),
+  ];
+  if (feed.issues.length) {
+    lines.push("", "Sample format issues (up to 20):");
+    lines.push(...feed.issues.slice(0, 20).map(issue => (issue.row ? "Row " + issue.row : "Input") + " — " + issue.field + ": " + issue.message));
+  }
+  lines.push("", "Contact Quincestone if you want a scoped human review. No account or payment is required for this local check.");
+  return lines.join("\n");
+}
