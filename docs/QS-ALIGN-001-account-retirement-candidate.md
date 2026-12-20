@@ -8,9 +8,11 @@ This candidate is based on PR #203, not canonical main. It removes the standalon
 | --- | --- |
 | / | /account |
 | /sign-in, /sign-up, /forgot-password | same App paths |
-| /reset-password | /reset-password (App recovery compatibility) |
-| /callback | /callback (App-generated authorization links) |
+| /reset-password | /forgot-password (request a fresh App recovery link) |
+| /callback | /sign-in with reissue guidance; new App links use /callback |
 | /profile, /addresses, /notifications, /orders, /orders/:id, /orders/returns, /payments, /saved, /security, /settings, /support | /account plus corresponding path |
+
+The candidate now includes a host-bound GET/HEAD-only redirect adapter in App. It strips all previous query parameters (including authentication codes, tokens and return destinations), rejects legacy writes, and maps known Personal pages to their corresponding App paths. A legacy bookmark to a valid order UUID is retained; unrecognized paths fall back to /account. Attach the old domain to App only after the exact candidate is deployed and verified; do not enable a blanket Vercel redirect that bypasses this adapter.
 
 Historical architecture records describe the previous topology and must not be used to restore the removed deployment. QS-ALIGN-001 remains the transition authority. The source candidate is not an authorization to merge or deploy without independent acceptance.
 
