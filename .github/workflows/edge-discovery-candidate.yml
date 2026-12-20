@@ -46,11 +46,13 @@ jobs:
           create schema private;
           create table auth.users(id uuid primary key);
           create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
-          grant usage on schema auth,private to anon,authenticated;
+          grant usage on schema auth to anon,authenticated;
+          grant usage on schema private to authenticated;
           grant execute on function auth.uid() to anon,authenticated;
           SQL
           for file in \
             supabase/migrations/20260812143117_create_public_submission_tables.sql \
+            supabase/migrations/20260812143125_calendar_integration.sql \
             supabase/migrations/20260906231015_platform_admin_authority_p18.sql \
             supabase/migrations/20260906232657_platform_audit_p18.sql \
             supabase/migrations/20260913131725_assessment_human_review_control_plane.sql \
@@ -62,8 +64,20 @@ jobs:
           done
           # Two independent client connections use the same opaque request identifier.
           # The first holds its transaction briefly so a simultaneous retry can exercise the conflict path.
+          # Issue a synthetic operator-authorized invitation without printing its value.
+          race_token="$(psql_fixture -Aqt <<'SQL'
+          insert into auth.users(id) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+          insert into public.platform_admins(user_id,role,active) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','operator',true);
+          begin;
+          set local role authenticated;
+          set local request.jwt.claim.sub='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+          select public.issue_discovery_pilot_invite('race@example.com',true);
+          commit;
+          SQL
+          )"
+          test "${#race_token}" = 64
           race_request() {
-            psql_fixture -v delay="$1" <<'SQL'
+            psql_fixture -v delay="$1" -v token="$race_token" <<'SQL'
           begin;
           set local role anon;
           select public.submit_discovery_readiness(
@@ -72,7 +86,7 @@ jobs:
               'review',jsonb_build_object('kind','discovery_readiness_v1','observations',
                 (select jsonb_agg(jsonb_build_object('key',key,'state','not_assessed','evidence','') order by key)
                  from unnest(array['identity','products','policies','offers','access','market','visibility']) as values_list(key)),
-                'feed',jsonb_build_object('status','not_assessed','rows',0,'validRows',0))));
+                'feed',jsonb_build_object('status','not_assessed','rows',0,'validRows',0))), :'token');
           select pg_sleep(:delay);
           commit;
           SQL
@@ -93,8 +107,11 @@ jobs:
                   and email='race@example.com' and assessment_status='human_review')<>1 then
               raise exception 'concurrent retry did not persist exactly one unapproved request';
             end if;
-            if (select sum(request_count) from private.assessment_intake_quota where scope='global') is distinct from 1::bigint then
+            if (select sum(request_count) from private.assessment_intake_quota where scope='global' and subject_key='discovery') is distinct from 1::bigint then
               raise exception 'concurrent retry consumed quota more than once';
+            end if;
+            if (select count(*) from private.discovery_pilot_invites where bound_request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc' and used_at is not null)<>1 then
+              raise exception 'concurrent retry did not consume exactly one invite';
             end if;
           end $$;
           SQL

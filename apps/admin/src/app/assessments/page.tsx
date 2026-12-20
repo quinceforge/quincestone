@@ -1,6 +1,7 @@
 import { requirePlatformRole } from "@/lib/platform-authority";
 import { createClient } from "@/lib/assessment";
 import { decideAssessment } from "./actions";
+import { DiscoveryInviteForm } from "./discovery-invite-form";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export default async function AssessmentsPage() {
   return <main className="main"><div className="content">
     <div className="header"><div><div className="eyebrow">EDGE / HUMAN REVIEW</div><h1>Assessment control plane.</h1><p className="lede">Public Edge submissions are unverified inputs. Operators inspect evidence, add judgment, and decide what happens next.</p></div><div className="status"><div className="status-label">Authority</div><div className="status-value">Operator</div></div></div>
     <div className="notice"><strong>AI proposes. Humans decide.</strong><span>Approval, requested changes and rejection are durable decisions and are audited server-side. No public assessment can approve itself.</span></div>
+    <section className="section"><h2>Merchant pilot invitations</h2><DiscoveryInviteForm /></section>
     {error ? <div className="section"><h2>Queue unavailable</h2><p className="lede">{error.message}</p></div> : <>
       <div className="grid"><section className="section"><span className="nav-label">WAITING</span><h2>{queue.length}</h2><p>Assessments awaiting platform judgment.</p></section><section className="section"><span className="nav-label">APPROVED</span><h2>{history.filter((x) => x.assessment_status === "approved").length}</h2><p>Assessments cleared for the next governed step.</p></section><section className="section"><span className="nav-label">REJECTED</span><h2>{history.filter((x) => x.assessment_status === "rejected").length}</h2><p>Assessments closed without approval.</p></section></div>
       <section className="section"><div className="section-heading"><div><div className="eyebrow">REVIEW QUEUE</div><h2>Public Edge assessments</h2></div><span>{queue.length} active</span></div>
