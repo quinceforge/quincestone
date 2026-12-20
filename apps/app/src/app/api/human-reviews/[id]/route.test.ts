@@ -4,8 +4,8 @@ import { PATCH } from "./route";
 const mocks = vi.hoisted(() => ({
   getCurrentWorkspace: vi.fn(), createClient: vi.fn(), from: vi.fn(), rpc: vi.fn(), select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn(),
 }));
-vi.mock("@/lib/workspace-context", () => ({ getCurrentWorkspace: mocks.getCurrentWorkspace }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
+vi.mock("../../../../lib/workspace-context", () => ({ getCurrentWorkspace: mocks.getCurrentWorkspace }));
+vi.mock("../../../../lib/supabase/server", () => ({ createClient: mocks.createClient }));
 
 const id = "e7000000-0000-4000-8000-000000000001";
 const params = { params: Promise.resolve({ id }) };
