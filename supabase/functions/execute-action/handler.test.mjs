@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createExecutorHandler } from "./handler.mjs";
+import { classifyExecutionFailure, createExecutorHandler } from "./handler.mjs";
 
 const key = "test-only-service-role-credential";
 const id = "01234567-89ab-4cde-8fab-0123456789ab";
@@ -66,4 +66,21 @@ test("execution failures do not expose internal messages", async () => {
   assert.equal(result.status, 500);
   assert.deepEqual(await result.json(), { success: false, error: "Execution failed." });
   assert.deepEqual(calls, [id]);
+});
+
+test("provider success followed by persistence failure is unknown, never retryable", () => {
+  assert.deepEqual(classifyExecutionFailure("EXECUTION_PERSISTENCE_FAILED", true, "event-1"), { status: "unknown", retryable: false, reconciliation: true });
+});
+test("ambiguous provider request errors require reconciliation", () => {
+  for (const code of ["AbortError", "fetch failed", "Unexpected end of JSON input", "GOOGLE_UNAVAILABLE"]) {
+    assert.deepEqual(classifyExecutionFailure(code, true, null), { status: "unknown", retryable: false, reconciliation: true });
+  }
+});
+test("definitive auth and quota errors retain the retryable contract", () => {
+  for (const code of ["GOOGLE_AUTH_FAILED", "GOOGLE_RATE_LIMITED"]) {
+    assert.deepEqual(classifyExecutionFailure(code, true, null), { status: "retryable", retryable: true, reconciliation: true });
+  }
+});
+test("pre-dispatch invalid parameters remain failed", () => {
+  assert.deepEqual(classifyExecutionFailure("INVALID_ACTION_PARAMETERS", false, null), { status: "failed", retryable: false, reconciliation: false });
 });
