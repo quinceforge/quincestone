@@ -20,3 +20,9 @@ Status: IMPLEMENTED source candidate, production activation BLOCKED.
 Scope pilot selection only after the merchant confirms a real public website, authorized catalogue, verified target markets/currency and source of stock/prices. Record separately agreed paid scope and acceptance criteria. No claims of rankings, acceptance, payment or commerce outcomes are made. Customer identities, private commercial terms and outreach records are not stored in this public source repository.
 
 Required gates: exact-head CI, independent review, disposable PostgreSQL SQL fixtures (authorization, duplicate matching/conflict with concurrent calls, direct-column bypass, malformed input), canonical Dev schema and runtime, browser accessibility/mobile/error retry, durable abuse control, explicit production release approval.
+
+
+## Verification runner reconciliation
+- Canonical main quality uses GitHub-hosted ubuntu-24.04, pinned checkout, read-only permissions, and pnpm check. The old Blacksmith runner remains on the stacked ancestry; reuse the main quality job verbatim in this candidate. No change to main or parent PR #186.
+- Call the isolated PostgreSQL workflow from the recognized quality workflow using the explicit PR head SHA. The fixture checks exact Git HEAD before any SQL. Resolve service container ID only in step-scoped env. Run the existing authorization tests plus two independent connections using the same request UUID, asserting exactly one unapproved row.
+- The fixture intentionally runs on disposable PostgreSQL without hosted credentials. Its successful execution has not yet been observed. A successful replay still does not replace full Supabase/Dev schema and abuse-control acceptance.

@@ -5,12 +5,16 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
 jobs:
   quality:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.26.0
@@ -21,3 +25,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+
+  edge-discovery-fixture:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/edge-discovery-candidate.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha }}

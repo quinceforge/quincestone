@@ -1,13 +1,10 @@
 name: Edge discovery candidate
 on:
-  pull_request:
-    paths:
-      - 'apps/web/src/lib/discovery-readiness.ts'
-      - 'apps/web/src/pages/DiscoveryReadiness.tsx'
-      - 'apps/web/test/discovery-readiness*'
-      - 'apps/admin/src/app/assessments/page.tsx'
-      - 'supabase/release_candidates/edge-discovery-intake*.sql'
-      - '.github/workflows/edge-discovery-candidate.yml'
+  workflow_call:
+    inputs:
+      candidate_sha:
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -26,17 +23,18 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     env:
-      FIXTURE_CONTAINER: ${{ job.services.postgres.id }}
-      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+      CANDIDATE_SHA: ${{ inputs.candidate_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ inputs.candidate_sha }}
           persist-credentials: false
       - name: Verify exact candidate source
         run: test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
       - name: Replay candidate on isolated PostgreSQL fixture
         shell: bash
+        env:
+          FIXTURE_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
           psql_fixture() { docker exec -i "$FIXTURE_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d edge_discovery_fixture "$@"; }
@@ -60,4 +58,39 @@ jobs:
             echo "Replay $file"
             psql_fixture < "$file"
           done
-          echo 'Isolated intake and authorization fixture passed; not a full Supabase migration or production verification.'
+          # Two independent client connections use the same opaque request identifier.
+          # The first holds its transaction briefly so a simultaneous retry can exercise the conflict path.
+          race_request() {
+            psql_fixture -v delay="$1" <<'SQL'
+          begin;
+          set local role anon;
+          select public.submit_discovery_readiness(
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+            jsonb_build_object('name','Synthetic race tester','email','race@example.com','company','Example only','website','https://example.com','company_site','','consent',true,
+              'review',jsonb_build_object('kind','discovery_readiness_v1','observations',
+                (select jsonb_agg(jsonb_build_object('key',key,'state','not_assessed','evidence','') order by key)
+                 from unnest(array['identity','products','policies','offers','access','market','visibility']) as values_list(key)),
+                'feed',jsonb_build_object('status','not_assessed','rows',0,'validRows',0))));
+          select pg_sleep(:delay);
+          commit;
+          SQL
+          }
+          race_request 2 &
+          first_pid=$!
+          race_request 0 &
+          second_pid=$!
+          first_status=0; second_status=0
+          wait "$first_pid" || first_status=$?
+          wait "$second_pid" || second_status=$?
+          test "$first_status" = 0
+          test "$second_status" = 0
+          psql_fixture <<'SQL'
+          do $$ begin
+            if (select count(*) from public.assessment_requests
+                where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+                  and email='race@example.com' and assessment_status='human_review')<>1 then
+              raise exception 'concurrent retry did not persist exactly one unapproved request';
+            end if;
+          end $$;
+          SQL
+          echo 'Isolated intake, authorization and concurrent retry fixture passed; not a full Supabase migration or production verification.'
