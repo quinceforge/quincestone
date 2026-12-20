@@ -170,7 +170,21 @@ try {
       await page.locator("h1").first().waitFor();
       await page.evaluate(()=>document.fonts.ready);
       const geometryResult=await geometry(page);
-      assert.ok(geometryResult.scrollWidth<=width+2,"Shop horizontal overflow: "+JSON.stringify(geometryResult));
+      // Preserve the strict document gate and attach exact header/overflow geometry.
+      const shopGeometry=await page.evaluate(()=>{
+        const bounds=el=>{
+          const r=el.getBoundingClientRect(), s=getComputedStyle(el);
+          return {tag:el.tagName,class:el.getAttribute("class")||"",left:r.left,right:r.right,width:r.width,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,grid:s.gridTemplateColumns,gap:s.columnGap,minWidth:s.minWidth};
+        };
+        const viewport=document.documentElement.clientWidth;
+        const header=Array.from(document.querySelectorAll(".qs-shop-header,.qs-shop-header .qs-lockup,.qs-shop-utilities,.qs-shop-utilities > a,.qs-shop-utilities > button"))
+          .filter(el=>el.getBoundingClientRect().width>0).map(bounds);
+        const overflow=Array.from(document.querySelectorAll("body *"))
+          .filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&(r.right>viewport+2||r.left< -2);}).map(bounds).slice(0,30);
+        return {viewport,header,overflow};
+      });
+      assert.ok(geometryResult.scrollWidth<=width+2,"Shop horizontal overflow: "+JSON.stringify({...geometryResult,shopGeometry}));
+      assert.ok(shopGeometry.header.every(el=>el.left>=-2&&el.right<=shopGeometry.viewport+2),"Shop header control outside viewport: "+JSON.stringify(shopGeometry));
       assert.ok(geometryResult.headingVisible&&!geometryResult.headingOverflow,"Shop heading not visible or clipped");
       const contrast=await page.locator("h1").first().evaluate(h=>{
         const rgb=value=>(value.match(/[\d.]+/g)||[]).map(Number);
@@ -187,7 +201,7 @@ try {
       });
       assert.ok(contrast>=4.5,"Shop heading contrast "+contrast);
       if(width===320||width===390||width===1440)await capture(page,width+"-shop-home");
-      return {contrast,scrollWidth:geometryResult.scrollWidth};
+      return {contrast,scrollWidth:geometryResult.scrollWidth,headerGeometry:shopGeometry.header};
     });
     if(width===390||width===1440) await record(width+" Shop five department routes",async()=>{
       for(const department of ["drive","home","pet","travel","work"]){
