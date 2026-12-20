@@ -53,14 +53,23 @@ insert into public.commerce_variants(id,product_id,sku,status,price_amount,curre
 insert into public.commerce_suppliers(id,name,status) values ('f4000000-0000-4000-8000-000000000001','Synthetic supplier','approved');
 insert into public.commerce_supplier_products(supplier_id,variant_id,is_selected) values ('f4000000-0000-4000-8000-000000000001','f5000000-0000-4000-8000-000000000001',true);
 update public.commerce_product_qa set sourcing_status='verified',exact_sku_verified=true,sample_status='approved',quality_result='pass',functional_result='pass',packaging_result='pass',media_verification='approved',economics_approval=true,shipping_terms_approval=true,returns_warranty_approval=true,price_approval=true,content_approval=true,final_decision='ready' where product_id='f2000000-0000-4000-8000-000000000001';
-delete from storage.objects where bucket_id='commerce-product-media-private';
+-- Simulate a missing backing object with a temporary private catalog reference.
+-- Storage protects its metadata against direct deletion; leave that guard and
+-- the original object intact, and restore the synthetic reference by rollback.
+savepoint missing_private_object;
+update public.commerce_product_media
+ set storage_path='private/f2000000-0000-4000-8000-000000000001/f3000000-0000-4000-8000-000000000001.webp'
+ where id='f3000000-0000-4000-8000-000000000001';
 set local role authenticated;
-do $$ begin
+do $missing_private_object$ begin
  perform public.commerce_publish_reviewed_product('f2000000-0000-4000-8000-000000000001',now());
  raise exception 'missing private object allowed publication';
-exception when check_violation then null; end $$;
+exception when check_violation then
+ if sqlerrm <> 'Private media object missing' then raise; end if;
+end $missing_private_object$;
 reset role;
-insert into storage.objects(bucket_id,name) values ('commerce-product-media-private','private/f2000000-0000-4000-8000-000000000001/f3000000-0000-4000-8000-000000000001.png');
+rollback to savepoint missing_private_object;
+release savepoint missing_private_object;
 set local role authenticated;
 select public.commerce_publish_reviewed_product('f2000000-0000-4000-8000-000000000001',now());
 -- Simulate a retry after a lost response using a version older than the published row.
