@@ -54,7 +54,7 @@ export function reviewObservations(input: Observations) {
   return checks.map(([key, label]) => {
     const item = input[key];
     const evidence = typeof item?.evidence === "string" ? item.evidence.trim().slice(0, 160) : "";
-    const state = evidence && (item?.state === "observed" || item?.state === "missing") ? item.state : "not_assessed";
+    const state: Observation["state"] = evidence && (item?.state === "observed" || item?.state === "missing") ? item.state : "not_assessed";
     return { key, label, state, evidence: state === "not_assessed" ? "" : evidence };
   });
 }
