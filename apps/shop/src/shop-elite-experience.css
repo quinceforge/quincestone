@@ -26,3 +26,17 @@
 /* Pair the actual hero canvas and headline; never mask horizontal overflow. */
 .shop-shell .qs-elite-hero{background:var(--qs-bg-canvas);color:var(--qs-text-primary)}
 .shop-shell .qs-elite-hero h1{color:var(--qs-text-primary);overflow-wrap:break-word}
+
+/* Narrow homepage tracks must shrink with their content, including long words.
+   Preserve the full-bleed business section and let text wrap instead of clipping. */
+@media (max-width: 620px) {
+  .qs-elite-hero, .qs-elite-worlds > div, .qs-elite-readiness, .qs-elite-business,
+  .qs-elite-readiness dl div { grid-template-columns: minmax(0, 1fr); }
+  .qs-elite-hero > *, .qs-elite-release > *, .qs-elite-worlds > div > *,
+  .qs-elite-readiness > *, .qs-elite-readiness dl div > *, .qs-elite-business > *,
+  .qs-elite-section-head > * { min-width: 0; }
+  .qs-elite-hero-copy, .qs-elite-release, .qs-elite-worlds,
+  .qs-elite-readiness, .qs-elite-business, .qs-elite-catalog {
+    overflow-wrap: anywhere;
+  }
+}
