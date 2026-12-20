@@ -6,7 +6,7 @@ vi.mock("../src/lib/supabase", () => ({ isSupabaseConfigured: true, supabase: { 
 
 const payload = { name: "Synthetic prospect", email: "fixture@example.com", message: "Synthetic legacy submission", company_site: "" };
 const reference = "11111111-1111-4111-8111-111111111111";
-afterEach(() => rpc.mockReset());
+afterEach(() => { rpc.mockReset(); });
 
 describe("public submission contract", () => {
   it.each(["assessment_requests", "implementation_applications", "contact_messages"] as const)("accepts a confirmed reference for %s", async (kind) => {

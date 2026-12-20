@@ -59,6 +59,12 @@ jobs:
             supabase/migrations/20261206030000_platform_authority_rpc_boundary.sql \
             supabase/release_candidates/edge-discovery-intake.sql \
             supabase/release_candidates/edge-discovery-intake-test.sql; do
+            # Match the owner-authorized hosted Dev's zero effective Data API table grants.
+            if [[ "$file" == supabase/release_candidates/edge-discovery-intake.sql ]]; then
+              psql_fixture <<'SQL'
+          revoke all on public.assessment_requests,public.implementation_applications,public.contact_messages from public,anon,authenticated;
+          SQL
+            fi
             echo "Replay $file"
             psql_fixture < "$file"
           done

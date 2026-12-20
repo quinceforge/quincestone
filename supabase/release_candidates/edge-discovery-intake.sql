@@ -10,6 +10,11 @@ revoke insert(name,email,company,website,message,company_site) on public.assessm
 drop policy if exists "anonymous assessment insert" on public.assessment_requests;
 drop policy if exists "anonymous application insert" on public.implementation_applications;
 drop policy if exists "anonymous contact insert" on public.contact_messages;
+-- Hosted Dev revoked inherited Data API privileges. Restore only the queue
+-- read needed by Admin, through the existing caller-bound operator SELECT RLS.
+-- Neither ordinary authenticated users nor anonymous clients can see the rows.
+revoke select,update,delete,truncate,references,trigger on public.assessment_requests from public,anon,authenticated;
+grant select on public.assessment_requests to authenticated;
 -- Guard the canonical assessment queue across both direct legacy inserts and the RPC.
 -- Private operational counters are not a second merchant store. No public data access.
 create table if not exists private.assessment_intake_quota (

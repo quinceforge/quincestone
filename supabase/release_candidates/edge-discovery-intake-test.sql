@@ -1,5 +1,14 @@
 -- Disposable PostgreSQL fixture only. All synthetic records in these cases roll back.
 begin;
+do $$ begin
+  if not has_table_privilege('authenticated','public.assessment_requests','SELECT')
+    or has_any_column_privilege('anon','public.assessment_requests','SELECT')
+    or has_any_column_privilege('authenticated','public.assessment_requests','UPDATE')
+    or has_table_privilege('authenticated','public.assessment_requests','DELETE')
+    or not (select relrowsecurity from pg_class where oid='public.assessment_requests'::regclass) then
+    raise exception 'queue read privilege boundary incorrect';
+  end if;
+end $$;
 insert into auth.users(id) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 insert into public.platform_admins(user_id,role,active) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','operator',true);
 set local role authenticated;
