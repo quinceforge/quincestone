@@ -66,9 +66,10 @@ describe("Edge trusted client address", () => {
 
 type RpcResult = { data: unknown; error: { code?: string } | null };
 const interactionRow = { id: "int-1", customer_id: null, trace_id: "qn_int-1", status: "escalated", outcome: { status: "ready_for_review" } };
-function fixture(overrides: Partial<Record<"edge_intake_receive" | "edge_intake_receive_customer" | "edge_intake_claim" | "edge_intake_complete", RpcResult>> = {}, failingRead?: string) {
+function fixture(overrides: Partial<Record<"edge_intake_receive" | "edge_intake_receive_app" | "edge_intake_receive_customer" | "edge_intake_claim" | "edge_intake_complete", RpcResult>> = {}, failingRead?: string) {
   const defaults: Record<string, RpcResult> = {
     edge_intake_receive: { data: [{ interaction_id: "int-1", state: "received", duplicate: false }], error: null },
+    edge_intake_receive_app: { data: [{ interaction_id: "int-1", state: "received", duplicate: false }], error: null },
     edge_intake_receive_customer: { data: [{ interaction_id: "int-1", state: "received", duplicate: false, customer_id: "customer-1" }], error: null },
     edge_intake_claim: { data: [{ claim_token: "claim-1", attempt: 1, state: "processing" }], error: null },
     edge_intake_complete: { data: [{ state: "processed", trace_id: "qn_int-1", duplicate: false }], error: null },
@@ -157,7 +158,7 @@ describe("Edge recoverable intake pipeline", () => {
 describe("atomic Business customer intake pipeline", () => {
   const businessInput = (f: ReturnType<typeof fixture>): EdgePipelineInput => ({
     ...f.input, source: "app", installationId: null, channelSessionId: null,
-    customerIdentity: { actorId: "verified-actor", fullName: "Customer Name", email: "customer@example.invalid" },
+    actorId: "verified-actor", customerIdentity: { fullName: "Customer Name", email: "customer@example.invalid" },
   });
   it("creates the customer and receipt through one RPC before claim and processing", async () => {
     const f = fixture();
@@ -194,5 +195,39 @@ describe("atomic Business customer intake pipeline", () => {
     const f = fixture({ edge_intake_receive_customer: { data: [{ interaction_id: "int-1", state: "received", duplicate: false }], error: null } });
     await expect(runEdgePipeline(businessInput(f))).rejects.toThrow("CUSTOMER_RECEIPT_INVALID");
     expect(f.called()).toEqual(["edge_intake_receive_customer"]);
+  });
+});
+
+describe("actor-bound generic App receipt pipeline", () => {
+  const appInput = (f: ReturnType<typeof fixture>): EdgePipelineInput => ({
+    ...f.input, source: "app", installationId: null, channelSessionId: null,
+    actorId: "verified-actor",
+  });
+  it("never calls the unbound receipt for a verified App actor", async () => {
+    const f = fixture();
+    await expect(runEdgePipeline({ ...appInput(f), customerId: "known-customer" })).resolves.toMatchObject({ duplicate: false });
+    expect(f.called()).toEqual(["edge_intake_receive_app", "edge_intake_claim", "edge_intake_complete"]);
+    expect(f.rpc.mock.calls[0][1]).toEqual({
+      target_workspace_id: "workspace-1", target_actor_id: "verified-actor",
+      target_idempotency_key: "request-key-123456789", target_message: "Request a quote",
+      target_customer_id: "known-customer",
+    });
+  });
+  it("requires the verified actor before any RPC", async () => {
+    const f = fixture();
+    await expect(runEdgePipeline({ ...appInput(f), actorId: undefined })).rejects.toMatchObject({ code: "forbidden", status: 403 });
+    expect(f.called()).toEqual([]);
+  });
+  it.each([
+    ["QE403", "forbidden", 403], ["QE422", "invalid_customer_intake", 400], ["QE409", "idempotency_conflict", 409],
+  ] as const)("denies %s before claim", async (sqlstate, code, status) => {
+    const f = fixture({ edge_intake_receive_app: { data: null, error: { code: sqlstate } } });
+    await expect(runEdgePipeline(appInput(f))).rejects.toMatchObject({ code, status });
+    expect(f.called()).toEqual(["edge_intake_receive_app"]);
+  });
+  it("replays a completed App receipt without claiming twice", async () => {
+    const f = fixture({ edge_intake_receive_app: { data: [{ interaction_id: "int-1", state: "processed", duplicate: true }], error: null } });
+    await expect(runEdgePipeline(appInput(f))).resolves.toMatchObject({ duplicate: true });
+    expect(f.called()).toEqual(["edge_intake_receive_app"]);
   });
 });
