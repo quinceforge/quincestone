@@ -78,20 +78,30 @@ exception when invalid_text_representation then return false;
 end;
 $$;
 revoke all on function private.is_reserved_discovery_message(text) from public,anon,authenticated;
+-- Preserve legacy structured preliminary evidence in its intended canonical columns,
+-- separate from the human-reviewed report. Do not replay conflicting status changes.
+alter table public.assessment_requests
+  add column if not exists assessment_payload jsonb not null default '{}'::jsonb check (jsonb_typeof(assessment_payload)='object'),
+  add column if not exists assessment_report jsonb not null default '{}'::jsonb check (jsonb_typeof(assessment_report)='object');
+
 -- Reconcile the deployed web form contract without blindly replaying the
 -- conflicting pending migration. The three canonical tables remain unchanged.
 create or replace function public.submit_public_form(submission_kind text, payload jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare n text; e text; c text; w text; m text; reason text; submitted uuid;
+declare
+  n text; e text; c text; w text; m text; reason text; submitted uuid;
+  assessment jsonb; answers jsonb; report jsonb; pair record; flag jsonb;
+  saved_answers jsonb:='{}'::jsonb; saved_report jsonb:='{}'::jsonb; saved_payload jsonb:='{}'::jsonb;
 begin
   if submission_kind is null or submission_kind not in ('assessment_requests','implementation_applications','contact_messages')
-    or jsonb_typeof(payload) is distinct from 'object' or octet_length(payload::text)>10000
+    or jsonb_typeof(payload) is distinct from 'object'
     or coalesce(payload->>'company_site','')<>'' or jsonb_typeof(payload->'name') is distinct from 'string'
     or jsonb_typeof(payload->'email') is distinct from 'string' or jsonb_typeof(payload->'message') is distinct from 'string'
     or (payload ? 'company' and jsonb_typeof(payload->'company') is distinct from 'string')
     or (payload ? 'website' and jsonb_typeof(payload->'website') is distinct from 'string') then
     raise exception 'invalid request' using errcode='22023';
   end if;
+  if octet_length(payload::text)>24000 then raise exception 'combined assessment too long' using errcode='PT422'; end if;
   n:=btrim(payload->>'name'); e:=lower(btrim(payload->>'email')); c:=btrim(coalesce(payload->>'company',''));
   w:=btrim(coalesce(payload->>'website','')); m:=btrim(payload->>'message'); reason:=coalesce(payload->>'contact_reason','general');
   if char_length(n) not between 2 and 100 or char_length(e) not between 3 and 254
@@ -101,9 +111,45 @@ begin
     or char_length(m) not between 10 and 2000 or private.is_reserved_discovery_message(m) then
     raise exception 'invalid request' using errcode='22023';
   end if;
+  if payload ? 'assessment' then
+    if submission_kind<>'assessment_requests' or jsonb_typeof(payload->'assessment') is distinct from 'string' then
+      raise exception 'invalid structured assessment' using errcode='22023';
+    end if;
+    begin assessment:=(payload->>'assessment')::jsonb;
+    exception when invalid_text_representation then raise exception 'invalid structured assessment' using errcode='22023'; end;
+    answers:=assessment->'answers'; report:=assessment->'report';
+    if jsonb_typeof(assessment) is distinct from 'object' or assessment->'version' is distinct from '1'::jsonb
+      or jsonb_typeof(answers) is distinct from 'object' or jsonb_typeof(report) is distinct from 'object'
+      or assessment ? 'kind' then raise exception 'invalid structured assessment' using errcode='22023'; end if;
+    -- Store only actual assessment question answers; identity lives in the main row.
+    for pair in select key,value from jsonb_each(answers) loop
+      if pair.key not in ('name','email','company','website','digital_state','demand','leak','qualification','knowledge','policy','outcome')
+        or jsonb_typeof(pair.value) is distinct from 'string' or char_length(pair.value #>> '{}')>1200 then
+        raise exception 'invalid assessment answer' using errcode='22023';
+      end if;
+      if pair.key not in ('name','email','company','website') then
+        saved_answers:=saved_answers||jsonb_build_object(pair.key,pair.value);
+      end if;
+    end loop;
+    if jsonb_typeof(report->'score') is distinct from 'number' or report->>'score' !~ '^[0-9]{1,3}$'
+      or jsonb_typeof(report->'priority') is distinct from 'string' or report->>'priority' not in ('high','medium','foundational')
+      or jsonb_typeof(report->'recommendation') is distinct from 'string' or char_length(report->>'recommendation')>500
+      or report->>'status' is distinct from 'human_review' or jsonb_typeof(report->'flags') is distinct from 'array' then
+      raise exception 'invalid preliminary report' using errcode='22023';
+    end if;
+    if (report->>'score')::integer>100 or jsonb_array_length(report->'flags')>12 then
+      raise exception 'invalid preliminary report bounds' using errcode='22023';
+    end if;
+    for flag in select value from jsonb_array_elements(report->'flags') loop
+      if jsonb_typeof(flag) is distinct from 'string' or char_length(flag #>> '{}')>160 then raise exception 'invalid preliminary flag' using errcode='22023'; end if;
+    end loop;
+    saved_payload:=jsonb_build_object('version',1,'answers',saved_answers);
+    saved_report:=jsonb_build_object('status','human_review','score',report->'score','priority',report->'priority',
+      'flags',report->'flags','recommendation',report->'recommendation','source','merchant_supplied_unverified');
+  end if;
   if submission_kind='assessment_requests' then
-    insert into public.assessment_requests(name,email,company,website,message,company_site,assessment_status)
-      values(n,e,c,w,m,'','human_review') returning id into submitted;
+    insert into public.assessment_requests(name,email,company,website,message,company_site,assessment_status,assessment_payload,assessment_report)
+      values(n,e,c,w,m,'','human_review',saved_payload,saved_report) returning id into submitted;
   elsif submission_kind='implementation_applications' then
     insert into public.implementation_applications(name,email,company,website,message,company_site)
       values(n,e,c,w,m,'') returning id into submitted;

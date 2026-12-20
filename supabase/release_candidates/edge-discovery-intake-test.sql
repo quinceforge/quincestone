@@ -100,6 +100,14 @@ begin
     raise exception 'direct legacy insert allowed';
   exception when insufficient_privilege then null; end;
   begin
+    insert into public.implementation_applications(name,email,message) values('Synthetic tester','pilot@example.com','Legacy application text');
+    raise exception 'direct application insert allowed';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.contact_messages(name,email,message) values('Synthetic tester','pilot@example.com','Legacy contact text');
+    raise exception 'direct contact insert allowed';
+  exception when insufficient_privilege then null; end;
+  begin
     perform id from public.assessment_requests;
     raise exception 'anon read allowed';
   exception when insufficient_privilege then null; end;
@@ -115,9 +123,18 @@ begin
     perform public.submit_public_form('assessment_requests',jsonb_set(legacy,'{message}',to_jsonb('{"kind":"discovery\u005freadiness_v1"}'::text)));
     raise exception 'legacy RPC spoofed reserved discovery envelope';
   exception when invalid_parameter_value then null; end;
-  for i in 1..5 loop
+  begin
+    perform public.submit_public_form('assessment_requests',legacy||jsonb_build_object('assessment','not-json'));
+    raise exception 'malformed structured legacy assessment accepted';
+  exception when invalid_parameter_value then null; end;
+  for i in 1..4 loop
     if public.submit_public_form('assessment_requests',legacy) is null then raise exception 'legacy reference missing'; end if;
   end loop;
+  if public.submit_public_form('assessment_requests',legacy||jsonb_build_object('assessment',
+      jsonb_build_object('version',1,'answers',jsonb_build_object('name','Synthetic legacy','email','PILOT@example.com','company','Example only','qualification',repeat('a',1000),'outcome','Improve routing'),
+        'report',jsonb_build_object('status','human_review','score',42,'priority','medium','flags',jsonb_build_array('Qualification gap'),'recommendation','Review the routing'))::text)) is null then
+    raise exception 'actual structured legacy assessment did not persist';
+  end if;
   begin
     perform public.submit_public_form('assessment_requests',legacy);
     raise exception 'legacy email quota not enforced';
@@ -144,6 +161,18 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
 do $$ begin
   if exists(select 1 from public.assessment_requests where email='pilot@example.com') then raise exception 'ordinary authenticated user saw merchant data'; end if;
+  begin
+    insert into public.assessment_requests(name,email,message) values('Synthetic tester','pilot@example.com','Legacy assessment text');
+    raise exception 'authenticated direct assessment insert allowed';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.implementation_applications(name,email,message) values('Synthetic tester','pilot@example.com','Legacy application text');
+    raise exception 'authenticated direct application insert allowed';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.contact_messages(name,email,message) values('Synthetic tester','pilot@example.com','Legacy contact text');
+    raise exception 'authenticated direct contact insert allowed';
+  exception when insufficient_privilege then null; end;
   begin
     perform public.decide_assessment_review('dddddddd-dddd-4ddd-8ddd-dddddddddddd','approved');
     raise exception 'ordinary caller decided assessment';
@@ -193,6 +222,13 @@ do $$ begin
     raise exception 'rejected/retried request consumed quota or intake scopes mixed';
   end if;
   if not exists(select 1 from public.contact_messages where email='pilot@example.com' and contact_reason='technical') then raise exception 'contact reason lost'; end if;
+  if not exists(select 1 from public.assessment_requests where email='pilot@example.com'
+    and char_length(assessment_payload->'answers'->>'qualification')=1000
+    and assessment_payload->'answers'->>'outcome'='Improve routing'
+    and not (assessment_payload->'answers' ? 'email')
+    and assessment_report->>'source'='merchant_supplied_unverified' and assessment_report->>'score'='42') then
+    raise exception 'structured legacy assessment evidence or preliminary report lost';
+  end if;
 end $$;
 create function private.fixture_reject_audit() returns trigger language plpgsql as $$
 begin raise exception 'fixture audit unavailable' using errcode='P0001'; end $$;
@@ -251,6 +287,45 @@ do $$ begin
   if (select count(*) from public.assessment_requests where email like 'scope-%@example.com')<>60
     or (select request_count from private.assessment_intake_quota where scope='global' and subject_key='discovery') is distinct from 1 then
     raise exception 'global quota segregation failed';
+  end if;
+end $$;
+rollback;
+
+
+-- Separate rollback transaction: enforce operator issuance cap and revoke authority
+-- when the issuing operator is no longer active.
+begin;
+insert into auth.users(id) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+insert into public.platform_admins(user_id,role,active) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','operator',true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+do $$ begin
+  perform set_config('fixture.inactive_code',public.issue_discovery_pilot_invite('inactive@example.com',true),true);
+  for i in 1..19 loop perform public.issue_discovery_pilot_invite('cap-'||i||'@example.com',true); end loop;
+  begin
+    perform public.issue_discovery_pilot_invite('over-cap@example.com',true);
+    raise exception 'operator issuance cap bypassed';
+  exception when sqlstate 'PT429' then null; end;
+end $$;
+reset role;
+update public.platform_admins set active=false where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+do $$ declare body jsonb;
+begin
+  body:=jsonb_build_object('name','Synthetic tester','email','inactive@example.com','company','Example only','website','','company_site','','consent',true,
+    'review',jsonb_build_object('kind','discovery_readiness_v1','observations',
+      (select jsonb_agg(jsonb_build_object('key',item.key,'state','not_assessed','evidence','')) from unnest(array['identity','products','policies','offers','access','market','visibility']) as item(key)),
+      'feed',jsonb_build_object('status','not_assessed','rows',0,'validRows',0)));
+  begin
+    perform public.submit_discovery_readiness(gen_random_uuid(),body,current_setting('fixture.inactive_code'));
+    raise exception 'inactive issuer invitation accepted';
+  exception when sqlstate 'PT403' then null; end;
+end $$;
+reset role;
+do $$ begin
+  if (select count(*) from private.discovery_pilot_invites)<>20 or exists(select 1 from public.assessment_requests) then
+    raise exception 'issuance cap or inactive issuer invariant failed';
   end if;
 end $$;
 rollback;
