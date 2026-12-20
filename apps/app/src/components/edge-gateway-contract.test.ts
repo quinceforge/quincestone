@@ -54,6 +54,16 @@ describe("Edge trusted gateway boundary", () => {
     }
   });
 
+  it("binds both authenticated receipt paths to the verified actor", () => {
+    expect(workspaceSource).toContain("actorId: userData.user.id");
+    expect(workspaceSource).not.toContain("actorId: input.");
+    expect(pipelineSource).toContain('source === "app" && (!input.actorId');
+    expect(pipelineSource).toContain('"edge_intake_receive_app"');
+    expect(pipelineSource).toContain('"edge_intake_receive_customer"');
+    expect(pipelineSource.match(/target_actor_id: input\.actorId/g)).toHaveLength(2);
+    expect(source).not.toContain("actorId:");
+  });
+
   it("writes intake only through the transactional intake functions", () => {
     for (const fn of ["edge_intake_receive", "edge_intake_claim", "edge_intake_complete", "edge_intake_fail"]) {
       expect(pipelineSource).toContain(`"${fn}"`);

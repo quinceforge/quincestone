@@ -7,7 +7,8 @@ export type EdgePipelineInput = {
   workspace: { id: string; name: string; slug?: string };
   message: string;
   customerId?: string | null;
-  customerIdentity?: { actorId: string; fullName: string; email: string };
+  actorId?: string;
+  customerIdentity?: { fullName: string; email: string };
   installationId?: string | null;
   channelSessionId?: string | null;
   idempotencyKey: string;
@@ -58,7 +59,7 @@ type Completed = { state: string; trace_id: string | null; duplicate: boolean };
 async function rpc<T>(admin: AdminClient, fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await admin.rpc(fn, args);
   if (error) {
-    if (fn === "edge_intake_receive_customer") {
+    if (fn === "edge_intake_receive_customer" || fn === "edge_intake_receive_app") {
       if (error.code === "QE403") throw new EdgeIntakeError("forbidden", 403);
       if (error.code === "QE422") throw new EdgeIntakeError("invalid_customer_intake", 400);
     }
@@ -81,13 +82,16 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
   const installationId = input.installationId ?? null;
   let received: Received;
 
+  if (source === "app" && (!input.actorId || installationId !== null || input.channelSessionId != null)) {
+    throw new EdgeIntakeError("forbidden", 403);
+  }
   if (input.customerIdentity) {
     if (source !== "app" || customerId !== null || installationId !== null || input.channelSessionId != null) {
       throw new Error("INVALID_CUSTOMER_INTAKE_BINDING");
     }
     const atomic = await rpc<Received & { customer_id: string }>(admin, "edge_intake_receive_customer", {
       target_workspace_id: workspace.id,
-      target_actor_id: input.customerIdentity.actorId,
+      target_actor_id: input.actorId,
       target_full_name: input.customerIdentity.fullName,
       target_email: input.customerIdentity.email,
       target_idempotency_key: idempotencyKey,
@@ -96,6 +100,14 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
     if (typeof atomic.customer_id !== "string" || !atomic.customer_id) throw new Error("CUSTOMER_RECEIPT_INVALID");
     customerId = atomic.customer_id;
     received = atomic;
+  } else if (source === "app") {
+    received = await rpc<Received>(admin, "edge_intake_receive_app", {
+      target_workspace_id: workspace.id,
+      target_actor_id: input.actorId,
+      target_idempotency_key: idempotencyKey,
+      target_message: message,
+      target_customer_id: customerId,
+    });
   } else {
     received = await rpc<Received>(admin, "edge_intake_receive", {
       target_workspace_id: workspace.id,
