@@ -22,11 +22,11 @@ Browser-supplied workspace IDs, roles, customer identifiers, status fields, and 
 
 ## Human-review boundary
 
-`public.decide_human_review` is a `SECURITY INVOKER` transaction function. It requires an authenticated principal, validates the decision payload, locks the review row, requires workspace owner/admin authority through the database authorization helper, and mutates the review plus linked interaction/trace state atomically.
+The draft governed decision migration keeps `public.decide_human_review` as a `SECURITY INVOKER` wrapper. A narrowly granted `SECURITY DEFINER` implementation in the non-exposed `private` schema validates the authenticated identity, the decision and reason, locks the review and owner/admin membership, and validates and locks the linked workspace interaction and trace before mutation.
 
-The function is executable by `authenticated` only; `anon` and `public` execution are revoked. Because it runs as the invoker, the caller's RLS context remains active and the existing workspace-scoped RLS policies remain a final database boundary.
+The helper and wrapper are executable only by `authenticated` among API roles. The private helper's explicit checks are essential because it runs with its owner's privileges, not the caller's RLS context. Browser roles receive no direct review or action-execution write grants. The review, linked outcome, trace, canonical event and any authorized action are recorded within one database transaction. Authorization does not dispatch an external action.
 
-The application exposes human-review decisions through the authenticated server route. Direct RPC access cannot bypass authentication, workspace-admin checks, or table RLS.
+The authenticated App route additionally checks selected-workspace scope. A separate runtime acceptance gate is required before enabling provider execution or promoting the draft migration. The committed SQL fixture tests member/outsider denial, invalid inputs, terminal review conflict and actor-bound authorization without dispatch.
 
 ## RLS doctrine
 
