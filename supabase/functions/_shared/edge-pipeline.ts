@@ -57,7 +57,13 @@ type Completed = { state: string; trace_id: string | null; duplicate: boolean };
 
 async function rpc<T>(admin: AdminClient, fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await admin.rpc(fn, args);
-  if (error) throw edgeIntakeErrorFromSqlState(error.code) ?? new Error(`${fn.toUpperCase()}_FAILED`);
+  if (error) {
+    if (fn === "edge_intake_receive_customer") {
+      if (error.code === "QE403") throw new EdgeIntakeError("forbidden", 403);
+      if (error.code === "QE422") throw new EdgeIntakeError("invalid_customer_intake", 400);
+    }
+    throw edgeIntakeErrorFromSqlState(error.code) ?? new Error(`${fn.toUpperCase()}_FAILED`);
+  }
   const row = Array.isArray(data) ? data[0] : data;
   if (row === undefined || row === null) throw new Error(`${fn.toUpperCase()}_EMPTY`);
   return row as T;
