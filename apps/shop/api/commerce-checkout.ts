@@ -7,6 +7,8 @@ type Variant = { id: string; sku: string; price_amount: number | null; currency:
 type Order = { id: string; order_number: number; total_amount: number; currency: string; status: string; checkout_fingerprint: string };
 type Payment = { id: string; provider_checkout_session_id: string | null };
 type StripeSession = { id: string; url: string; status?: string };
+type Reservation = { status: "reserved" | "not_required" | "insufficient" };
+const reservationStatuses: ReadonlyArray<Reservation["status"]> = ["reserved", "not_required", "insufficient"];
 
 export class PersistenceError extends Error {}
 export class DuplicateError extends PersistenceError {}
@@ -18,6 +20,7 @@ export type CheckoutDependencies = {
   insertOrder(value: Record<string, unknown>): Promise<Order>;
   findOrder(attemptId: string): Promise<Order | null>;
   upsertItems(values: Array<Record<string, unknown>>): Promise<void>;
+  reserveInventory(orderId: string): Promise<Reservation>;
   insertPayment(value: Record<string, unknown>): Promise<Payment>;
   findPayment(orderId: string): Promise<Payment | null>;
   recordSession(paymentId: string, sessionId: string): Promise<void>;
@@ -115,6 +118,9 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     }
 
     await deps.upsertItems(lines.map((line) => ({ order_id: order.id, variant_id: line.variantId, sku: line.sku, product_name: line.productName, option_values: {}, quantity: line.quantity, unit_price_amount: line.unitAmount, line_total_amount: line.unitAmount * line.quantity, currency: line.currency })));
+    // The database holds tracked stock atomically for this order; the read above is only an early exit.
+    const reservation = await deps.reserveInventory(order.id);
+    if (reservation.status === "insufficient") return { status: 409, body: { error: "A product does not have verified availability." } };
     let payment: Payment;
     try {
       payment = await deps.insertPayment({ order_id: order.id, provider: "stripe", amount: order.total_amount, currency: order.currency, status: "pending", verified: false });
@@ -176,6 +182,12 @@ export function realDependencies(supabase: any, stripeSecret: string): CheckoutD
     async insertOrder(value) { const { data, error } = await supabase.from("commerce_orders").insert(value).select("id,order_number,total_amount,currency,status,checkout_fingerprint").single(); return required(data as Order | null, error, "Order insert failed"); },
     async findOrder(attemptId) { const { data, error } = await supabase.from("commerce_orders").select("id,order_number,total_amount,currency,status,checkout_fingerprint").eq("checkout_attempt_id", attemptId).maybeSingle(); if (error) throw new PersistenceError("Order lookup failed"); return data as Order | null; },
     async upsertItems(values) { const { error } = await supabase.from("commerce_order_items").upsert(values, { onConflict: "order_id,variant_id" }); if (error) throw new PersistenceError("Order item persistence failed"); },
+    async reserveInventory(orderId) {
+      const { data, error } = await supabase.rpc("commerce_reserve_order_inventory", { target_order: orderId, hold_minutes: 30 });
+      const status = (data as { status?: unknown } | null)?.status;
+      if (error || !reservationStatuses.includes(status as Reservation["status"])) throw new PersistenceError("Inventory reservation failed");
+      return { status: status as Reservation["status"] };
+    },
     async insertPayment(value) { const { data, error } = await supabase.from("commerce_payments").insert(value).select("id,provider_checkout_session_id").single(); return required(data as Payment | null, error, "Payment insert failed"); },
     async findPayment(orderId) { const { data, error } = await supabase.from("commerce_payments").select("id,provider_checkout_session_id").eq("order_id", orderId).eq("provider", "stripe").maybeSingle(); if (error) throw new PersistenceError("Payment lookup failed"); return data as Payment | null; },
     async recordSession(paymentId, sessionId) { const { data, error } = await supabase.from("commerce_payments").update({ provider_checkout_session_id: sessionId }).eq("id", paymentId).select("id").single(); required(data, error, "Payment session persistence failed"); },
