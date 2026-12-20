@@ -20,13 +20,14 @@ export function writeCart(items: CartItem[]) {
   localStorage.setItem("qs-commerce-cart", JSON.stringify(items));
   window.dispatchEvent(new Event("qs-cart-change"));
 }
-export function addToCart(variantId: string) {
+export function addToCart(variantId: string, quantity = 1) {
+  if (!variantId || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_CART_QUANTITY) return "Choose a valid quantity.";
   const items = readCart();
   const line = items.find(item => item.variantId === variantId);
-  if (line && line.quantity >= MAX_CART_QUANTITY) return "The maximum quantity for this product is in your bag.";
+  if (line && line.quantity + quantity > MAX_CART_QUANTITY) return "The maximum quantity for this product is in your bag.";
   if (!line && items.length >= MAX_CART_LINES) return "Your bag has reached its item limit.";
   try {
-    writeCart(line ? items.map(item => item.variantId === variantId ? {...item, quantity: item.quantity + 1} : item) : [...items, {variantId, quantity: 1}]);
+    writeCart(line ? items.map(item => item.variantId === variantId ? {...item, quantity: item.quantity + quantity} : item) : [...items, {variantId, quantity}]);
     return "Added to your bag.";
   } catch { return "Your bag could not be updated. Please check your browser storage."; }
 }

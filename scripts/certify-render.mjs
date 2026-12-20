@@ -299,6 +299,70 @@ try {
       return {departments:5,legacyRedirects:2,unknownStatus:404};
     });
 
+    await record(width+" Shop populated fixture journey",async()=>{
+      // The browser alone gets a synthetic catalogue; no hosted database, provider,
+      // account, order or payment is touched. All non-local traffic remains denied.
+      const fixtureId="11111111-1111-4111-8111-111111111111",v1="22222222-2222-4222-8222-222222222222",v2="33333333-3333-4333-8333-333333333333";
+      const base={id:fixtureId,slug:"certification-fixture",name:"Certification travel fixture",collection:"travel",description:"Controlled test fixture, not a product for sale.",currency:"USD",specs:[{label:"Material",value:"Fixture material"}],media_id:"fixture-media-1",asset_url:"/qs-shop-002/hero.webp",media_type:"product",sort_order:1,alt_text:"Editorial fixture image"};
+      const rows=[{...base,variant_id:v1,sku:"FIX-STD",option_values:{finish:"Standard"},price_amount:1200},{...base,variant_id:v2,sku:"FIX-GRAPHITE",option_values:{finish:"Graphite"},price_amount:1800},{...base,id:"fixture-eur",slug:"certification-home",name:"Certification home fixture",collection:"home",variant_id:"fixture-eur-v",sku:"FIX-EUR",option_values:{finish:"Standard"},currency:"EUR",price_amount:2000}];
+      const fixtureUrl="https://certification.invalid/rest/v1/commerce_catalog*";
+      const checkoutUrl="http://127.0.0.1:4175/api/commerce-checkout";
+      const requests=[];
+      await page.route(fixtureUrl,async route=>{
+        const headers={"access-control-allow-origin":"*","access-control-allow-headers":"authorization,apikey,x-client-info,content-type,range,range-unit,accept-profile,prefer","access-control-allow-methods":"GET,OPTIONS","access-control-expose-headers":"content-range"};
+        if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers});
+        assert.equal(route.request().method(),"GET");
+        return route.fulfill({status:200,headers,json:rows});
+      });
+      await page.route(checkoutUrl,async route=>{
+        assert.equal(route.request().method(),"POST");
+        requests.push(route.request().postDataJSON());
+        await route.fulfill({status:409,json:{error:"Fixture: availability changed. No checkout was created."}});
+      });
+      try {
+        await page.goto("http://127.0.0.1:4175/products");
+        await page.getByRole("link",{name:/Certification travel fixture/}).waitFor();
+        await page.getByLabel("Currency",{exact:true}).selectOption("USD");
+        assert.equal(await page.getByRole("link",{name:/Certification home fixture/}).count(),0);
+        await page.getByLabel("Search products").fill("graphite travel");
+        await page.getByRole("link",{name:/Certification travel fixture/}).click();
+        await page.getByRole("heading",{name:"Certification travel fixture",exact:true}).waitFor();
+        assert.equal(await page.getByRole("button",{name:"Choose an option",exact:true}).isEnabled(),false);
+        await page.getByRole("radio",{name:/Graphite/i}).check();
+        await page.getByLabel("Quantity",{exact:true}).selectOption("2");
+        if(width===390||width===1440)await capture(page,width+"-shop-fixture-product");
+        assert.ok((await geometry(page)).scrollWidth<=width+2,"Populated product overflow");
+        await page.getByRole("button",{name:"Add to bag",exact:true}).click();
+        await page.getByText("Added to your bag.",{exact:true}).waitFor();
+        await page.getByRole("link",{name:"Bag, 2 items",exact:true}).click();
+        await page.getByRole("link",{name:"Certification travel fixture",exact:true}).waitFor();
+        assert.match(await page.locator(".qs3-summary-row strong").textContent(),/36\.00/);
+        await page.getByLabel("Quantity",{exact:true}).selectOption("3");
+        assert.match(await page.locator(".qs3-summary-row strong").textContent(),/54\.00/);
+        if(width===390||width===1440)await capture(page,width+"-shop-fixture-bag");
+        assert.ok((await geometry(page)).scrollWidth<=width+2,"Populated bag overflow");
+        await page.getByLabel("Email address",{exact:true}).fill("fixture@example.invalid");
+        for(let attempt=0;attempt<2;attempt++){
+          await page.getByRole("button",{name:"Continue to secure checkout",exact:true}).click();
+          await page.getByText("Fixture: availability changed. No checkout was created.",{exact:true}).waitFor();
+        }
+        assert.equal(requests.length,2);
+        for(const request of requests){
+          assert.deepEqual(Object.keys(request).sort(),["checkoutAttemptId","email","items"]);
+          assert.equal(request.email,"fixture@example.invalid");
+          assert.deepEqual(request.items,[{variantId:v2,quantity:3}]);
+          assert.match(request.checkoutAttemptId,/^[a-f0-9-]{36}$/);
+        }
+        assert.equal(requests[0].checkoutAttemptId,requests[1].checkoutAttemptId);
+        await page.getByRole("button",{name:"Remove",exact:true}).click();
+        await page.getByText("Your bag is empty.",{exact:true}).waitFor();
+        return {catalog:"intercepted fixture only",currencyFilter:true,variantSelection:true,quantity:3,subtotalMinor:5400,checkoutRequests:2,retryIdempotency:true,serverRejectionPreserved:true,bagRemoval:true,providerTouched:false};
+      }finally{
+        await page.unroute(fixtureUrl);
+        await page.unroute(checkoutUrl);
+        await page.evaluate(()=>{localStorage.removeItem("qs-commerce-cart");sessionStorage.removeItem("qs-commerce-checkout-attempt");window.dispatchEvent(new Event("qs-cart-change"));});
+      }
+    });
     await record(width+" signup",async()=>{
       await page.goto("http://127.0.0.1:4174/sign-up");
       await page.getByRole("heading",{name:"What should we call you?",exact:true}).waitFor();

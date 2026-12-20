@@ -5,14 +5,15 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 const target = "exact-source production builds on CI localhost; auth network fixture; no live submissions";
-const checks = ["route /","route /platform","route /discover","route /build","route /operate","route /scale","route /edge","route /business","route /commerce","route /deal","route /about","route /security","route /privacy","route /terms","route /cookies","route /assessment","route /demo/experience","route /demo/operations","route /contact","route /outside-the-map","route /intelligence","route /knowledge","route /policies","route /workflows","route /escalations","route /integrations","route /qualification","route /operations","route /workflow-routing","route /industries","route /industries/roofing","route /industries/solar","route /industries/dental","route /industries/professional-services","route /process","route /apply","route /pricing","route /onboarding","route /product-discovery","navigation","decision states","assessment","Shop home contrast and overflow","signup","normal-motion content visibility","contact client validation","Corporate JavaScript errors"];
+const checks = ["route /","route /platform","route /discover","route /build","route /operate","route /scale","route /edge","route /business","route /commerce","route /deal","route /about","route /security","route /privacy","route /terms","route /cookies","route /assessment","route /demo/experience","route /demo/operations","route /contact","route /outside-the-map","route /intelligence","route /knowledge","route /policies","route /workflows","route /escalations","route /integrations","route /qualification","route /operations","route /workflow-routing","route /industries","route /industries/roofing","route /industries/solar","route /industries/dental","route /industries/professional-services","route /process","route /apply","route /pricing","route /onboarding","route /product-discovery","navigation","decision states","assessment","Shop home contrast and overflow","Shop populated fixture journey","signup","normal-motion content visibility","contact client validation","Corporate JavaScript errors"];
 const departmentWidths = [390,1440];
 const shopScreenshotWidths = [320,390,1440];
 const shopRoutePaths = ["/products","/discover","/featured","/new","/collections","/drive","/home","/pet","/travel","/work","/search","/compare","/bag","/checkout","/standard","/field-notes","/shipping","/returns","/support","/product/certification-unpublished","/order/certification-unverified"];
 const shopInteractionChecks = ["search clear","collection clear","empty bag","navigation Escape/focus","legacy redirects","editorial assets","44px utility icons","live browser bag count","account all widths","footer responsive disclosure"];
 const shopRouteScreenshots = ["products","travel","search","bag","compare","standard","support"];
-const shopNavigationScreenshots = ["390-shop-mobile-menu.png","390-shop-footer-expanded.png","1440-shop-footer-directory.png"];
-const expectedCheckCount = 379;
+const shopNavigationScreenshots = ["390-shop-mobile-menu.png","390-shop-footer-expanded.png","1440-shop-footer-directory.png","390-shop-fixture-product.png","390-shop-fixture-bag.png","1440-shop-fixture-product.png","1440-shop-fixture-bag.png"];
+const expectedCheckCount = 387;
+const fixtureDetail={catalog:"intercepted fixture only",currencyFilter:true,variantSelection:true,quantity:3,subtotalMinor:5400,checkoutRequests:2,retryIdempotency:true,serverRejectionPreserved:true,bagRemoval:true,providerTouched:false};
 export function verify(report, sha) {
   assert.match(sha ?? "", /^[a-f0-9]{40}$/);
   assert.ok(report && typeof report === "object");
@@ -34,6 +35,7 @@ export function verify(report, sha) {
       }
       assert.deepEqual(result.detail.interactionChecks,shopInteractionChecks,"Incomplete Shop interaction evidence");
     }
+    if(result.name.endsWith(" Shop populated fixture journey")) assert.deepEqual(result.detail,fixtureDetail,"Missing or incorrect populated Shop fixture evidence");
     names.add(result.name);
   }
   for (const width of [320,375,390,768,1024,1280,1440,1920]) {
@@ -48,7 +50,7 @@ export function verify(report, sha) {
 }
 if (process.argv[2] === "--self-test") {
   const sha = "a".repeat(40);
-  const results = [320,375,390,768,1024,1280,1440,1920].flatMap(width => checks.map(check=>({name:width+" "+check,status:"PASS",detail:check==="Shop home contrast and overflow"?{shopRoutes:shopRoutePaths.map(path=>({path,heading:"Fixture",scrollWidth:width})),interactionChecks:shopInteractionChecks}:{fixture:true}})));
+  const results = [320,375,390,768,1024,1280,1440,1920].flatMap(width => checks.map(check=>({name:width+" "+check,status:"PASS",detail:check==="Shop home contrast and overflow"?{shopRoutes:shopRoutePaths.map(path=>({path,heading:"Fixture",scrollWidth:width})),interactionChecks:shopInteractionChecks}:check==="Shop populated fixture journey"?fixtureDetail:{fixture:true}})));
   for (const width of departmentWidths) results.push({name:width+" Shop five department routes",status:"PASS",detail:{fixture:true}});
   results.push({name:"native browser zoom 200%",status:"PASS",detail:{fixture:true}});
   const good = {source:sha,target,results,failures:[]};
@@ -58,6 +60,7 @@ if (process.argv[2] === "--self-test") {
   assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:{}}))},sha));
   assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:[]}))},sha));
   assert.equal(verify(good,sha),expectedCheckCount);
+  assert.throws(()=>verify({...good,results:results.map(r=>r.name==="390 Shop populated fixture journey"?{...r,detail:{...fixtureDetail,providerTouched:true}}:r)},sha));
   assert.throws(()=>verify({...good,results:results.map(r=>r.name==="390 Shop home contrast and overflow"?{...r,detail:{...r.detail,shopRoutes:r.detail.shopRoutes.slice(1)}}:r)},sha));
   assert.throws(()=>verify({...good,results:results.map(r=>r.name==="390 Shop home contrast and overflow"?{...r,detail:{...r.detail,interactionChecks:[]}}:r)},sha));
   assert.throws(()=>verify({...good,results:results.filter(r=>r.name!=="390 Shop five department routes")},sha));

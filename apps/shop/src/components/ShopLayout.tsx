@@ -90,7 +90,7 @@ export function ShopLayout({ children }: { children: ReactNode }) {
     <header className="qs-shop-header" ref={headerRef}>
       <Link to="/" aria-label="Quincestone Shop home" onClick={closePanels}><Lockup /></Link>
       <nav aria-label="Shop departments"><NavLink to="/products" onClick={closePanels}>Shop</NavLink>{worlds.map(([name, path]) => <NavLink key={name} to={path} onClick={closePanels}>{name}</NavLink>)}</nav>
-      <div className="qs-shop-utilities" aria-label="Shopping controls">
+      <div className="qs-shop-utilities" role="group" aria-label="Shopping controls">
         <NavLink to="/search" aria-label="Search" title="Search" onClick={closePanels}><Glyph name="search"/></NavLink>
         <button ref={accountRef} className="qs-shop-account-button" type="button" aria-label="Account" title="Account" aria-expanded={accountOpen} aria-controls="shop-account-menu" onClick={() => {setMenu(false);setAccountOpen(value => !value);}}><Glyph name="profile"/></button>
         <NavLink to="/bag" className="qs-shop-bag-control" aria-label={bagCount ? `Bag, ${bagCount} ${bagCount===1?"item":"items"}` : "Bag"} title="Bag" onClick={closePanels}><Glyph name="bag"/>{bagCount>0&&<span className="qs-shop-bag-count" aria-hidden="true">{bagCount}</span>}</NavLink>
