@@ -30,6 +30,13 @@ describe("public Edge gateway contract", () => {
     expect(workspaceSource).toContain("status === 204 ? null");
   });
 
+  it("returns retry guidance for live claims on both intake paths", () => {
+    for (const handler of [source, workspaceSource]) {
+      expect(handler).toContain('error.code === "interaction_in_progress" ? { "retry-after": "5" } : {}');
+    }
+    expect(workspaceSource).toContain('"access-control-expose-headers": "retry-after"');
+  });
+
   it("returns a narrow customer-safe receipt", () => {
     expect(source).toContain("publicEdgeReceipt(reference, result.duplicate)");
     expect(source).not.toContain('knowledge:');
