@@ -1,10 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { trustedClientAddress } from "../_shared/edge-intake.ts";
 
 const TENANT = "northstone-roofing-demo";
 const MAX_BODY = 8_192;
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 20;
+// Demo-only, per-isolate limiter for the fictional Northstone tenant. It is not a
+// durable or installation-wide control; business intake uses consume_edge_installation_quota.
 const buckets = new Map<string, { started: number; count: number }>();
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -118,7 +121,7 @@ function runRuntime(message: string, traceId: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" } });
   if (req.method !== "POST") return json({ error: { code: "method_not_allowed", message: "Use POST." } }, 405);
-  const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = trustedClientAddress(req.headers) ?? "unattributed";
   const now = Date.now();
   const bucket = buckets.get(ip);
   if (!bucket || now - bucket.started > WINDOW_MS) buckets.set(ip, { started: now, count: 1 });

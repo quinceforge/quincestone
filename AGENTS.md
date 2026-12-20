@@ -13,6 +13,7 @@ These rules apply repository-wide. More specific application instructions may ad
 - Quincestone Deals / QDE owns negotiated commerce and is a peer of Shop, not a Business OS module.
 - Quincestone Admin is an internal control plane. Ordinary identity or workspace membership never implies platform-operator authority.
 - Quincestone Core owns governed intelligence/execution primitives. Edge recommends and routes; it does not become consequential authority.
+- Edge business installations are approved, workspace-bound intake channels, not additional products. A public installation key identifies a channel; never treat it, its origin, or session/request identifiers as membership or authorization. Anonymous requests enter only through `edge-channel-gateway`; authenticated workspace requests use `edge-workspace`. Both share the governed server-side pipeline and canonical backend. See [Edge architecture](docs/06_EDGE_ARCHITECTURE.md).
 - Artemis verifies Layers 2–6 through automated evidence and separate independent acceptance; it is not runtime product authority. Never self-certify.
 - Colibrì and Ever Gauzy are replaceable providers below governed interfaces. Neither owns Quincestone UX, policy or authorization.
 
