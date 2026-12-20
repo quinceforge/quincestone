@@ -23,13 +23,22 @@ describe("discovery request",()=>{
     fill();
     fireEvent.click(screen.getByRole("button",{name:"Request human review"}));
     await screen.findByRole("alert");
-    expect(screen.getByLabelText("Business name")).toHaveValue("Example merchant");
+    expect(screen.getByDisplayValue("Example merchant")).toBe(screen.getByLabelText("Business name"));
     fireEvent.click(screen.getByRole("button",{name:"Request human review"}));
     await screen.findByText("Review requested.");
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(rpc.mock.calls[0][1].request_id).toBe(rpc.mock.calls[1][1].request_id);
     expect(JSON.stringify(rpc.mock.calls[0][1])).not.toContain("PRIVATE_SAMPLE_DO_NOT_TRANSMIT");
     expect(rpc.mock.calls[0][0]).toBe("submit_discovery_readiness");
+  });
+  it("retains inputs and explains a server-enforced intake limit",async()=>{
+    vi.stubGlobal("crypto",{randomUUID:()=>reference});
+    rpc.mockResolvedValue({data:null,error:{code:"PT429"}});
+    fill();fireEvent.click(screen.getByRole("button",{name:"Request human review"}));
+    await screen.findByRole("alert");
+    expect(screen.getByRole("alert").textContent).toContain("intake limit");
+    expect(screen.getByDisplayValue("Example merchant")).toBe(screen.getByLabelText("Business name"));
+    expect(screen.queryByText("Review requested.")).toBeNull();
   });
   it("does not report success from a malformed or empty reference",async()=>{
     vi.stubGlobal("crypto",{randomUUID:()=>reference});
@@ -49,9 +58,9 @@ describe("free readiness summary",()=>{
     const expected=buildFreeSummary({},validateFeed('{"item_id":"PRIVATE_SAMPLE"}'));
     expect(expected).toContain("Inspect and document");
     expect(expected).not.toContain("PRIVATE_SAMPLE");
-    expect(summary).toHaveValue(expected);
+    expect(screen.getByDisplayValue(expected,{normalizer:value=>value})).toBe(summary);
     expect(rpc).not.toHaveBeenCalled();
-    expect(screen.getByRole("button",{name:"Request human review"})).toBeDisabled();
+    expect(screen.getByRole("button",{name:"Request human review"}).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button",{name:"Hide free summary"}));
     expect(screen.queryByLabelText("Your local summary (select and copy)")).toBeNull();
   });

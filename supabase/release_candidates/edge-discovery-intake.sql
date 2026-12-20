@@ -7,6 +7,66 @@ begin;
 -- Prevent a direct anonymous caller setting ID, assessment_status or review fields.
 revoke insert on public.assessment_requests from anon;
 grant insert(name,email,company,website,message,company_site) on public.assessment_requests to anon;
+-- Guard the canonical assessment queue across both direct legacy inserts and the RPC.
+-- Private operational counters are not a second merchant store. No public data access.
+create table if not exists private.assessment_intake_quota (
+  bucket_start timestamptz not null,
+  scope text not null check (scope in ('global','email')),
+  subject_key text not null,
+  request_count integer not null check (request_count between 1 and 60),
+  primary key(bucket_start,scope,subject_key)
+);
+alter table private.assessment_intake_quota enable row level security;
+revoke all on private.assessment_intake_quota from public,anon,authenticated;
+
+create or replace function private.guard_assessment_intake()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  bucket timestamptz := date_trunc('hour', statement_timestamp(), 'UTC');
+  normalized_email text := lower(btrim(new.email));
+  email_key text; consumed integer;
+begin
+  if normalized_email is null or char_length(normalized_email) not between 3 and 254
+    or normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
+    raise exception 'invalid request' using errcode='22023';
+  end if;
+  email_key := encode(sha256(convert_to(normalized_email,'UTF8')),'hex');
+  -- Atomic upserts serialize the quota changes; a rejected insert rolls both back.
+  -- Fixed UTC windows: 60 successful requests globally and 5 per email per hour.
+  insert into private.assessment_intake_quota as quota(bucket_start,scope,subject_key,request_count)
+    values(bucket,'global','all',1)
+    on conflict(bucket_start,scope,subject_key) do update set request_count=quota.request_count+1
+    where quota.request_count<60 returning request_count into consumed;
+  if consumed is null then raise exception 'assessment intake limit reached' using errcode='PT429'; end if;
+  insert into private.assessment_intake_quota as quota(bucket_start,scope,subject_key,request_count)
+    values(bucket,'email',email_key,1)
+    on conflict(bucket_start,scope,subject_key) do update set request_count=quota.request_count+1
+    where quota.request_count<5 returning request_count into consumed;
+  if consumed is null then raise exception 'assessment intake limit reached' using errcode='PT429'; end if;
+  -- Bounded retention; hashes are pseudonymous, not anonymous.
+  delete from private.assessment_intake_quota where bucket_start < bucket - interval '48 hours';
+  return new;
+end;
+$$;
+revoke all on function private.guard_assessment_intake() from public,anon,authenticated;
+drop trigger if exists assessment_intake_quota_guard on public.assessment_requests;
+create trigger assessment_intake_quota_guard before insert on public.assessment_requests
+for each row execute function private.guard_assessment_intake();
+
+-- Reserve the discovery envelope for the validated RPC while preserving legacy text and
+-- ordinary JSON messages. Parse JSON rather than relying on a bypassable substring.
+create or replace function private.is_reserved_discovery_message(message text)
+returns boolean language plpgsql immutable security invoker set search_path = '' as $$
+begin
+  return coalesce((message::jsonb)->>'kind' = 'discovery_readiness_v1',false);
+exception when invalid_text_representation then return false;
+end;
+$$;
+revoke all on function private.is_reserved_discovery_message(text) from public,anon,authenticated;
+grant execute on function private.is_reserved_discovery_message(text) to anon;
+drop policy if exists "anonymous assessment insert" on public.assessment_requests;
+create policy "anonymous assessment insert" on public.assessment_requests for insert to anon
+with check (company_site='' and not private.is_reserved_discovery_message(message));
 -- Operator-only SELECT is enforced by the existing assessment_requests_platform_read RLS policy.
 grant select on public.assessment_requests to authenticated;
 create or replace function public.submit_discovery_readiness(request_id uuid, payload jsonb)
@@ -64,7 +124,18 @@ begin
   summary:=jsonb_build_object('version',1,'kind','discovery_readiness_v1','answers',answers,
     'report',jsonb_build_object('priority','UNVERIFIED MERCHANT INTAKE','flags',jsonb_build_array('Discovery readiness','No provider approval'),'recommendation','Human review required: inspect business evidence, catalogue and eligibility. A paid pilot needs separately agreed terms.'))::text;
   if char_length(summary)>2000 then raise exception 'review summary too long' using errcode='22023'; end if;
-  -- Same opaque client-generated UUID + same canonical input = safe retry. Different input is rejected.
+  -- Serialize the same identifier before quota allocation. Exact retries reuse the
+  -- committed row even when the intake quota is exhausted; changed input is rejected.
+  perform pg_advisory_xact_lock(hashtextextended(request_id::text, 905187));
+  select * into existing from public.assessment_requests where id=request_id;
+  if found then
+    if existing.name is distinct from merchant_name or existing.email is distinct from merchant_email
+      or existing.company is distinct from merchant_company or existing.website is distinct from merchant_website
+      or existing.message is distinct from summary then
+      raise exception 'request conflict' using errcode='22023';
+    end if;
+    return request_id;
+  end if;
   insert into public.assessment_requests(id,name,email,company,website,message,company_site,assessment_status)
   values(request_id,merchant_name,merchant_email,merchant_company,merchant_website,summary,'','human_review')
   on conflict(id) do nothing returning id into new_id;
@@ -81,5 +152,6 @@ revoke all on function public.submit_discovery_readiness(uuid,jsonb) from public
 grant execute on function public.submit_discovery_readiness(uuid,jsonb) to anon,authenticated;
 -- A public intake RPC deliberately has no account/session requirement; it may only create
 -- a bounded human-review request. No reads, approvals, payments, or provider calls are exposed.
--- Release gate: durable ingress abuse control and concurrency/negative SQL acceptance.
+-- Fixed-window persisted quotas are defense in depth, not bot identity verification.
+-- Release gate: trusted ingress/anti-bot configuration, abuse/load monitoring and real environment acceptance.
 commit;

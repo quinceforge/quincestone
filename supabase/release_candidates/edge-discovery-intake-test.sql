@@ -33,6 +33,34 @@ begin
     perform id from public.assessment_requests;
     raise exception 'anon read allowed';
   exception when insufficient_privilege then null; end;
+  -- Four more requests fill the per-email limit; an exact retry is still successful.
+  for i in 1..4 loop
+    perform public.submit_discovery_readiness(gen_random_uuid(),
+      jsonb_set(body,'{email}','"PILOT@example.com"'));
+  end loop;
+  begin
+    perform public.submit_discovery_readiness(gen_random_uuid(),body);
+    raise exception 'email quota did not reject new request';
+  exception when sqlstate 'PT429' then null; end;
+  if public.submit_discovery_readiness(request,body) is distinct from request then
+    raise exception 'exact retry blocked after quota';
+  end if;
+  begin
+    insert into public.assessment_requests(name,email,company,website,message,company_site)
+    values('Legacy tester','PILOT@example.com','Example only','','Legacy assessment text','');
+    raise exception 'direct insert bypassed shared email limit';
+  exception when sqlstate 'PT429' then null; end;
+  begin
+    insert into public.assessment_requests(name,email,company,website,message,company_site)
+    values('Legacy tester','legacy@example.com','Example only','','{"kind":"discovery\u005freadiness_v1"}','');
+    raise exception 'direct insert spoofed reserved discovery envelope';
+  exception when insufficient_privilege then null; end;
+  insert into public.assessment_requests(name,email,company,website,message,company_site)
+    values('Legacy tester','legacy@example.com','Example only','','Legacy assessment text','');
+  begin
+    perform request_count from private.assessment_intake_quota;
+    raise exception 'anon read private quota counters';
+  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 -- The operator is independent of the public submitter. RLS must distinguish these identities.
@@ -45,13 +73,37 @@ do $$ begin
 end $$;
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
 do $$ begin
-  if (select count(*) from public.assessment_requests where email='pilot@example.com')<>1 then raise exception 'operator cannot read submitted assessment'; end if;
+  if (select count(*) from public.assessment_requests where email='pilot@example.com')<>5 then raise exception 'operator cannot read submitted assessment'; end if;
 end $$;
 reset role;
 -- Verify persistence and status as the disposable DB administrator only.
 do $$ begin
-  if (select count(*) from public.assessment_requests where email='pilot@example.com' and company='Example only' and message like '%discovery_readiness_v1%' and assessment_status='human_review')<>1 then
-    raise exception 'expected exactly one unapproved intake row';
+  if (select count(*) from public.assessment_requests where email='pilot@example.com' and company='Example only' and message like '%discovery_readiness_v1%' and assessment_status='human_review')<>5 then
+    raise exception 'expected exactly five unapproved intake rows';
+  end if;
+  if (select request_count from private.assessment_intake_quota where scope='global' and subject_key='all') is distinct from 6 then
+    raise exception 'rejected or exact retry consumed capacity';
+  end if;
+end $$;
+rollback;
+
+-- Global bound also applies when every request uses a distinct address (no existing fixtures).
+begin;
+set local role anon;
+do $$ begin
+  insert into public.assessment_requests(name,email,company,website,message,company_site)
+  select 'Synthetic legacy request','scope-'||i||'@example.com','Example only','','Legacy assessment text',''
+  from generate_series(1,60) as sample(i);
+  begin
+    insert into public.assessment_requests(name,email,company,website,message,company_site)
+    values('Legacy tester','overflow@example.com','Example only','','Legacy assessment text','');
+    raise exception 'global quota did not reject request';
+  exception when sqlstate 'PT429' then null; end;
+end $$;
+reset role;
+do $$ begin
+  if (select count(*) from public.assessment_requests where email like 'scope-%@example.com')<>60 then
+    raise exception 'global quota changed authorized row count';
   end if;
 end $$;
 rollback;
