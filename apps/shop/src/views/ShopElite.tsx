@@ -2,7 +2,7 @@
 
 /* Product media URLs are governed catalog data and are intentionally not given a wildcard Next Image allowlist. */
 /* eslint-disable @next/next/no-img-element */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ShopLink as Link } from "../lib/navigation";
 import { departments, departmentLabel, matchesDepartment, normalizeDepartment } from "../lib/departments";
 import { useCatalog } from "../lib/use-catalog";
@@ -82,10 +82,10 @@ export function ShopEliteCollection({ collection }: { collection?: string }) {
   const [sort, setSort] = useState("curated");
   const [currency, setCurrency] = useState("");
   const department = departments.find(d => d.id === normalizeDepartment(collection ?? ""));
-  const departmentProducts = useMemo(() => products.filter(p => matchesDepartment(p.collection, collection)), [products, collection]);
+  const departmentProducts = products.filter(p => matchesDepartment(p.collection, collection));
   const currencies=[...new Set(departmentProducts.flatMap(p=>priceGroups(p).map(g=>g.currency)))].sort();
   const priceCurrency=currency || (currencies.length===1?currencies[0]:"");
-  const filtered=useMemo(()=>{
+  const filtered=(()=>{
     const list=departmentProducts.filter(p=>(!currency||priceGroups(p,currency).length>0)&&searchScore(p,query)>0);
     if(sort==="name")return [...list].sort((a,b)=>a.name.localeCompare(b.name));
     if((sort==="price-low"||sort==="price-high")&&priceCurrency)return [...list].sort((a,b)=>{
@@ -94,7 +94,7 @@ export function ShopEliteCollection({ collection }: { collection?: string }) {
       return sort==="price-low"?av-bv:bv-av;
     });
     return query.trim()?[...list].sort((a,b)=>searchScore(b,query)-searchScore(a,query)):list;
-  },[departmentProducts,query,sort,currency,priceCurrency]);
+  })();
   return <div className="qs-elite-page qs2-collection">
     <ShopTrail current={department?.label || "All products"}/>
     <section className={`qs2-collection-intro ${department ? "qs2-collection-intro--photo" : ""}`}><div><h1>{department?.label || "All products"}</h1><p>{department?.description || "Find considered essentials across all five departments."}</p></div>{department && <EditorialImage world={department.id}/>}</section>
@@ -109,7 +109,7 @@ export function ShopEliteCollection({ collection }: { collection?: string }) {
 export function ShopEliteSearch() {
   const [query,setQuery]=useState("");
   const {products,loading,error,retry}=useCatalog();
-  const results=useMemo(()=>products.filter(p=>searchScore(p,query)>0).sort((a,b)=>searchScore(b,query)-searchScore(a,query)),[products,query]);
+  const results=products.filter(p=>searchScore(p,query)>0).sort((a,b)=>searchScore(b,query)-searchScore(a,query));
   return <div className="qs-elite-page qs2-search"><ShopTrail current="Search"/><section className="qs2-collection-intro"><div><h1>Find your essentials.</h1><p>Search published products, variants or explore by department.</p></div></section><div className="qs2-search-box"><label htmlFor="shop-search">Search Quincestone Shop</label><div><input id="shop-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products…" />{query&&<button type="button" onClick={()=>setQuery("")}>Clear</button>}</div></div>
     {query.trim()?(error?<><Empty title="Search is temporarily unavailable." body="Please try again."/><button className="qs2-clear" type="button" onClick={retry}>Retry catalog</button></>:loading?<Empty title="Searching…" body="Checking the published collection."/>:<><p role="status">{results.length} {results.length===1?"result":"results"}</p>{results.length?<Listing key={query} products={results}/>:<Empty title="No matching products." body="Try a different search or browse a department."/>}</>):<DepartmentLinks/>}</div>;
 }
