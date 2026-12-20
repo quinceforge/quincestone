@@ -43,3 +43,10 @@ The storefront uses the approved Quincestone brand tokens (absolute black, archi
 - The bag remains local browser state; quantities are bounded by checkout rules. Mixed currencies and stale/missing items block checkout until corrected. Displayed totals are estimates, not payment proof. The existing server checkout, publication and canonical Account authority remain unchanged.
 - Protected preview only: no public production promotion, hosted database writes, or actual payment in this milestone.
 - Verify with the existing width-certification workflow (eight viewport widths; all 21 Shop route states added inside the existing Shop gate), isolated Vitest fixtures for populated and empty/error states, and an independent read-only review. CI fixtures are not catalog records.
+
+### QS-SHOP-002.1 — navigation and palette refinement
+
+- Public references: Apple Store shopping entry and [Shopping Help](https://www.apple.com/shop/help), Apple [interface icon guidance](https://developer.apple.com/design/human-interface-guidelines/icons), and observed Apple mobile navigation / directory-footer patterns. Borrowed only general functional principles: recognizable utility symbols, generous touch targets, compact department drawer, help-first footer and mobile disclosure.
+- Quincestone uses original monochrome glyphs and its own wordmark, not Apple artwork or an Apple interface replica. Search, account, bag and menu remain distinct controls; bag count comes only from the bounded browser cart. Account and support links retain their canonical destinations.
+- Shop surfaces now derive from the approved architectural/pure white, platinum, titanium and graphite tokens. Graphite carries controls; platinum mixes establish subtle depth, white is reserved for product and transaction surfaces, and black is limited to emphasis. No new global tokens or palette changes.
+- Footer presents the same verified destinations in four compact directory groups, with disclosures on mobile and clear shopping-help/contact actions. No unimplemented chat or fulfillment promise.

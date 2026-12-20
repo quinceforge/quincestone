@@ -187,15 +187,20 @@ try {
       assert.ok(shopGeometry.header.every(el=>el.left>=-2&&el.right<=shopGeometry.viewport+2),"Shop header control outside viewport: "+JSON.stringify(shopGeometry));
       assert.ok(geometryResult.headingVisible&&!geometryResult.headingOverflow,"Shop heading not visible or clipped");
       const contrast=await page.locator("h1").first().evaluate(h=>{
-        const rgb=value=>(value.match(/[\d.]+/g)||[]).map(Number);
-        const luminance=values=>values.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
-        let background;
-        for(let element=h;element;element=element.parentElement){
-          const color=rgb(getComputedStyle(element).backgroundColor);
-          if(color.length>=3&&(color.length===3||color[3]===1)){background=color;break;}
-        }
-        const foreground=rgb(getComputedStyle(h).color);
-        if(!background||foreground.length<3)return 0;
+        const luminance=values=>Array.from(values).slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+        // Resolve modern CSS colors (including color-mix/color(srgb)) and
+        // alpha against the actual ancestor background in the browser.
+        const canvas=document.createElement("canvas");
+        canvas.width=canvas.height=1;
+        const ctx=canvas.getContext("2d");
+        if(!ctx)return 0;
+        ctx.fillStyle="#fff";ctx.fillRect(0,0,1,1);
+        const layers=[];
+        for(let element=h;element;element=element.parentElement)layers.unshift(getComputedStyle(element).backgroundColor);
+        for(const color of layers){ctx.fillStyle=color;ctx.fillRect(0,0,1,1);}
+        const background=ctx.getImageData(0,0,1,1).data;
+        ctx.fillStyle=getComputedStyle(h).color;ctx.fillRect(0,0,1,1);
+        const foreground=ctx.getImageData(0,0,1,1).data;
         const a=luminance(foreground),b=luminance(background);
         return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
       });
@@ -231,23 +236,51 @@ try {
       await page.getByText("Your bag is empty.",{exact:true}).waitFor();
       await page.goto("http://127.0.0.1:4175/");
       const mobileMenu=page.getByRole("button",{name:"Menu",exact:true});
+      const accountButton=page.getByRole("button",{name:"Account",exact:true});
+      for(const control of [page.getByRole("link",{name:"Search",exact:true}),accountButton,page.getByRole("link",{name:"Bag",exact:true})]){
+        const box=await control.boundingBox();assert.ok(box&&box.width>=44&&box.height>=44,"Shop utility target under 44px");
+        assert.ok(await control.locator("svg[aria-hidden=true]").count(),"Shop utility icon missing");
+      }
       if(width<=1000){
+        const box=await mobileMenu.boundingBox();assert.ok(box&&box.width>=44&&box.height>=44,"Mobile menu target under 44px");
         await mobileMenu.click();assert.equal(await mobileMenu.getAttribute("aria-expanded"),"true");
-        await page.locator("#shop-mobile-menu").getByRole("link",{name:"All products",exact:true}).waitFor();
+        const drawer=page.locator("#shop-mobile-menu");
+        for(const name of ["All products","Drive","Home","Pet","Travel","Work"])await drawer.getByRole("link",{name,exact:true}).waitFor();
+        if(width===390)await capture(page,"390-shop-mobile-menu");
         await page.keyboard.press("Escape");
         assert.equal(await mobileMenu.getAttribute("aria-expanded"),"false");
         assert.ok(await mobileMenu.evaluate(el=>el===document.activeElement),"Menu focus was not restored");
+      }
+      await accountButton.click();await page.locator("#shop-account-menu").getByRole("link",{name:"Orders",exact:true}).waitFor();
+      assert.equal(await page.locator("#shop-account-menu").getByRole("link",{name:"Profile",exact:true}).getAttribute("href"),"https://app.quincestone.com/account/profile");
+      await page.keyboard.press("Escape");
+      assert.equal(await accountButton.getAttribute("aria-expanded"),"false");
+      assert.ok(await accountButton.evaluate(el=>el===document.activeElement),"Account focus was not restored");
+      // Browser-only fixture verifies the displayed bag count and cleanup, never the backend.
+      await page.evaluate(()=>{localStorage.setItem("qs-commerce-cart",JSON.stringify([{variantId:"header-cert-fixture",quantity:3}]));window.dispatchEvent(new Event("qs-cart-change"));});
+      await page.getByRole("link",{name:"Bag, 3 items",exact:true}).waitFor();
+      await page.evaluate(()=>{localStorage.removeItem("qs-commerce-cart");window.dispatchEvent(new Event("qs-cart-change"));});
+      await page.getByRole("link",{name:"Bag",exact:true}).waitFor();
+      const foot=page.locator(".qs-shop-footer");
+      assert.equal(await foot.getByRole("link",{name:"Shopping help",exact:true}).getAttribute("href"),"/support");
+      assert.equal(await foot.getByRole("link",{name:"Contact Quincestone",exact:true}).getAttribute("href"),"https://www.quincestone.com/contact");
+      if(width<=720){
+        const section=foot.locator(".qs-shop-footer-mobile details").first();
+        assert.equal(await section.evaluate(el=>el.open),false,"Mobile footer starts expanded");
+        await section.locator("summary").click();
+        assert.equal(await section.evaluate(el=>el.open),true);
+        await section.getByRole("link",{name:"All products",exact:true}).waitFor();
+        if(width===390)await capture(page,"390-shop-footer-expanded");
+        await section.locator("summary").press("Enter");
+        assert.equal(await section.evaluate(el=>el.open),false);
       }else{
-        const accountButton=page.getByRole("button",{name:"Account",exact:true});
-        await accountButton.click();await page.locator("#shop-account-menu").getByRole("link",{name:"Orders"}).waitFor();
-        await page.keyboard.press("Escape");
-        assert.equal(await accountButton.getAttribute("aria-expanded"),"false");
-        assert.ok(await accountButton.evaluate(el=>el===document.activeElement),"Account focus was not restored");
+        await foot.locator(".qs-shop-footer-desktop").getByRole("link",{name:"Returns",exact:true}).waitFor();
+        if(width===1440)await capture(page,"1440-shop-footer-directory");
       }
       for(const [path,expected] of [["/cart","/bag"],["/shop","/"],["/shop/product/certification-unpublished","/product/certification-unpublished"]]){
         await page.goto("http://127.0.0.1:4175"+path);assert.equal(new URL(page.url()).pathname,expected);
       }
-      return {contrast,scrollWidth:geometryResult.scrollWidth,headerGeometry:shopGeometry.header,shopRoutes:routeEvidence,interactionChecks:["search clear","collection clear","empty bag","navigation Escape/focus","legacy redirects","editorial assets"]};
+      return {contrast,scrollWidth:geometryResult.scrollWidth,headerGeometry:shopGeometry.header,shopRoutes:routeEvidence,interactionChecks:["search clear","collection clear","empty bag","navigation Escape/focus","legacy redirects","editorial assets","44px utility icons","live browser bag count","account all widths","footer responsive disclosure"]};
     });
     if(width===390||width===1440) await record(width+" Shop five department routes",async()=>{
       for(const department of ["drive","home","pet","travel","work"]){

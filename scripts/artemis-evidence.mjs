@@ -9,8 +9,9 @@ const checks = ["route /","route /platform","route /discover","route /build","ro
 const departmentWidths = [390,1440];
 const shopScreenshotWidths = [320,390,1440];
 const shopRoutePaths = ["/products","/discover","/featured","/new","/collections","/drive","/home","/pet","/travel","/work","/search","/compare","/bag","/checkout","/standard","/field-notes","/shipping","/returns","/support","/product/certification-unpublished","/order/certification-unverified"];
-const shopInteractionChecks = ["search clear","collection clear","empty bag","navigation Escape/focus","legacy redirects","editorial assets"];
+const shopInteractionChecks = ["search clear","collection clear","empty bag","navigation Escape/focus","legacy redirects","editorial assets","44px utility icons","live browser bag count","account all widths","footer responsive disclosure"];
 const shopRouteScreenshots = ["products","travel","search","bag","compare","standard","support"];
+const shopNavigationScreenshots = ["390-shop-mobile-menu.png","390-shop-footer-expanded.png","1440-shop-footer-directory.png"];
 const expectedCheckCount = 379;
 export function verify(report, sha) {
   assert.match(sha ?? "", /^[a-f0-9]{40}$/);
@@ -77,6 +78,7 @@ if (process.argv[2] === "--self-test") {
     }
     for (const width of shopScreenshotWidths) writeFileSync(join(root,width+"-shop-home.png"),png);
     for (const width of departmentWidths) for (const slug of shopRouteScreenshots) writeFileSync(join(root,width+"-shop-"+slug+".png"),png);
+    for (const name of shopNavigationScreenshots) writeFileSync(join(root,name),png);
     for (const slug of ["build","home","assessment","business","edge","about","contact","privacy"]) writeFileSync(join(root,"native-200percent-"+slug+".png"),png);
     const reportPath = join(root,"report.json");
     writeFileSync(reportPath,JSON.stringify(good));
@@ -121,6 +123,7 @@ if (process.argv[2] === "--self-test") {
   }
   for (const width of shopScreenshotWidths) required.push(`${width}-shop-home.png`);
   for (const width of departmentWidths) for (const slug of shopRouteScreenshots) required.push(`${width}-shop-${slug}.png`);
+  required.push(...shopNavigationScreenshots);
   for (const slug of ["build","home","assessment","business","edge","about","contact","privacy"]) required.push(`native-200percent-${slug}.png`);
   required.push("report.json");
   const manifestPath = join(root,"manifest.json");
