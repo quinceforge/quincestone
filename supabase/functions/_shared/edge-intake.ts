@@ -7,7 +7,9 @@ export type EdgeIntakeErrorCode =
   | "idempotency_conflict"
   | "interaction_in_progress"
   | "interaction_recovery_required"
-  | "installation_unavailable";
+  | "installation_unavailable"
+  | "forbidden"
+  | "invalid_customer_intake";
 
 export class EdgeIntakeError extends Error {
   constructor(public readonly code: EdgeIntakeErrorCode, public readonly status: number) {
@@ -34,6 +36,8 @@ export const EDGE_INTAKE_ERROR_MESSAGES: Record<EdgeIntakeErrorCode, string> = {
   interaction_in_progress: "This request is still being processed. Retry shortly with the same request identifier.",
   interaction_recovery_required: "This request could not be processed and has been held for review.",
   installation_unavailable: "This Edge installation is unavailable.",
+  forbidden: "You are not a member of this workspace.",
+  invalid_customer_intake: "The customer request is invalid.",
 };
 
 /**
