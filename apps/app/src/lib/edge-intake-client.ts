@@ -107,3 +107,30 @@ export function classifyEdgeIntakeFailure(status: number, payload: unknown): Edg
   if (status === 401 || status === 403 || status === 404 || status === 415) return "review";
   return "retry";
 }
+
+/** Persist only an opaque request reference and its recovery state, never customer details. */
+export type EdgeRetryMarker = { key: string; state: "retry" | "review" | "confirmed" };
+export function edgeRetryStorageKey(actorId: string, workspaceId: string): string {
+  return `quincestone:edge-retry:v1:${encodeURIComponent(actorId)}:${encodeURIComponent(workspaceId)}`;
+}
+export function encodeEdgeRetryMarker(marker: EdgeRetryMarker): string {
+  return `${marker.state}:${marker.key}`;
+}
+export function parseEdgeRetryMarker(value: string): EdgeRetryMarker | null {
+  const match = /^(retry|review|confirmed):([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(value);
+  if (!match || !["retry", "review", "confirmed"].includes(match[1])) return null;
+  return { state: match[1] as EdgeRetryMarker["state"], key: match[2] };
+}
+
+/** A stale completion must not overwrite a different pending request. */
+export function updateEdgeRetryMarker(
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
+  scope: string,
+  expected: string,
+  next: EdgeRetryMarker | null,
+): boolean {
+  if ((storage.getItem(scope) ?? "") !== expected) return false;
+  if (next) storage.setItem(scope, encodeEdgeRetryMarker(next));
+  else storage.removeItem(scope);
+  return true;
+}

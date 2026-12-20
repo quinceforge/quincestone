@@ -2,8 +2,8 @@
 
 import { workspaceApiPath } from "@/lib/business-navigation";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { classifyEdgeIntakeFailure, parseEdgeIntakeResult, prepareEdgeIntakeAttempt, type EdgeIntakeAttempt, type EdgeIntakeResult, type EdgeIntakeFailure } from "@/lib/edge-intake-client";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { classifyEdgeIntakeFailure, edgeRetryStorageKey, encodeEdgeRetryMarker, parseEdgeRetryMarker, parseEdgeIntakeResult, prepareEdgeIntakeAttempt, updateEdgeRetryMarker, type EdgeRetryMarker, type EdgeIntakeAttempt, type EdgeIntakeResult, type EdgeIntakeFailure } from "@/lib/edge-intake-client";
 
 const examples = [
   "I need help with a service request and would like to understand the next step.",
@@ -11,7 +11,28 @@ const examples = [
   "I need a quote for a new project.",
 ];
 
-export function EdgeRunPanel({ workspace, workspaceId }: { workspace: string; workspaceId: string }) {
+const retryEvent = "quincestone-edge-retry";
+function subscribeRetry(callback: () => void) {
+  window.addEventListener(retryEvent, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(retryEvent, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+function readRetry(scope: string): string {
+  try { return window.sessionStorage.getItem(scope) ?? ""; }
+  catch { return "unavailable"; }
+}
+function writeRetry(scope: string, expected: string, next: EdgeRetryMarker | null): boolean {
+  try {
+    const changed = updateEdgeRetryMarker(window.sessionStorage, scope, expected, next);
+    if (changed) window.dispatchEvent(new Event(retryEvent));
+    return changed;
+  } catch { return false; }
+}
+
+export function EdgeRunPanel({ workspace, workspaceId, actorId }: { workspace: string; workspaceId: string; actorId: string }) {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,10 +42,20 @@ export function EdgeRunPanel({ workspace, workspaceId }: { workspace: string; wo
   const [failure, setFailure] = useState<EdgeIntakeFailure | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const retryScope = edgeRetryStorageKey(actorId, workspaceId);
+  const stored = useSyncExternalStore(subscribeRetry, () => readRetry(retryScope), () => "loading");
+  const saved = parseEdgeRetryMarker(stored);
+  const storageBlocked = stored === "loading" || (stored !== "" && !saved);
+  const savedBlocked = saved?.state === "review" || saved?.state === "confirmed";
   const pending = useRef<EdgeIntakeAttempt | null>(null);
   const inFlight = useRef(false);
 
   function startNewRequest() {
+    if (inFlight.current) return;
+    if (!writeRetry(retryScope, readRetry(retryScope), null)) {
+      setError("The saved request reference could not be cleared. No new request was started.");
+      return;
+    }
     pending.current = null;
     setFullName("");
     setEmail("");
@@ -35,8 +66,23 @@ export function EdgeRunPanel({ workspace, workspaceId }: { workspace: string; wo
   }
 
   async function run() {
-    if (inFlight.current || result || failure === "review") return;
-    const attempt = prepareEdgeIntakeAttempt({ workspace, full_name: fullName, email, message }, pending.current);
+    if (inFlight.current || result || failure === "review" || storageBlocked || savedBlocked) return;
+    const current = readRetry(retryScope);
+    const recovered = parseEdgeRetryMarker(current);
+    if ((current !== "" && !recovered) || (recovered && recovered.state !== "retry")) {
+      setError("Resolve the saved request before starting another.");
+      return;
+    }
+    // A remounted form must reuse the original reference; re-enter the original details.
+    const attempt = prepareEdgeIntakeAttempt({ workspace, full_name: fullName, email, message },
+      pending.current?.idempotencyKey === recovered?.key ? pending.current : null,
+      () => recovered?.key ?? crypto.randomUUID());
+    const marker: EdgeRetryMarker = { state: "retry", key: attempt.idempotencyKey };
+    if (!writeRetry(retryScope, current, marker)) {
+      setError("The request reference could not be saved. Nothing was submitted.");
+      return;
+    }
+    const expected = encodeEdgeRetryMarker(marker);
     pending.current = attempt;
     inFlight.current = true;
     setLoading(true);
@@ -55,11 +101,14 @@ export function EdgeRunPanel({ workspace, workspaceId }: { workspace: string; wo
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        setFailure(classifyEdgeIntakeFailure(response.status, payload));
+        const disposition = classifyEdgeIntakeFailure(response.status, payload);
+        if (disposition === "review") writeRetry(retryScope, expected, { ...marker, state: "review" });
+        setFailure(disposition);
         setError(typeof payload?.error?.message === "string" ? payload.error.message : "The intelligence runtime could not confirm intake.");
         return;
       }
       const confirmed = parseEdgeIntakeResult(payload, workspaceId);
+      writeRetry(retryScope, expected, { ...marker, state: "confirmed" });
       setResult(confirmed);
       // Re-read the authorized server-rendered interaction list after confirmed intake.
       router.refresh();
@@ -74,12 +123,15 @@ export function EdgeRunPanel({ workspace, workspaceId }: { workspace: string; wo
 
   const trace = result?.kind === "trace" ? result.trace : null;
   const uncertain = failure === "retry" || failure === "review";
-  const fieldsLocked = loading || !!result || uncertain;
+  const fieldsLocked = loading || !!result || uncertain || savedBlocked || storageBlocked;
   return (
     <div className="panel" style={{ marginTop: 28 }}>
       <div className="panel-kicker">Real workspace interaction</div>
       <h2>Send a customer request through Edge</h2>
       <p className="empty">This creates or reuses a workspace customer, records the interaction and runs the governed intelligence lifecycle. Consequential actions remain proposals until a human authorizes them.</p>
+      {stored !== "loading" && storageBlocked ? <p role="alert">Request recovery is unavailable in this tab. Clear the saved reference or enable session storage before submitting. Check recent interactions before clearing.</p> : null}
+      {saved?.state === "retry" && !loading && !result && !uncertain ? <p role="status">An earlier request reference is saved in this tab. Re-enter the original customer details and request to retry it; customer details are not stored in the browser.</p> : null}
+      {savedBlocked && !result && !uncertain ? <p role="status">{saved?.state === "confirmed" ? "The previous request was confirmed. Check recent interactions before starting a new request." : "The previous request needs review. Reconcile it against recent interactions before starting another."}</p> : null}
       <div style={{ display: "grid", gap: 12, marginTop: 18 }}>
         <label>Customer name<input value={fullName} disabled={fieldsLocked} maxLength={160} onChange={(event) => setFullName(event.target.value)} placeholder="Customer name" autoComplete="name" /></label>
         <label>Customer email<input value={email} disabled={fieldsLocked} maxLength={254} onChange={(event) => setEmail(event.target.value)} placeholder="customer@example.com" type="email" autoComplete="email" /></label>
@@ -92,8 +144,8 @@ export function EdgeRunPanel({ workspace, workspaceId }: { workspace: string; wo
         {examples.map((example) => (
           <button key={example} className="button secondary" type="button" disabled={fieldsLocked} onClick={() => setMessage(example)}>Use example</button>
         ))}
-        <button className="button" type="button" onClick={run} disabled={loading || !!result || failure === "review" || fullName.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(email) || message.trim().length < 3}>
-          {loading ? "Running Edge…" : failure === "retry" ? "Retry request" : "Run Edge"}
+        <button className="button" type="button" onClick={run} disabled={loading || !!result || failure === "review" || storageBlocked || savedBlocked || fullName.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(email) || message.trim().length < 3}>
+          {loading ? "Running Edge…" : failure === "retry" || saved?.state === "retry" ? "Retry request" : "Run Edge"}
         </button>
       </div>
       {error ? <div role="alert" className="empty" style={{ marginTop: 14 }}>
@@ -116,7 +168,7 @@ export function EdgeRunPanel({ workspace, workspaceId }: { workspace: string; wo
           <p className="empty">Trace {trace.traceId} · Interaction {trace.interactionId} · Customer {trace.customerId ?? "not linked"}</p>
         </div>
       ) : null}
-      {result || uncertain ? <div className="actions"><button className="button secondary" type="button" disabled={loading} onClick={startNewRequest}>{uncertain ? "Discard form and start another request" : "Start new request"}</button></div> : null}
+      {result || uncertain || saved || (storageBlocked && stored !== "loading") ? <div className="actions"><button className="button secondary" type="button" disabled={loading} onClick={startNewRequest}>{uncertain || saved?.state === "retry" || saved?.state === "review" || storageBlocked ? "Discard saved reference and start another request" : "Start new request"}</button></div> : null}
     </div>
   );
 }

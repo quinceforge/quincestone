@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { classifyEdgeIntakeFailure, parseEdgeIntakeResult, prepareEdgeIntakeAttempt } from "./edge-intake-client";
+import { classifyEdgeIntakeFailure, edgeRetryStorageKey, encodeEdgeRetryMarker, parseEdgeRetryMarker, parseEdgeIntakeResult, prepareEdgeIntakeAttempt, updateEdgeRetryMarker } from "./edge-intake-client";
 
 const input = { workspace: "business-a", full_name: "QA Customer", email: "qa@example.invalid", message: "Request a quote." };
 const trace = {
@@ -62,5 +62,53 @@ describe("uncertain intake recovery", () => {
   });
   it.each([["interaction_in_progress",409], ["runtime_unavailable",503], ["intake_unconfirmed",502]])("safely retries the same attempt (%s)", (code,status) => {
     expect(classifyEdgeIntakeFailure(status, { error: { code } })).toBe("retry");
+  });
+});
+
+describe("tab-scoped intake recovery", () => {
+  const key = "11111111-2222-4333-8444-555555555555";
+  const otherKey = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  const scope = edgeRetryStorageKey("actor-a", "workspace-a");
+  function storageFixture() {
+    const values = new Map<string, string>();
+    return {
+      getItem: (name: string) => values.get(name) ?? null,
+      setItem: (name: string, value: string) => { values.set(name, value); },
+      removeItem: (name: string) => { values.delete(name); },
+    };
+  }
+  it("recovers the opaque reference on return without storing customer details", () => {
+    const storage = storageFixture();
+    expect(updateEdgeRetryMarker(storage, scope, "", { state: "retry", key })).toBe(true);
+    const raw = storage.getItem(scope)!;
+    expect(raw).toBe("retry:" + key);
+    const restored = parseEdgeRetryMarker(raw)!;
+    expect(prepareEdgeIntakeAttempt(input, null, () => restored.key).idempotencyKey).toBe(key);
+    expect(raw).not.toContain(input.email);
+    expect(raw).not.toContain(input.message);
+    expect(raw).not.toContain(input.full_name);
+  });
+  it("isolates actors and workspaces", () => {
+    const storage = storageFixture();
+    updateEdgeRetryMarker(storage, scope, "", { state: "retry", key });
+    expect(storage.getItem(edgeRetryStorageKey("actor-b", "workspace-a"))).toBeNull();
+    expect(storage.getItem(edgeRetryStorageKey("actor-a", "workspace-b"))).toBeNull();
+  });
+  it.each(["retry", "review", "confirmed"] as const)("restores state %s", state => {
+    expect(parseEdgeRetryMarker(encodeEdgeRetryMarker({ state, key }))).toEqual({ state, key });
+  });
+  it.each(["", "retry:bad", "confirmed:customer@example.invalid", "unknown:" + key, "retry:" + key + ":extra"])("rejects invalid storage (%s)", raw => {
+    expect(parseEdgeRetryMarker(raw)).toBeNull();
+  });
+  it("does not let stale completion overwrite or clear a different request", () => {
+    const storage = storageFixture();
+    const original = encodeEdgeRetryMarker({ state: "retry", key });
+    const replacement = encodeEdgeRetryMarker({ state: "retry", key: otherKey });
+    expect(updateEdgeRetryMarker(storage, scope, "", { state: "retry", key })).toBe(true);
+    expect(updateEdgeRetryMarker(storage, scope, original, null)).toBe(true);
+    expect(updateEdgeRetryMarker(storage, scope, "", { state: "retry", key: otherKey })).toBe(true);
+    expect(updateEdgeRetryMarker(storage, scope, original, { state: "confirmed", key })).toBe(false);
+    expect(updateEdgeRetryMarker(storage, scope, original, null)).toBe(false);
+    expect(storage.getItem(scope)).toBe(replacement);
   });
 });

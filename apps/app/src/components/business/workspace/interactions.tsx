@@ -19,7 +19,7 @@ export async function InteractionsPage({ context }: { context: WorkspaceContext;
       <h1>Interactions</h1>
       <p className="lede">Customer demand enters Quincestone as an interaction. Edge now turns that interaction into a governed intent, qualification, policy decision, workflow route, proposed action and recorded outcome.</p>
 
-      <EdgeRunPanel key={context.workspace.id} workspace={context.workspace.slug} workspaceId={context.workspace.id} />
+      <EdgeRunPanel key={`${context.user.id}:${context.workspace.id}`} workspace={context.workspace.slug} workspaceId={context.workspace.id} actorId={context.user.id} />
 
       {error ? <p role="alert">These records could not be loaded. Try refreshing the page.</p> : hasData ? (
         <div className="record-list" aria-label="Recent customer interactions">
