@@ -24,4 +24,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Executor authorization regression tests
+        run: node --test supabase/functions/execute-action/handler.test.mjs
       - run: pnpm check

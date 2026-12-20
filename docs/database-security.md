@@ -15,8 +15,13 @@ Calendar tables deliberately have no public policies: anonymous SELECT, INSERT, 
 ActionExecution lifecycle RPCs (`claim_action_execution`,
 `complete_action_execution`, and `fail_action_execution`) are service-role
 only. Their private implementations and public wrappers use a fixed empty
-`search_path`. The deployed `execute-action` Edge Function verifies JWTs and
-uses server-held provider credentials; no secret is stored in repository SQL.
+`search_path`. The currently deployed `execute-action` Edge Function verifies JWTs
+but that alone does not establish service-only caller authority. This release
+candidate requires an exact match to the server-held legacy service-role bearer
+before parsing or claiming an execution; ordinary user JWTs and publishable
+keys are denied. The request guard has isolated regression tests in quality CI.
+Deployment and independent runtime verification remain pending; no secret is
+stored in repository SQL.
 
 `decide_human_review` retains a security-invoker public wrapper in the draft
 migration; the private security-definer helper locks the authenticated owner/admin

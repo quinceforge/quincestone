@@ -1,0 +1,69 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createExecutorHandler } from "./handler.mjs";
+
+const key = "test-only-service-role-credential";
+const id = "01234567-89ab-4cde-8fab-0123456789ab";
+function fixture(configuredKey = key, failure = false) {
+  const calls = [];
+  const handler = createExecutorHandler({
+    getServiceRoleKey: () => configuredKey,
+    execute: async (value) => {
+      calls.push(value);
+      if (failure) throw new Error("private database error");
+      return { id: value };
+    },
+  });
+  return { calls, handler };
+}
+function request(headers = {}, body = JSON.stringify({ actionExecutionId: id }), method = "POST") {
+  return new Request("https://executor.invalid", { method, headers, ...(method === "POST" ? { body } : {}) });
+}
+for (const [label, headers] of [
+  ["missing bearer", {}],
+  ["ordinary user JWT", { authorization: "Bearer user.jwt.token" }],
+  ["publishable key", { authorization: "Bearer sb_publishable_test" }],
+  ["apikey only", { apikey: key }],
+  ["wrong same-length key", { authorization: "Bearer " + key.slice(0, -1) + "X" }],
+  ["forged role claim", { authorization: "Bearer unsigned.service_role.claim" }],
+]) {
+  test(label + " is denied before parsing or execution", async () => {
+    const { handler, calls } = fixture();
+    const result = await handler(request(headers, "not-json"));
+    assert.equal(result.status, 403);
+    assert.deepEqual(calls, []);
+  });
+}
+test("missing configuration fails closed", async () => {
+  for (const value of ["", " "]) {
+    const { handler, calls } = fixture(value);
+    assert.equal((await handler(request({ authorization: "Bearer " + key }))).status, 503);
+    assert.deepEqual(calls, []);
+  }
+});
+test("trusted caller executes exactly once", async () => {
+  const { handler, calls } = fixture();
+  const result = await handler(request({ authorization: "Bearer " + key }));
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), { success: true, execution: { id } });
+  assert.deepEqual(calls, [id]);
+});
+test("trusted malformed requests never execute", async () => {
+  const { handler, calls } = fixture();
+  for (const body of ["not-json", JSON.stringify({ actionExecutionId: "-".repeat(36) }), "{}"]) {
+    assert.equal((await handler(request({ authorization: "Bearer " + key }, body))).status, 400);
+  }
+  assert.deepEqual(calls, []);
+});
+test("non-POST never executes", async () => {
+  const { handler, calls } = fixture();
+  assert.equal((await handler(request({ authorization: "Bearer " + key }, undefined, "GET"))).status, 405);
+  assert.deepEqual(calls, []);
+});
+test("execution failures do not expose internal messages", async () => {
+  const { handler, calls } = fixture(key, true);
+  const result = await handler(request({ authorization: "Bearer " + key }));
+  assert.equal(result.status, 500);
+  assert.deepEqual(await result.json(), { success: false, error: "Execution failed." });
+  assert.deepEqual(calls, [id]);
+});
