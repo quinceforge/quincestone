@@ -32,3 +32,24 @@ export async function decideAssessment(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/assessments");
 }
+
+export type InvitationState = { token?: string; message?: string };
+
+export async function issueDiscoveryInvite(_previous: InvitationState, formData: FormData): Promise<InvitationState> {
+  try {
+    await requirePlatformRole("operator");
+    if (formData.get("merchant_consent") !== "on") return { message: "Confirm the merchant agreed to receive an invitation." };
+    const email = String(formData.get("merchant_email") || "").trim().toLowerCase();
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { message: "Enter the consenting merchant's work email." };
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("issue_discovery_pilot_invite", {
+      target_email: email, consent_attested: true, replace_existing: formData.get("replace_existing") === "on",
+    });
+    if (error?.code === "PT409") return { message: "An unused invitation exists. Replace it only if the merchant needs a new code." };
+    if (error?.code === "PT429") return { message: "The invitation issuance limit has been reached." };
+    if (error || typeof data !== "string" || !/^[0-9a-f]{64}$/.test(data)) return { message: "Invitation issuance could not be confirmed." };
+    return { token: data };
+  } catch {
+    return { message: "Invitation issuance is unavailable or unauthorized." };
+  }
+}

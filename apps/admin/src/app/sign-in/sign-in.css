@@ -1,0 +1,13 @@
+.admin-entry{min-height:100svh;display:grid;place-items:center;padding:32px 20px;background:var(--qs-bg-canvas,#080808);color:var(--qs-text-primary,#fafafa)}
+.admin-entry-panel{width:min(100%,380px);display:grid;gap:28px}
+.admin-entry-wordmark{font-weight:700;font-size:12px;letter-spacing:.17em;margin:0}
+.admin-entry-panel h1{margin:0 0 10px;font-size:31px;line-height:1.12;letter-spacing:-.045em}
+.admin-entry-copy,.admin-entry-note{margin:0;color:var(--qs-text-secondary,#dce0e4);font-size:13px;line-height:1.6}
+.admin-entry-form{display:grid;gap:10px}
+.admin-entry-form label{font-size:12px;font-weight:600;margin-top:7px}
+.admin-entry-form input{min-height:46px;border:1px solid var(--qs-border-strong,#8d9196);border-radius:7px;background:var(--qs-bg-raised,#25272b);color:var(--qs-text-primary,#fafafa);padding:10px 12px;font:inherit}
+.admin-entry-form input:focus-visible,.admin-entry-button:focus-visible{outline:2px solid var(--qs-focus-color,#dce0e4);outline-offset:2px}
+.admin-entry-button{min-height:46px;margin-top:12px;border:0;border-radius:7px;background:var(--qs-action-primary,#fafafa);color:var(--qs-action-primary-text,#080808);font-weight:600;cursor:pointer}
+.admin-entry-button:disabled{opacity:.65;cursor:wait}
+.admin-entry-error{margin:4px 0 0;color:var(--qs-error-text,#f08a82);line-height:1.5;font-size:13px}
+.admin-entry-note{border-top:1px solid var(--qs-border-strong,#8d9196);padding-top:17px;font-size:12px}
