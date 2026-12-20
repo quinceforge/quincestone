@@ -24,3 +24,10 @@ export async function authorizeAdminEntry(
   try { await deps.clearSession(); } catch { /* Authorization still fails closed. */ }
   return false;
 }
+
+/** Only report sign-out success if the local session operation confirms it. */
+export async function attemptAdminSignOut(
+  signOut: () => Promise<{ error: unknown }>,
+): Promise<boolean> {
+  try { return !(await signOut()).error; } catch { return false; }
+}

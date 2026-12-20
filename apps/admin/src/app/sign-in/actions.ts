@@ -3,7 +3,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { authorizeAdminEntry } from "@/lib/invite-auth";
+import { authorizeAdminEntry, attemptAdminSignOut } from "@/lib/invite-auth";
 
 type EntryState = { error: string };
 const denied = { error: "Unable to sign in. Use your invited Quincestone account or contact the platform administrator." };
@@ -53,18 +53,18 @@ export async function signInAdmin(_previous: EntryState, formData: FormData): Pr
   redirect("/");
 }
 
-export async function signOutAdmin(): Promise<void> {
+export async function signOutAdmin(_previous: EntryState, _formData: FormData): Promise<EntryState> {
+  const failed = { error: "Sign-out could not be confirmed. Please try again." };
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (url && key) {
-    const jar = await cookies();
-    const supabase = createServerClient(url, key, {
-      cookies: {
-        getAll: () => jar.getAll(),
-        setAll: (items) => { for (const { name, value, options } of items) jar.set(name, value, options); },
-      },
-    });
-    await supabase.auth.signOut({ scope: "local" });
-  }
+  if (!url || !key) return failed;
+  const jar = await cookies();
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll: (items) => { for (const { name, value, options } of items) jar.set(name, value, options); },
+    },
+  });
+  if (!(await attemptAdminSignOut(() => supabase.auth.signOut({ scope: "local" })))) return failed;
   redirect("/sign-in");
 }

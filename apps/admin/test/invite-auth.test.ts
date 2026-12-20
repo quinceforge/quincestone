@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { authorizeAdminEntry } from "../src/lib/invite-auth";
+import { authorizeAdminEntry, attemptAdminSignOut } from "../src/lib/invite-auth";
 
 const account = { id: "fixture-only", email_confirmed_at: "2026-01-01T00:00:00Z" };
 const deps = () => ({
@@ -41,5 +41,15 @@ describe("invite-only Admin entry", () => {
     expect(await authorizeAdminEntry("not-email", "password", d)).toBe(false);
     expect(await authorizeAdminEntry("user@example.com", "", d)).toBe(false);
     expect(d.authenticate).not.toHaveBeenCalled();
+  });
+});
+
+describe("Admin local sign-out", () => {
+  it("reports confirmed success", async () => {
+    expect(await attemptAdminSignOut(async () => ({ error: null }))).toBe(true);
+  });
+  it("does not report success for returned provider errors or exceptions", async () => {
+    expect(await attemptAdminSignOut(async () => ({ error: new Error("offline") }))).toBe(false);
+    expect(await attemptAdminSignOut(async () => { throw new Error("offline"); })).toBe(false);
   });
 });
