@@ -61,7 +61,20 @@ begin
   end if;
 end $$;
 
--- 6. Behaviour: neither API role can read or write platform authority rows.
+-- 6. Direct platform authority access is denied at the relation/column ACL
+-- and at behavior level. Permission-denied is stronger than empty RLS results.
+do $$
+declare r text;
+begin
+  foreach r in array array['anon','authenticated'] loop
+    if has_table_privilege(r, 'public.platform_admins', 'SELECT, INSERT, UPDATE, DELETE')
+      or has_any_column_privilege(r, 'public.platform_admins', 'SELECT, INSERT, UPDATE') then
+      raise exception 'API role % has direct platform authority privileges', r;
+    end if;
+  end loop;
+end $$;
+
+-- Neither API role can read or write platform authority rows.
 insert into auth.users (id, email, aud, role)
 values ('00000000-0000-4000-8000-0000000000a1', 'authz-probe@example.invalid', 'authenticated', 'authenticated');
 insert into public.platform_admins (user_id, role, active)
@@ -71,8 +84,11 @@ set local role anon;
 do $$
 declare n int;
 begin
-  select count(*) into n from public.platform_admins;
-  if n <> 0 then raise exception 'anon can read platform_admins (% rows)', n; end if;
+  begin
+    select count(*) into n from public.platform_admins;
+    if n <> 0 then raise exception 'anon can read platform_admins (% rows)', n; end if;
+  exception when insufficient_privilege then null;
+  end;
   begin
     insert into public.platform_admins (user_id) values ('00000000-0000-4000-8000-0000000000a1');
     raise exception 'anon inserted into platform_admins';
@@ -86,16 +102,22 @@ set local role authenticated;
 do $$
 declare n int;
 begin
-  select count(*) into n from public.platform_admins;
-  if n <> 0 then raise exception 'authenticated non-admin can read platform_admins (% rows)', n; end if;
+  begin
+    select count(*) into n from public.platform_admins;
+    if n <> 0 then raise exception 'authenticated non-admin can read platform_admins (% rows)', n; end if;
+  exception when insufficient_privilege then null;
+  end;
   begin
     insert into public.platform_admins (user_id) values ('00000000-0000-4000-8000-0000000000a2');
     raise exception 'authenticated inserted into platform_admins';
   exception when insufficient_privilege then null;
   end;
-  update public.platform_admins set active = false;
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'authenticated updated % platform_admins rows', n; end if;
+  begin
+    update public.platform_admins set active = false;
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'authenticated updated % platform_admins rows', n; end if;
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
 

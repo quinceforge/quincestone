@@ -35,6 +35,8 @@ describe("commerce checkout", () => {
     const params = vi.mocked(deps.createStripeSession).mock.calls[0][0];
     expect(params.get("line_items[0][price_data][unit_amount]")).toBe("2500");
     expect(params.get("metadata[order_id]")).toBe("order-1");
+    expect(params.get("payment_intent_data[metadata][order_id]")).toBe("order-1");
+    expect(params.get("payment_intent_data[metadata][checkout_attempt_id]")).toBe(attemptId);
     expect(params.get("success_url")).toBe("https://shop.example/order/42?session_id={CHECKOUT_SESSION_ID}");
     expect(params.get("cancel_url")).toBe("https://shop.example/bag?checkout=cancelled");
   });
@@ -143,5 +145,19 @@ describe("commerce checkout", () => {
   it("uses Vercel preview origin outside production and never trusts a request host", () => {
     expect(checkoutPublicOrigin({ VERCEL_ENV: "preview", VERCEL_URL: "preview.example.vercel.app" })).toBe("https://preview.example.vercel.app");
     expect(checkoutPublicOrigin({ VERCEL_ENV: "production", VERCEL_URL: "untrusted.example" })).toBe("https://shop.quincestone.com");
+  });
+});
+
+describe("checkout input and monetary boundaries", () => {
+  it.each([null, "null", "[]", "42", "{"] )("rejects malformed body %p before persistence", async (body) => {
+    const deps = dependencies();
+    expect((await processCheckout(body, "https://shop.example", deps)).status).toBe(400);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+  });
+  it.each([Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER + 1])("rejects unsafe totals for price %p", async (price) => {
+    const deps = dependencies({loadVariants: vi.fn(async () => [{id:variantId,sku:"SKU",price_amount:price,currency:"USD",status:"active",inventory_policy:"tracked",commerce_products:product}])});
+    expect((await processCheckout(request,"https://shop.example",deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
   });
 });

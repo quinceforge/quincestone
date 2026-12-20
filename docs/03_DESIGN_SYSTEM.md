@@ -10,7 +10,7 @@ Quincestone is one company expressed across different densities:
 
 - `apps/web` / `quincestone.com` — institutional, editorial, expressive
 - `shop.quincestone.com` — premium product-first commerce
-- `apps/account` / `account.quincestone.com` — quiet individual control center
+- Personal in `apps/app` — quiet individual control center; retired Account host is transitional routing only
 - `apps/app` / `app.quincestone.com` — precise operational workspace
 - `apps/admin` / `admin.quincestone.com` — dense internal control plane
 - `apps/deals` / `QuincestoneDeal.app` — negotiated-commerce product expression
@@ -20,6 +20,22 @@ The unifying principle is:
 > **Expansive when communicating. Precise when operating.**
 
 The Corporate/Shop relationship is frozen in [QEU 1.0](19_QEU_PHASE_1_FREEZE.md): one Quincestone visual constitution expressed through distinct Institution and Commerce modes.
+
+## Approved palette
+
+| Color | Value |
+| --- | --- |
+| Absolute Black | `#080808` |
+| Architectural White | `#FAFAFA` |
+| Titanium | `#8D9196` |
+| Platinum | `#DCE0E4` |
+| Graphite | `#25272B` |
+| Deep Oxide | `#263A35` |
+
+Shop and Admin opt into this palette through the shared
+semantic tokens. Use Architectural White for primary text on dark surfaces,
+Platinum for secondary text, and Titanium for muted text. Graphite grounds
+navigation panels and footers. Deep Oxide is a supporting surface color.
 
 ## Character
 
@@ -488,9 +504,9 @@ Never break production for token purity.
 
 Use the approved Quincestone interlock and the existing custom Quincestone lettering. The production source is [brand-geometry.json](../packages/ui/src/brand-geometry.json), consumed by [the shared wordmark and emblem components](../packages/ui/src/brand-signature.tsx). Use Architectural White (`#FAFAFA`) on Absolute Black (`#080808`) for fixed-background icons. Use the white or black transparent asset on backgrounds with sufficient contrast.
 
-The [brand asset folder](../packages/ui/brand-assets/) contains emblem and wordmark SVGs and transparent PNGs, a multi-size ICO, Apple touch and web app icons, a maskable icon, a square profile image and a social card. Run `node scripts/build-brand-assets.mjs` with Inkscape and ImageMagick 7 to regenerate the exports and app copies. Verify the Corporate web manifest and each interactive app's favicon and Apple icon in its own preview. Check that App and compatibility Account serve icon routes to signed-out visitors. The legacy Account remains a compatibility surface.
+The [brand asset folder](../packages/ui/brand-assets/) contains emblem and wordmark SVGs and transparent PNGs, a multi-size ICO, Apple touch and web app icons, a maskable icon, a square profile image and a social card. Run `node scripts/build-brand-assets.mjs` with Inkscape and ImageMagick 7 to regenerate the exports and app copies. Verify the Corporate web manifest and each interactive app's favicon and Apple icon in its own preview. Check that App serves icon routes to signed-out visitors. Legacy Account domain routing is a separately governed compatibility cutover; standalone source retirement is approved.
 
 
 ## QS-BUILD-007.1 App activation candidate
 
-The opt-in `[data-theme="quincestone-app"]` maps canvas, surface, text, border and focus roles to the locked neutral primitives. No global semantic role is overwritten for other products. Existing approved production identity assets from PR #201 are retained; candidate review-only assets and Corporate navigation changes from PR #192 remain outside this App release. The QDS creative typography direction is retained in its master; the existing runtime font loaders and fallback stack are not globally replaced until font delivery, licensing, and rendered parity are verified. Independent exact-head checks and hosted Dev journeys must pass before release.
+The opt-in `[data-theme="quincestone-app"]` maps canvas, surface, text, border and focus roles to the locked neutral primitives. No global semantic role is overwritten for other products. Existing approved production identity assets from PR #201 are retained; candidate Corporate navigation changes from PR #192 are composed into QS-RELEASE-003; this is source integration, not production acceptance. The QDS creative typography direction is retained in its master; the existing runtime font loaders and fallback stack are not globally replaced until font delivery, licensing, and rendered parity are verified. Independent exact-head checks and hosted Dev journeys must pass before release.

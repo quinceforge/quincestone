@@ -8,12 +8,13 @@ const report = { source: process.env.CERTIFIED_SOURCE_SHA, target: "exact-source
 const children = [
   spawn("pnpm", ["--filter", "@quincestone/web", "exec", "vite", "preview", "--host", "127.0.0.1", "--port", "4173"], { stdio: "inherit" }),
   spawn("pnpm", ["--filter", "@quincestone/app", "exec", "next", "start", "--hostname", "127.0.0.1", "--port", "4174"], { stdio: "inherit" }),
+  spawn("pnpm", ["--filter", "@quincestone/shop", "exec", "next", "start", "--hostname", "127.0.0.1", "--port", "4175"], { stdio: "inherit" }),
 ];
 let browser;
 async function isolate(context) {
   await context.route("**/*", route => {
     const url = new URL(route.request().url());
-    return ["http://127.0.0.1:4173","http://127.0.0.1:4174"].includes(url.origin) ? route.continue() : route.abort();
+    return ["http://127.0.0.1:4173","http://127.0.0.1:4174","http://127.0.0.1:4175"].includes(url.origin) ? route.continue() : route.abort();
   });
 }
 async function ready(url) {
@@ -35,7 +36,7 @@ async function geometry(page) {
   });
 }
 try {
-  await Promise.all([ready("http://127.0.0.1:4173"),ready("http://127.0.0.1:4174/sign-up")]);
+  await Promise.all([ready("http://127.0.0.1:4173"),ready("http://127.0.0.1:4174/sign-up"),ready("http://127.0.0.1:4175/")]);
   browser=await chromium.launch();
   for (const [width,height] of [[320,812],[375,812],[390,844],[768,1024],[1024,768],[1280,900],[1440,900],[1920,1080]]) {
     const context=await browser.newContext({ viewport: {width,height}, reducedMotion:"reduce", serviceWorkers:"block" });
@@ -43,7 +44,7 @@ try {
     await isolate(context);
     const page=await context.newPage();
     const errors=[]; page.on("pageerror",error=>errors.push(error.message));
-    for(const path of ["/","/platform","/discover","/build","/operate","/scale","/edge","/business","/commerce","/about","/security","/privacy","/terms","/cookies","/assessment","/demo/experience","/demo/operations","/contact","/outside-the-map","/intelligence","/knowledge","/policies","/workflows","/escalations","/integrations","/qualification","/operations","/workflow-routing","/industries","/industries/roofing","/industries/solar","/industries/dental","/industries/professional-services","/process","/apply","/pricing","/onboarding","/product-discovery"]) {
+    for(const path of ["/","/platform","/discover","/build","/operate","/scale","/edge","/business","/commerce","/deal","/about","/security","/privacy","/terms","/cookies","/assessment","/demo/experience","/demo/operations","/contact","/outside-the-map","/intelligence","/knowledge","/policies","/workflows","/escalations","/integrations","/qualification","/operations","/workflow-routing","/industries","/industries/roofing","/industries/solar","/industries/dental","/industries/professional-services","/process","/apply","/pricing","/onboarding","/product-discovery"]) {
       await record(width+" route "+path,async()=>{
         await page.goto("http://127.0.0.1:4173"+path);
         await page.locator("h1").first().waitFor();
@@ -99,14 +100,17 @@ try {
         const menu=page.getByRole("button",{name:"Open menu",exact:true});
         await menu.click();
         assert.equal(await page.evaluate(()=>document.body.style.overflow),"hidden");
-        assert.ok(await page.locator("#mobile-panel a").first().evaluate(el=>document.activeElement===el));
+        assert.ok(await page.locator("#mobile-panel button").first().evaluate(el=>document.activeElement===el));
         await page.getByRole("button",{name:"Close menu",exact:true}).click();
         assert.equal(await menu.getAttribute("aria-expanded"),"false");
         await menu.click(); await page.keyboard.press("Escape");
         assert.ok(await menu.evaluate(el=>document.activeElement===el));
         assert.notEqual(await page.evaluate(()=>document.body.style.overflow),"hidden");
         assert.equal(await menu.getAttribute("aria-expanded"),"false");
-        await menu.click(); await page.locator("#mobile-panel").getByRole("link",{name:"Edge",exact:true}).click();
+        await menu.click();
+        const panel=page.locator("#mobile-panel");
+        await panel.getByRole("button",{name:"Products",exact:true}).click();
+        await panel.getByRole("link",{name:/Edge/}).click();
         assert.equal(new URL(page.url()).pathname,"/edge");
         assert.equal(await page.locator(".marketing-menu").getAttribute("aria-expanded"),"false");
       } else {
@@ -115,7 +119,7 @@ try {
         assert.equal(new URL(page.url()).pathname,"/discover");
         await page.getByRole("button",{name:"Search",exact:true}).click();
         await page.locator("#site-search").fill("Edge");
-        assert.equal(await page.locator("#corporate-search").getByRole("link").count(),1);
+        assert.ok(await page.locator("#corporate-search a[href='/edge']").isVisible());
         await page.locator("#site-search").fill("zzznodestination");
         assert.ok(await page.getByRole("status").isVisible());
         await capture(page,width+"-search-empty");
@@ -123,8 +127,7 @@ try {
         assert.equal(await page.locator("#corporate-search").count(),0);
       }
       await page.locator("footer").scrollIntoViewIfNeeded();
-      if(width<=640) await page.locator(".corporate-footer__nav--mobile summary").filter({hasText:"Platform"}).click();
-      await page.locator("footer").getByRole("link",{name:"Platform",exact:true}).click();
+      await page.locator("footer .corporate-footer__group--platform").getByRole("link",{name:"Overview",exact:true}).click();
       assert.equal(await page.evaluate(()=>scrollY),0);
       return {wordmark:svg,menu:"open/close/Escape/route checked where available",scrollReset:0};
     });
@@ -162,6 +165,47 @@ try {
       assert.ok((await geometry(page)).scrollWidth<=width+2);
       return {background,emptyDisabled:true,emailValidation:true,backPreservesAnswer:true,submitted:false};
     });
+    await record(width+" Shop home contrast and overflow",async()=>{
+      await page.goto("http://127.0.0.1:4175/");
+      await page.locator("h1").first().waitFor();
+      await page.evaluate(()=>document.fonts.ready);
+      const geometryResult=await geometry(page);
+      assert.ok(geometryResult.scrollWidth<=width+2,"Shop horizontal overflow: "+JSON.stringify(geometryResult));
+      assert.ok(geometryResult.headingVisible&&!geometryResult.headingOverflow,"Shop heading not visible or clipped");
+      const contrast=await page.locator("h1").first().evaluate(h=>{
+        const rgb=value=>(value.match(/[\d.]+/g)||[]).map(Number);
+        const luminance=values=>values.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+        let background;
+        for(let element=h;element;element=element.parentElement){
+          const color=rgb(getComputedStyle(element).backgroundColor);
+          if(color.length>=3&&(color.length===3||color[3]===1)){background=color;break;}
+        }
+        const foreground=rgb(getComputedStyle(h).color);
+        if(!background||foreground.length<3)return 0;
+        const a=luminance(foreground),b=luminance(background);
+        return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      });
+      assert.ok(contrast>=4.5,"Shop heading contrast "+contrast);
+      if(width===320||width===390||width===1440)await capture(page,width+"-shop-home");
+      return {contrast,scrollWidth:geometryResult.scrollWidth};
+    });
+    if(width===390||width===1440) await record(width+" Shop five department routes",async()=>{
+      for(const department of ["drive","home","pet","travel","work"]){
+        await page.goto("http://127.0.0.1:4175/"+department);
+        await page.locator("h1").first().waitFor();
+        const g=await geometry(page);
+        assert.ok(g.headingVisible&&!g.headingOverflow&&g.scrollWidth<=width+2,"Shop department failed "+department+" "+JSON.stringify(g));
+        assert.ok(!g.heading.includes("outside the product house"),"Department not found "+department);
+      }
+      await page.goto("http://127.0.0.1:4175/companion");
+      assert.equal(new URL(page.url()).pathname,"/pet");
+      await page.goto("http://127.0.0.1:4175/home-outdoor");
+      assert.equal(new URL(page.url()).pathname,"/home");
+      const missing=await page.goto("http://127.0.0.1:4175/outside-the-product-house");
+      assert.equal(missing?.status(),404);
+      return {departments:5,legacyRedirects:2,unknownStatus:404};
+    });
+
     await record(width+" signup",async()=>{
       await page.goto("http://127.0.0.1:4174/sign-up");
       await page.getByRole("heading",{name:"What should we call you?",exact:true}).waitFor();

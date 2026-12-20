@@ -27,3 +27,9 @@ jobs:
       - name: Executor authorization regression tests
         run: node --test supabase/functions/execute-action/handler.test.mjs
       - run: pnpm check
+
+  edge-discovery-fixture:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/edge-discovery-candidate.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha }}

@@ -22,7 +22,7 @@ async function getServerClient() {
 export async function requirePlatformRole(required: PlatformRole = "admin") {
   const supabase = await getServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) throw new Error("Unauthenticated");
+  if (userError || !user?.email_confirmed_at) throw new Error("Unauthenticated");
 
   const functionName = required === "admin" ? "is_platform_admin" : "is_platform_operator";
   const { data: allowed, error } = await supabase.rpc(functionName, { target_user: user.id });
@@ -39,7 +39,7 @@ export async function recordPlatformAudit(input: {
 }) {
   const supabase = await getServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) throw new Error("Unauthenticated");
+  if (userError || !user?.email_confirmed_at) throw new Error("Unauthenticated");
   const { data, error } = await supabase.rpc("record_platform_audit", {
     target_actor: user.id,
     target_action: input.action,

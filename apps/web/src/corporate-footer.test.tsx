@@ -5,22 +5,25 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { CorporateFooter } from "./components/CorporateFooter";
 
-describe("QCF 2.0 corporate footer", () => {
+describe("Corporate institutional directory", () => {
   it("maps the One Quincestone ecosystem by customer purpose", () => {
     render(<MemoryRouter><CorporateFooter /></MemoryRouter>);
 
-    expect(screen.getByText("Intent into outcomes.")).toBeTruthy();
-    expect(screen.getByText("Quincestone turns intent into coordinated action and measurable outcomes.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Quincestone home" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Account" })).toBeTruthy();
 
-    for (const label of ["Platform", "Products", "Account", "Company"]) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    for (const label of ["Platform", "Products", "Solutions", "Explore", "Resources", "Company"]) {
+      expect(screen.getByRole("heading", { name: label })).toBeTruthy();
     }
 
     expect(screen.getAllByRole("link", { name: "Business" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: "Shop" }).some((link) => link.getAttribute("href") === "https://shop.quincestone.com")).toBe(true);
     expect(screen.getAllByRole("link", { name: "Sign in" })[0].getAttribute("href")).toBe("https://app.quincestone.com/sign-in");
-    expect(screen.getAllByRole("link", { name: "Create account" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "About" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Create account" }).getAttribute("href")).toBe("https://app.quincestone.com/sign-up");
+    expect(screen.getByRole("link", { name: "Orders" }).getAttribute("href")).toBe("https://app.quincestone.com/account/orders");
+    expect(screen.getByRole("link", { name: "Saved" }).getAttribute("href")).toBe("https://app.quincestone.com/account/saved");
+    expect(document.querySelector('a[href*="account.quincestone.com"]')).toBeNull();
+    expect(screen.getAllByRole("link", { name: "About us" }).length).toBeGreaterThan(0);
 
     expect(screen.getByRole("link", { name: "Privacy" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Terms" })).toBeTruthy();

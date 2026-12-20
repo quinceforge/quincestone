@@ -52,6 +52,8 @@ The shared backend does not flatten authorization: Shop, Account, Business OS, D
 
 Stripe is authoritative for payment state. The browser may request checkout and return from hosted checkout, but successful payment must be confirmed server-side against Stripe before paid onboarding or fulfillment is unlocked.
 
+The Corporate assessment checkout return is a guest status lookup, not proof of customer identity or permission to access a workspace. Its payment-status API must return only payment state, reject unrelated Checkout Sessions, and prevent caching. Customer details and assessment references must not be returned from this unauthenticated endpoint. Any future access or onboarding mutation requires independent identity and ownership verification. The assessment price identifier used for lookup must match the checkout creation contract.
+
 ## Demo trust
 
 Northstone Roofing is fictional demonstration content. Demo execution must not create real appointments, payments, messages, CRM records, or external operational side effects.
