@@ -21,3 +21,25 @@ Variable names are in `.env.example`. Do not detach the current domain until the
 New private product media is delivered through `/api/catalog-media/[id]`: the anonymous catalog policy must allow the media record before the server downloads the exact validated private object. Responses are non-cacheable; legacy public media URLs are unchanged. Configure and verify the canonical Supabase project, the publishable key and server-only service key before runtime acceptance. No private storage object is directly public.
 
 Shop uses the five canonical department routes `/drive`, `/home`, `/pet`, `/travel`, and `/work`. Verify legacy redirects, browse and search across both legacy and canonical catalogue keys before rolling out the database migration. The database backfill preserves the publication gates. Check the target ledger and existing published HOME and PET products before applying it.
+
+## QS-SHOP-002 — consumer commerce experience
+
+The storefront uses the approved Quincestone brand tokens (absolute black, architectural/pure white, graphite, titanium and platinum) with an original editorial art direction and direct department-first navigation. It does not reproduce another retailer's interface, copy or photography.
+
+### Public benchmark research (20 December 2026)
+
+| Reference | Transferable principle | Quincestone application |
+|---|---|---|
+| [Apple Store](https://www.apple.com/store) | Clear category entry and concise shopping/support paths | Direct departments, visible primary action, help and account continuity |
+| [Bellroy Shop All](https://bellroy.com/all-collections) and [Travel Collection](https://bellroy.com/collection/travel) | Activity-led merchandising and relevant context | Five dedicated departments with distinct editorial photography |
+| [Peak Design product page](https://www.peakdesign.com/products/everyday-backpack) | Demonstrate product utility; expose variants, specs, included items and usage | Product record, real variant selection, gallery, specification and FAQ sections when data exists |
+| [Away carry-on comparison](https://www.awaytravel.com/pages/compare-carry-ons) | Compare decision attributes directly | Up to four published products; explicitly missing specs; currency-labeled prices |
+| [Baymard product list/filter research](https://baymard.com/research/ecommerce-product-lists) and [mobile category navigation](https://baymard.com/research-articles/main-navigation-product-categories) | Direct mobile category entry, searchable product lists, predictable filtering | Mobile top-level department routes, text filter, collection order, name and currency-aware price sort |
+
+### Data and runtime boundaries
+
+- Original generated editorial WebP assets are illustrations only; they are not offers, verified product media, supplier evidence or inventory. Product media, price, variant, specifications and availability originate exclusively from the canonical public `commerce_catalog` relation.
+- No fake listings, discount claims, ratings, fulfillment promises or fabricated comparison attributes.
+- The bag remains local browser state; quantities are bounded by checkout rules. Mixed currencies and stale/missing items block checkout until corrected. Displayed totals are estimates, not payment proof. The existing server checkout, publication and canonical Account authority remain unchanged.
+- Protected preview only: no public production promotion, hosted database writes, or actual payment in this milestone.
+- Verify with the existing width-certification workflow (eight viewport widths; all 21 Shop route states added inside the existing Shop gate), isolated Vitest fixtures for populated and empty/error states, and an independent read-only review. CI fixtures are not catalog records.

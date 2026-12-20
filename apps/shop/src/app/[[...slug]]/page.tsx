@@ -25,7 +25,7 @@ function TruthPage({ eyebrow, title, text, children }: { eyebrow: string; title:
 }
 
 function OrderReturn() {
-  return <section className="shop-status-page"><p className="eyebrow">ORDER RECEIVED</p><h1>Payment confirmation is being reconciled.</h1><p>A browser return is not payment proof. Your order will appear in Account only after the provider result is verified.</p><a className="button" href="https://app.quincestone.com/account/orders">View orders in Account</a></section>;
+  return <section className="shop-status-page"><p className="eyebrow">ORDER RECEIVED</p><h1>Checking your payment.</h1><p>Your order will appear in your account after payment confirmation has been verified. Returning to this page does not confirm payment.</p><a className="button" href="https://app.quincestone.com/account/orders">View orders in Account</a></section>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -55,8 +55,8 @@ export default async function ShopPage({ params }: PageProps) {
   if (path[0] === "bag" || path[0] === "checkout") return <ShopCartExperience />;
   if (path[0] === "order" && path[1]) return <OrderReturn />;
   if (path[0] === "standard") return <ShopStandardPage />;
-  if (path[0] === "shipping") return <TruthPage eyebrow="SHIPPING" title="Delivery should be evidence-led." text="Delivery locations, charges and estimated timing depend on each published product and confirmed fulfillment option. Review the available details before purchase."><a className="button" href="https://app.quincestone.com/account/orders">View existing orders</a></TruthPage>;
-  if (path[0] === "returns") return <TruthPage eyebrow="RETURNS" title="A clear return path is part of the product." text="The applicable return terms depend on the published product and its order policy. Sign in to view your order and available return options."><a className="button" href="https://app.quincestone.com/account/orders/returns">View return options</a></TruthPage>;
-  if (path[0] === "support") return <TruthPage eyebrow="SUPPORT" title="Help stays close to the transaction." text="Use Personal to find your order and its support context, or contact Quincestone for a general enquiry."><a className="button" href="https://app.quincestone.com/account/support">Account support</a><p><a href="https://www.quincestone.com/contact">Contact Quincestone</a></p></TruthPage>;
+  if (path[0] === "shipping") return <TruthPage eyebrow="SHIPPING" title="Shipping and delivery." text="Delivery locations, charges and estimated timing depend on each published product and confirmed fulfillment option. Review the available details before purchase."><a className="button" href="https://app.quincestone.com/account/orders">View existing orders</a></TruthPage>;
+  if (path[0] === "returns") return <TruthPage eyebrow="RETURNS" title="Returns and exchanges." text="The applicable return terms depend on the published product and its order policy. Sign in to view your order and available return options."><a className="button" href="https://app.quincestone.com/account/orders/returns">View return options</a></TruthPage>;
+  if (path[0] === "support") return <TruthPage eyebrow="SUPPORT" title="How can we help?" text="Find help with an existing order in your account or contact Quincestone with a general enquiry."><a className="button" href="https://app.quincestone.com/account/support">Account support</a><p><a href="https://www.quincestone.com/contact">Contact Quincestone</a></p></TruthPage>;
   notFound();
 }

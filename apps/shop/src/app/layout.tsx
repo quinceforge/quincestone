@@ -9,6 +9,7 @@ import "../shop-elite.css";
 import "../shop-elite-experience.css";
 import "../shop-navigation.css";
 import "../footer-commerce-premium.css";
+import "../shop-experience-v2.css";
 import { ShopLayout } from "../components/ShopLayout";
 
 export const metadata: Metadata = {

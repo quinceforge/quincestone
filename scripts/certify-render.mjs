@@ -201,7 +201,46 @@ try {
       });
       assert.ok(contrast>=4.5,"Shop heading contrast "+contrast);
       if(width===320||width===390||width===1440)await capture(page,width+"-shop-home");
-      return {contrast,scrollWidth:geometryResult.scrollWidth,headerGeometry:shopGeometry.header};
+      const shopRoutes=["/products","/discover","/featured","/new","/collections","/drive","/home","/pet","/travel","/work","/search","/compare","/bag","/checkout","/standard","/field-notes","/shipping","/returns","/support","/product/certification-unpublished","/order/certification-unverified"];
+      const routeEvidence=[];
+      for (const path of shopRoutes) {
+        const response=await page.goto("http://127.0.0.1:4175"+path);
+        assert.equal(response?.status(),200,"Shop route "+path);
+        await page.locator("h1").first().waitFor();
+        const g=await geometry(page);
+        assert.ok(g.headingVisible&&!g.headingOverflow&&g.scrollWidth<=width+2,"Shop route "+path+" "+JSON.stringify(g));
+        routeEvidence.push({path,heading:g.heading,scrollWidth:g.scrollWidth});
+        if((width===390||width===1440)&&["/products","/travel","/search","/bag","/compare","/standard","/support"].includes(path))await capture(page,width+"-shop"+path.replaceAll("/","-"));
+      }
+      await page.goto("http://127.0.0.1:4175/search");
+      const search=page.getByRole("searchbox");
+      await search.fill("certification"); await page.getByRole("button",{name:"Clear",exact:true}).click();
+      assert.equal(await search.inputValue(),"");
+      await page.goto("http://127.0.0.1:4175/products");
+      const filter=page.getByLabel("Search products");
+      await filter.fill("certification"); await page.getByRole("button",{name:"Clear filters"}).click();
+      assert.equal(await filter.inputValue(),"");
+      await page.goto("http://127.0.0.1:4175/bag");
+      await page.getByText("Your bag is empty.",{exact:true}).waitFor();
+      await page.goto("http://127.0.0.1:4175/");
+      const mobileMenu=page.getByRole("button",{name:"Menu",exact:true});
+      if(width<=1000){
+        await mobileMenu.click();assert.equal(await mobileMenu.getAttribute("aria-expanded"),"true");
+        await page.locator("#shop-mobile-menu").getByRole("link",{name:"All products",exact:true}).waitFor();
+        await page.keyboard.press("Escape");
+        assert.equal(await mobileMenu.getAttribute("aria-expanded"),"false");
+        assert.ok(await mobileMenu.evaluate(el=>el===document.activeElement),"Menu focus was not restored");
+      }else{
+        const accountButton=page.getByRole("button",{name:"Account",exact:true});
+        await accountButton.click();await page.locator("#shop-account-menu").getByRole("link",{name:"Orders"}).waitFor();
+        await page.keyboard.press("Escape");
+        assert.equal(await accountButton.getAttribute("aria-expanded"),"false");
+        assert.ok(await accountButton.evaluate(el=>el===document.activeElement),"Account focus was not restored");
+      }
+      for(const [path,expected] of [["/cart","/bag"],["/shop","/"],["/shop/product/certification-unpublished","/product/certification-unpublished"]]){
+        await page.goto("http://127.0.0.1:4175"+path);assert.equal(new URL(page.url()).pathname,expected);
+      }
+      return {contrast,scrollWidth:geometryResult.scrollWidth,headerGeometry:shopGeometry.header,shopRoutes:routeEvidence,interactionChecks:["search clear","collection clear","empty bag","navigation Escape/focus","legacy redirects"]};
     });
     if(width===390||width===1440) await record(width+" Shop five department routes",async()=>{
       for(const department of ["drive","home","pet","travel","work"]){
