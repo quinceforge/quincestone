@@ -15,6 +15,10 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://shop.quincestone.com"),
   title: { default: "Quincestone Shop — Better things, chosen carefully.", template: "%s | Quincestone Shop" },
   description: "Useful products selected through evidence, utility and experience.",
+  icons: {
+    icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/favicon.svg", type: "image/svg+xml" }],
+    apple: "/apple-touch-icon.png",
+  },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",

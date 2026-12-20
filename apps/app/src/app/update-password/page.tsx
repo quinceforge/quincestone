@@ -1,4 +1,5 @@
 "use client";
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
@@ -54,7 +55,7 @@ export default function UpdatePasswordPage() {
   return (
     <main className="auth">
       <section className="auth-card">
-        <div className="brand">QUINCESTONE</div>
+        <div className="brand"><QuincestoneWordmark width={148} height={16} style={{ display: "block", maxWidth: "100%" }} /></div>
         <h1 style={{ fontSize: 30 }}>Choose a new password</h1>
         <p className="lede">Set a new password for your Quincestone business account.</p>
         {ready ? (

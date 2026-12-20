@@ -502,4 +502,6 @@ Never break production for token purity.
 
 ## Assets
 
-Use the existing production Quincestone identity assets. Do not create alternate logos or random marks, and do not arbitrarily recolor the wordmark.
+Use the approved Quincestone interlock and the existing custom Quincestone lettering. The production source is [brand-geometry.json](../packages/ui/src/brand-geometry.json), consumed by [the shared wordmark and emblem components](../packages/ui/src/brand-signature.tsx). Use Architectural White (`#FAFAFA`) on Absolute Black (`#080808`) for fixed-background icons. Use the white or black transparent asset on backgrounds with sufficient contrast.
+
+The [brand asset folder](../packages/ui/brand-assets/) contains emblem and wordmark SVGs and transparent PNGs, a multi-size ICO, Apple touch and web app icons, a maskable icon, a square profile image and a social card. Run `node scripts/build-brand-assets.mjs` with Inkscape and ImageMagick 7 to regenerate the exports and app copies. Verify the Corporate web manifest and each interactive app's favicon and Apple icon in its own preview. Check that App and compatibility Account serve icon routes to signed-out visitors. The legacy Account remains a compatibility surface.
