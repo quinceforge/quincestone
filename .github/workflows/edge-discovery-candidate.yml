@@ -1,0 +1,63 @@
+name: Edge discovery candidate
+on:
+  pull_request:
+    paths:
+      - 'apps/web/src/lib/discovery-readiness.ts'
+      - 'apps/web/src/pages/DiscoveryReadiness.tsx'
+      - 'apps/web/test/discovery-readiness*'
+      - 'apps/admin/src/app/assessments/page.tsx'
+      - 'supabase/release_candidates/edge-discovery-intake*.sql'
+      - '.github/workflows/edge-discovery-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  database-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable-fixture
+          POSTGRES_DB: edge_discovery_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d edge_discovery_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      FIXTURE_CONTAINER: ${{ job.services.postgres.id }}
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact candidate source
+        run: test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+      - name: Replay candidate on isolated PostgreSQL fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql_fixture() { docker exec -i "$FIXTURE_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d edge_discovery_fixture "$@"; }
+          psql_fixture <<'SQL'
+          select version();
+          create role anon nologin;
+          create role authenticated nologin;
+          create schema auth;
+          create schema private;
+          create table auth.users(id uuid primary key);
+          create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+          grant usage on schema auth,private to anon,authenticated;
+          grant execute on function auth.uid() to anon,authenticated;
+          SQL
+          for file in \
+            supabase/migrations/20260812143117_create_public_submission_tables.sql \
+            supabase/migrations/20260906231015_platform_admin_authority_p18.sql \
+            supabase/migrations/20260913131725_assessment_human_review_control_plane.sql \
+            supabase/release_candidates/edge-discovery-intake.sql \
+            supabase/release_candidates/edge-discovery-intake-test.sql; do
+            echo "Replay $file"
+            psql_fixture < "$file"
+          done
+          echo 'Isolated intake and authorization fixture passed; not a full Supabase migration or production verification.'
