@@ -9,6 +9,7 @@ type RuntimeInput = {
   message: string;
   idempotencyKey: string;
   customerId?: string;
+  customer?: { full_name: string; email: string };
 };
 
 export function validEdgeIdempotencyKey(value: unknown): value is string {
@@ -21,6 +22,7 @@ const runtimeErrors: Record<string, { status: number; message: string }> = {
   forbidden: { status: 403, message: "You are not a member of this workspace." },
   workspace_required: { status: 400, message: "A workspace is required." },
   workspace_not_found: { status: 404, message: "Workspace not found." },
+  invalid_customer_intake: { status: 400, message: "The customer request is invalid." },
   customer_not_found: { status: 400, message: "Customer does not belong to this workspace." },
   invalid_message: { status: 400, message: "Customer request must be between 3 and 2,000 characters." },
   invalid_idempotency_key: { status: 400, message: "The interaction idempotency key is invalid." },
@@ -58,6 +60,7 @@ export async function forwardWorkspaceEdge(input: RuntimeInput) {
         message: input.message,
         idempotency_key: input.idempotencyKey,
         ...(input.customerId ? { customer_id: input.customerId } : {}),
+        ...(input.customer ? { customer: input.customer } : {}),
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(30_000),
@@ -69,7 +72,12 @@ export async function forwardWorkspaceEdge(input: RuntimeInput) {
     }
     if (response.ok) {
       try {
-        parseEdgeIntakeResult(payload, input.workspaceId);
+        const receipt = parseEdgeIntakeResult(payload, input.workspaceId);
+        if (input.customer) {
+          const customerId = receipt.kind === "trace" ? receipt.trace.customerId
+            : (payload as { interaction?: { customer_id?: unknown } }).interaction?.customer_id;
+          if (typeof customerId !== "string" || !customerId) throw new Error("Customer receipt missing");
+        }
       } catch {
         return NextResponse.json({ error: { code: "intake_unconfirmed", message: "The runtime could not confirm intake. Retry the same request without changing its details." } }, { status: 502 });
       }
