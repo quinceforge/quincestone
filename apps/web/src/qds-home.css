@@ -189,3 +189,9 @@
 .qds-home .qs-hero .button{background:var(--qs-architectural-white);border-color:var(--qs-architectural-white);}
 .qds-home .qs-hero .button.secondary{background:transparent;color:var(--qs-architectural-white);border-color:var(--qs-titanium);}
 @media(forced-colors:active){.qds-home .qds-atmosphere{display:none;}}
+
+/* Keep stage labels and interactive order without decorative numbering. */
+.corporate-shell .qds-home .qs-outcome-options button{grid-template-columns:minmax(0,1fr) 1.5rem;}
+.corporate-shell .qds-home .qs-map-stage{grid-template-columns:minmax(0,1fr) 24px;}
+.qds-home .qs-show-me-nav button{justify-content:center;}
+.qds-home .qs-commerce-rail > div,.qds-home .qs-model-step > div{min-width:0;}

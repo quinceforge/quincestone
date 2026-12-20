@@ -35,7 +35,7 @@ function LiveSystemModel() {
     <div className="qs-console-top"><span>QUINCESTONE SYSTEM</span><span>ILLUSTRATIVE MODEL</span></div>
     <div className="qs-console-body">
       <label className="qs-live-input"><small>INCOMING INTERACTION</small><textarea rows={2} value={request} maxLength={140} onChange={(event) => setRequest(event.target.value)} aria-label="Incoming interaction" /></label>
-      <div className="qs-live-stages" role="tablist" aria-label="System stages">{systemStages.map((stage, index) => <button type="button" role="tab" aria-selected={active === index} className={active === index ? "is-active" : ""} key={stage} onClick={() => setActive(index)}><span>{String(index + 1).padStart(2, "0")}</span>{stage}</button>)}</div>
+      <div className="qs-live-stages" role="tablist" aria-label="System stages">{systemStages.map((stage, index) => <button type="button" role="tab" aria-selected={active === index} className={active === index ? "is-active" : ""} key={stage} onClick={() => setActive(index)}>{stage}</button>)}</div>
       <div className="qs-live-result" role="tabpanel"><small>ACTIVE REASONING LAYER</small><strong>{systemStages[active]}</strong><p>{explanations[active]}</p>{active === 2 && <em>Human review required where authority is insufficient.</em>}</div>
       <div className="qs-console-footer"><span>DEMONSTRATION</span><span>NO LIVE CUSTOMER DATA</span><span>AUTHORITY-AWARE</span></div>
     </div>
@@ -49,7 +49,7 @@ function OutcomeExplorer() {
     <Reveal className="qs-outcome-intro"><div><p className="eyebrow">START WITH THE OUTCOME</p><h2 id="outcome-explorer-title">Start with what needs to change.</h2></div><p>You do not need to understand the whole Quincestone system first. Choose the outcome closest to your problem and see the operating path underneath.</p></Reveal>
     <Reveal className="qs-outcome-interface">
       <div className="qs-outcome-options" role="tablist" aria-label="Business outcomes">
-        {outcomes.map(([number, title], index) => <button key={number} type="button" role="tab" aria-selected={selected === index} className={selected === index ? "is-active" : ""} onClick={() => setSelected(index)}><span>{number}</span><strong>{title}</strong><i aria-hidden="true">→</i></button>)}
+        {outcomes.map(([number, title], index) => <button key={number} type="button" role="tab" aria-selected={selected === index} className={selected === index ? "is-active" : ""} onClick={() => setSelected(index)}><strong>{title}</strong><i aria-hidden="true">→</i></button>)}
       </div>
       <div className="qs-outcome-detail" role="tabpanel">
         <p className="eyebrow">SELECTED OUTCOME</p><h3>{outcome[1]}</h3><p>{outcome[2]}</p><Link className="button" to={outcome[3]}>{outcome[4]}</Link>
@@ -72,8 +72,8 @@ function ShowMeExperience() {
   return <section className="qs-show-me" aria-labelledby="show-me-title">
     <Reveal className="qs-show-me-heading"><div><p className="eyebrow">SHOW ME</p><h2 id="show-me-title">See the system move, not just the story.</h2></div><p>A compact product walkthrough of the Quincestone operating model. Every stage is illustrative until connected to a real workspace.</p></Reveal>
     <Reveal className="qs-show-me-console">
-      <div className="qs-show-me-nav" aria-label="Demonstration stages">{frames.map(([number, title], index) => <button key={number} type="button" className={step === index ? "is-active" : ""} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}><span>{number}</span><strong>{title}</strong></button>)}</div>
-      <div className="qs-show-me-stage"><div><p className="eyebrow">STAGE {frame[0]}</p><h3>{frame[1]}</h3><p>{frame[2]}</p></div><div className="qs-show-me-flow"><span>INPUT</span><i aria-hidden="true">→</i><strong>{frame[1].toUpperCase()}</strong><i aria-hidden="true">→</i><span>NEXT</span></div></div>
+      <div className="qs-show-me-nav" aria-label="Demonstration stages">{frames.map(([number, title], index) => <button key={number} type="button" className={step === index ? "is-active" : ""} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}><strong>{title}</strong></button>)}</div>
+      <div className="qs-show-me-stage"><div><h3>{frame[1]}</h3><p>{frame[2]}</p></div><div className="qs-show-me-flow"><span>INPUT</span><i aria-hidden="true">→</i><strong>{frame[1].toUpperCase()}</strong><i aria-hidden="true">→</i><span>NEXT</span></div></div>
     </Reveal>
     <div className="actions"><Link className="button" to="/demo/experience">See it in action</Link></div>
   </section>;
@@ -88,7 +88,7 @@ export function Home() {
           <p className="qs-hero-lede">Quincestone is a technology and commerce company building digital experiences, products and business infrastructure. Across Commerce, Edge, Business and Deal, we help people and organizations discover, build and improve what moves them forward.</p>
           <div className="actions"><Link className="button" to="/commerce">Explore Commerce</Link><Link className="button secondary" to="/business">Business services</Link></div>
         </Reveal>
-        <div className="qds-atmosphere" aria-hidden="true"><svg viewBox="0 0 800 500" fill="none" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="qds-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--qs-graphite)"/><stop offset=".45" stopColor="var(--qs-titanium)"/><stop offset=".52" stopColor="var(--qs-platinum)"/><stop offset="1" stopColor="var(--qs-absolute-black)"/></linearGradient></defs><path d="M80 500 420 110 710 30 800 130 530 210 300 500Z" fill="url(#qds-metal)"/><path d="M300 500 530 210 800 130 800 270 580 335 455 500Z" fill="var(--qs-graphite)"/><path d="M420 110 530 210 800 130" stroke="var(--qs-platinum)" strokeWidth="2"/><path d="M510 500 650 345 800 300 800 500Z" fill="url(#qds-metal)"/></svg></div>
+        <div className="qds-atmosphere" aria-hidden="true"><svg viewBox="0 0 800 500" fill="none" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="qds-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--qs-brand-graphite)"/><stop offset=".45" stopColor="var(--qs-titanium)"/><stop offset=".52" stopColor="var(--qs-platinum)"/><stop offset="1" stopColor="var(--qs-absolute-black)"/></linearGradient></defs><path d="M80 500 420 110 710 30 800 130 530 210 300 500Z" fill="url(#qds-metal)"/><path d="M300 500 530 210 800 130 800 270 580 335 455 500Z" fill="var(--qs-brand-graphite)"/><path d="M420 110 530 210 800 130" stroke="var(--qs-platinum)" strokeWidth="2"/><path d="M510 500 650 345 800 300 800 500Z" fill="url(#qds-metal)"/></svg></div>
       </div>
       <div className="qs-hero-rule" aria-label="Quincestone operating model"><span>INTENT</span><span aria-hidden="true">→</span><span>DECISION</span><span aria-hidden="true">→</span><span>ACTION</span><span aria-hidden="true">→</span><span>OUTCOME</span></div>
     </section>
@@ -100,12 +100,12 @@ export function Home() {
     <section className="qs-commerce" id="commerce">
       <Reveal className="qs-commerce-intro"><p className="eyebrow">QUINCESTONE COMMERCE</p><h2>Better products.<br />Better value.<br />Built around demand.</h2></Reveal>
       <Reveal className="qs-commerce-copy"><p>Commerce follows the same discipline. Discover demand, validate the opportunity, source carefully, transact clearly, learn from customers, and earn the right to build more control.</p><Link className="text-link" to="/commerce">Explore Quincestone Commerce →</Link></Reveal>
-      <Reveal className="qs-commerce-rail"><div><span>01</span><strong>Discover</strong></div><div><span>02</span><strong>Validate</strong></div><div><span>03</span><strong>Source</strong></div><div><span>04</span><strong>Improve</strong></div><div><span>05</span><strong>Brand</strong></div></Reveal>
+      <Reveal className="qs-commerce-rail"><div><strong>Discover</strong></div><div><strong>Validate</strong></div><div><strong>Source</strong></div><div><strong>Improve</strong></div><div><strong>Brand</strong></div></Reveal>
     </section>
 
     <section className="qs-model" id="system">
       <Reveal className="qs-section-intro"><p className="eyebrow">ONE OPERATING MODEL</p><h2>One company.<br />Connected capabilities.</h2><p>Shop serves customers. Edge elevates digital experiences. Business helps organizations build and operate. Deal structures commercial engagement. Account provides individual identity.</p></Reveal>
-      <div className="qs-model-grid">{model.map(([number, title, text]) => <Reveal className="qs-model-step" key={number}><div><span>{number}</span><strong>{title}</strong><p>{text}</p></div></Reveal>)}</div>
+      <div className="qs-model-grid">{model.map(([number, title, text]) => <Reveal className="qs-model-step" key={number}><div><strong>{title}</strong><p>{text}</p></div></Reveal>)}</div>
     </section>
 
     <section className="qds-demo" aria-label="Illustrative system model"><LiveSystemModel /></section>
@@ -114,7 +114,7 @@ export function Home() {
 
     <section className="qs-business">
       <Reveal className="qs-business-copy"><p className="eyebrow">QUINCESTONE FOR BUSINESS</p><h2>Your website should do more than receive people.</h2><p>From a first website to a more capable operating system, Quincestone helps organizations establish their digital foundation, improve customer journeys and connect work to measurable outcomes.</p><Link className="button" to="/business">Explore Business services</Link></Reveal>
-      <Reveal className="qs-business-map"><div className="qs-map-header"><span>FROM INTERACTION</span><span>TO OUTCOME</span></div><div className="qs-map-flow">{edgeStages.map((stage, index) => <div key={stage} className="qs-map-stage"><span>{String(index + 1).padStart(2, "0")}</span><strong>{stage}</strong>{index < edgeStages.length - 1 && <i aria-hidden="true">→</i>}</div>)}</div><div className="qs-map-foot">Every consequential boundary remains explicit.</div></Reveal>
+      <Reveal className="qs-business-map"><div className="qs-map-header"><span>FROM INTERACTION</span><span>TO OUTCOME</span></div><div className="qs-map-flow">{edgeStages.map((stage, index) => <div key={stage} className="qs-map-stage"><strong>{stage}</strong>{index < edgeStages.length - 1 && <i aria-hidden="true">→</i>}</div>)}</div><div className="qs-map-foot">Every consequential boundary remains explicit.</div></Reveal>
     </section>
 
     <section className="qs-edge">
