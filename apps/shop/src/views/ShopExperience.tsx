@@ -70,13 +70,14 @@ export function ShopCartExperience() {
   const [message, setMessage] = useState("");
   useEffect(() => {
     const sync = () => setCart(readCart()); sync();
+    let noticeFrame: number | undefined;
     if (new URLSearchParams(window.location.search).get("checkout") === "cancelled") {
       sessionStorage.removeItem("qs-commerce-checkout-attempt");
-      setMessage("Checkout was cancelled. Your bag is saved.");
+      noticeFrame = window.requestAnimationFrame(() => setMessage("Checkout was cancelled. Your bag is saved."));
     }
     window.addEventListener("qs-cart-change", sync);
     window.addEventListener("storage", sync);
-    return () => {window.removeEventListener("qs-cart-change", sync);window.removeEventListener("storage", sync);};
+    return () => {window.removeEventListener("qs-cart-change", sync);window.removeEventListener("storage", sync);if (noticeFrame !== undefined) window.cancelAnimationFrame(noticeFrame);};
   }, []);
   const lines = cart.map(item => {
     const product = products.find(p=>p.variants.some(v=>v.variant_id===item.variantId));
