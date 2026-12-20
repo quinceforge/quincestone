@@ -84,3 +84,39 @@ test("definitive auth and quota errors retain the retryable contract", () => {
 test("pre-dispatch invalid parameters remain failed", () => {
   assert.deepEqual(classifyExecutionFailure("INVALID_ACTION_PARAMETERS", false, null), { status: "failed", retryable: false, reconciliation: false });
 });
+
+import { withRequestDeadline } from "./deadline.mjs";
+
+test("deadline remains active through response consumption", async () => {
+  let observed;
+  await assert.rejects(withRequestDeadline(async (signal) => {
+    observed = signal;
+    await Promise.resolve(); // simulated response headers
+    return new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+  }, 10), { name: "AbortError" });
+  assert.equal(observed.aborted, true);
+});
+
+test("successful consumption returns the value and clears the deadline", async () => {
+  let observed;
+  const result = await withRequestDeadline(async (signal) => {
+    observed = signal;
+    return { id: "event-1" };
+  }, 10);
+  assert.deepEqual(result, { id: "event-1" });
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(observed.aborted, false);
+});
+
+test("original failure is preserved and deadline cleared", async () => {
+  let observed;
+  const failure = new Error("provider rejected");
+  await assert.rejects(withRequestDeadline(async (signal) => {
+    observed = signal;
+    throw failure;
+  }, 10), err => err === failure);
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(observed.aborted, false);
+});
