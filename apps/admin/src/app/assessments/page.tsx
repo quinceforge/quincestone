@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requirePlatformRole } from "@/lib/platform-authority";
 import { createClient } from "@/lib/assessment";
 import { parseAssessment } from "@/lib/assessment-view";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function AssessmentsPage() {
   let authorized = false;
   try { await requirePlatformRole("operator"); authorized = true; } catch {}
-  if (!authorized) return <main className="main"><div className="content"><div className="eyebrow">EDGE / HUMAN REVIEW</div><h1>Assessment review is fail-closed.</h1><p className="lede">An authorized Quincestone platform operator is required. No assessment data was loaded.</p></div></main>;
+  if (!authorized) return <main className="main"><div className="content"><div className="eyebrow">EDGE / HUMAN REVIEW</div><h1>Assessment review is fail-closed.</h1><p className="lede">An authorized Quincestone platform operator is required. No assessment data was loaded.</p><Link className="text-link" href="/sign-in">Sign in to Admin →</Link></div></main>;
 
   const supabase = await createClient();
   const { data: assessments, error } = await supabase.from("assessment_requests").select("id,name,email,company,website,message,assessment_payload,assessment_report,assessment_status,review_notes,reviewed_at,created_at").order("created_at", { ascending: false }).limit(50);
