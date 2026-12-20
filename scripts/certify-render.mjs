@@ -81,8 +81,8 @@ try {
         assert.deepEqual(targets,[],"Small button targets: "+JSON.stringify(targets));
         const links=await page.locator("a[href]").evaluateAll(nodes=>nodes.map(n=>({text:n.textContent.trim(),href:n.getAttribute("href")})));
         for(const link of links) {
-          if(/^(Get started|Create account)$/.test(link.text)) assert.ok(link.href.startsWith("https://account.quincestone.com/sign-up"),"Invalid signup CTA "+JSON.stringify(link));
-          if(link.text==="Sign in") assert.ok(link.href.startsWith("https://account.quincestone.com/sign-in"),"Invalid sign-in CTA");
+          if(/^(Get started|Create account)$/.test(link.text)) assert.ok(link.href.startsWith("https://app.quincestone.com/sign-up"),"Invalid signup CTA "+JSON.stringify(link));
+          if(link.text==="Sign in") assert.ok(link.href.startsWith("https://app.quincestone.com/sign-in"),"Invalid sign-in CTA");
           if(/Start.*assessment/i.test(link.text)) assert.equal(link.href,"/assessment","Invalid assessment CTA");
           assert.ok(!/^javascript:/i.test(link.href),"Unsafe link");
         }

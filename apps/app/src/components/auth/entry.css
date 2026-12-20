@@ -2,14 +2,14 @@
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: var(--qs-space-8) var(--qs-space-5);
+  padding: var(--qs-space-8) clamp(var(--qs-space-5), 6vw, var(--qs-space-8));
   background: var(--qs-bg-canvas);
   color: var(--qs-text-primary);
 }
 
-.identity-entry-panel { width: min(100%, 420px); }
-.identity-entry-brand { display: block; width: 158px; max-width: 100%; height: auto; margin-bottom: var(--qs-space-8); }
-.identity-entry h1 { margin: 0 0 var(--qs-space-3); font-size: clamp(28px, 5vw, 36px); text-wrap: wrap; }
+.identity-entry-panel { width: min(100%, 400px); }
+.identity-entry-brand { display: block; width: 152px; max-width: 100%; height: auto; margin-bottom: var(--qs-space-8); }
+.identity-entry h1 { margin: 0 0 var(--qs-space-3); font-size: clamp(28px, 5vw, 34px); text-wrap: wrap; }
 .identity-entry-steps { display: grid; gap: var(--qs-space-4); margin-top: var(--qs-space-6); }
 .identity-entry p { color: var(--qs-text-secondary); line-height: var(--qs-leading-body); overflow-wrap: anywhere; }
 .identity-entry label { display: grid; gap: var(--qs-space-2); font-size: var(--qs-text-sm); }
@@ -18,17 +18,17 @@
   min-height: 48px;
   padding: var(--qs-space-3);
   border: 1px solid var(--qs-border-strong);
-  border-radius: var(--qs-radius-md);
-  background: var(--qs-bg-surface);
+  border-radius: var(--qs-radius-sm);
+  background: color-mix(in srgb, var(--qs-bg-surface) 45%, var(--qs-bg-canvas));
   color: var(--qs-text-primary);
-  font-size: var(--qs-text-body);
+  font-size: max(16px, var(--qs-text-body));
 }
 .identity-entry :is(input, button, a):focus-visible { outline: 2px solid var(--qs-brand-focus); outline-offset: 3px; }
 .identity-entry-button {
   min-height: 48px;
   padding: var(--qs-space-2) var(--qs-space-4);
   border: 1px solid var(--qs-text-primary);
-  border-radius: var(--qs-radius-md);
+  border-radius: var(--qs-radius-sm);
   background: var(--qs-text-primary);
   color: var(--qs-text-inverse);
   font-weight: 600;
@@ -90,4 +90,30 @@
 
 @media (min-width: 520px) {
   .identity-signup-names { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Keep recovery adjacent to the credential it restores, and preserve a
+   full-sized password visibility control without overlaying typed text. */
+.identity-sign-in-form { gap: var(--qs-space-5); }
+.identity-password-field { display: grid; gap: var(--qs-space-2); min-width: 0; }
+.identity-password-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--qs-space-2); }
+.identity-password-heading a { font-size: var(--qs-text-sm); }
+.identity-password-control { position: relative; }
+.identity-password-control input { padding-inline-end: 76px; }
+.identity-password-toggle {
+  position: absolute;
+  inset-inline-end: 2px;
+  inset-block: 2px;
+  min-width: 64px;
+  border: 0;
+  border-radius: var(--qs-radius-sm);
+  background: transparent;
+  color: var(--qs-text-secondary);
+  font-size: var(--qs-text-sm);
+  cursor: pointer;
+}
+.identity-sign-in-form .identity-entry-button { min-height: 48px; }
+.identity-entry-footer { text-align: start; }
+@media (max-height: 500px) {
+  .identity-entry { align-items: start; }
 }
