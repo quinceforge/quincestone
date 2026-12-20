@@ -29,6 +29,21 @@ Deno.serve(async (req) => {
   if (!workspaceId) return json({ error: { code: "workspace_required", message: "A workspace is required." } }, 400);
   if (message.length < 3 || message.length > 2000) return json({ error: { code: "invalid_message", message: "Message must be between 3 and 2,000 characters." } }, 400);
   if (idempotencyKey.length < 16 || idempotencyKey.length > 200) return json({ error: { code: "invalid_idempotency_key", message: "The interaction idempotency key is invalid." } }, 400);
+  let customerIdentity: { actorId: string; fullName: string; email: string } | undefined;
+  if (Object.hasOwn(input, "customer")) {
+    const customer = input.customer;
+    if (Object.hasOwn(input, "customer_id") || typeof input.idempotency_key !== "string"
+      || !customer || typeof customer !== "object" || Array.isArray(customer)) {
+      return json({ error: { code: "invalid_customer_intake", message: EDGE_INTAKE_ERROR_MESSAGES.invalid_customer_intake } }, 400);
+    }
+    const details = customer as Record<string, unknown>;
+    const fullName = typeof details.full_name === "string" ? details.full_name.trim() : "";
+    const email = typeof details.email === "string" ? details.email.trim().toLowerCase() : "";
+    if (fullName.length < 2 || fullName.length > 160 || email.length > 254 || !/^[^@\s]+@[^@\s]+[.][^@\s]+$/.test(email)) {
+      return json({ error: { code: "invalid_customer_intake", message: EDGE_INTAKE_ERROR_MESSAGES.invalid_customer_intake } }, 400);
+    }
+    customerIdentity = { actorId: userData.user.id, fullName, email };
+  }
   const { data: membership } = await admin.from("workspace_members").select("workspace_id").eq("workspace_id", workspaceId).eq("user_id", userData.user.id).maybeSingle();
   if (!membership) return json({ error: { code: "forbidden", message: "You are not a member of this workspace." } }, 403);
   const { data: workspace } = await admin.from("workspaces").select("id, name, slug").eq("id", workspaceId).maybeSingle();
@@ -38,7 +53,7 @@ Deno.serve(async (req) => {
     if (!customer) return json({ error: { code: "customer_not_found", message: "Customer does not belong to this workspace." } }, 400);
   }
   try {
-    return json(await runEdgePipeline({ admin, workspace, message, customerId, idempotencyKey, source: "app" }));
+    return json(await runEdgePipeline({ admin, workspace, message, customerId, customerIdentity, idempotencyKey, source: "app" }));
   } catch (error) {
     if (error instanceof EdgeIntakeError) {
       return json({ error: { code: error.code, message: EDGE_INTAKE_ERROR_MESSAGES[error.code] } }, error.status,
