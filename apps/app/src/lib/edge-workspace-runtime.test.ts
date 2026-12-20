@@ -23,6 +23,25 @@ describe("Edge runtime transport", () => {
     expect(request.cache).toBe("no-store");
     expect(request.signal).toBeInstanceOf(AbortSignal);
   });
+  it("forwards named customer intake without a separate customer ID", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      duplicate: true, interaction: { id: "interaction", trace_id: "trace", status: "completed", customer_id: "customer-id" },
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const base = { ...input, customerId: undefined };
+    const customer = { full_name: "QA Customer", email: "qa@example.invalid" };
+    expect((await forwardWorkspaceEdge({ ...base, customer })).status).toBe(200);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      workspace_id: input.workspaceId, message: input.message, idempotency_key: input.idempotencyKey, customer,
+    });
+  });
+  it("does not confirm a named intake without a persisted customer ID", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      duplicate: true, interaction: { id: "interaction", trace_id: "trace", status: "completed" },
+    }), { status: 200 })));
+    const base = { ...input, customerId: undefined };
+    expect((await forwardWorkspaceEdge({ ...base, customer: { full_name: "QA Customer", email: "qa@example.invalid" } })).status).toBe(502);
+  });
   it("preserves structured upstream failure status", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: "interaction_in_progress" } }), { status: 409, headers: { "retry-after": "10" } })));
     const response = await forwardWorkspaceEdge(input);
