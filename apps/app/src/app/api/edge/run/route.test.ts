@@ -17,6 +17,7 @@ const request = (path: string, data: Record<string, unknown> = payload, selectio
 );
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv("EDGE_ATOMIC_CUSTOMER_INTAKE_ENABLED", "true");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://supabase.example.invalid");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "fixture-key");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "fixture-publishable");
@@ -65,27 +66,23 @@ describe("authorized Edge API route boundaries", () => {
     expect(mocks.getCurrentWorkspace).not.toHaveBeenCalled();
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
-  it("reuses an unchanged scoped customer without writing it again", async () => {
-    const chain = { select: vi.fn(), eq: vi.fn(), maybeSingle: mocks.lookup };
-    chain.select.mockReturnValue(chain);
-    chain.eq.mockReturnValue(chain);
-    mocks.from.mockReturnValue(chain);
-    mocks.lookup.mockResolvedValue({ data: { id: "customer-id", full_name: payload.full_name }, error: null });
-    expect((await interaction(request("interactions"))).status).toBe(200);
-    expect(mocks.from).toHaveBeenCalledOnce();
-    expect(mocks.forwardWorkspaceEdge).toHaveBeenCalledWith(expect.objectContaining({ workspaceId: "workspace-b", customerId: "customer-id" }));
+  it("delegates customer identity to the atomic runtime without direct customer reads or writes", async () => {
+    expect((await interaction(request("interactions", { ...payload, email: " QA@Example.Invalid " }))).status).toBe(200);
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.forwardWorkspaceEdge).toHaveBeenCalledWith(expect.objectContaining({
+      workspaceId: "workspace-b", customer: { full_name: payload.full_name, email: payload.email },
+      idempotencyKey: payload.idempotency_key,
+    }));
   });
-  it("does not insert a customer after a failed scoped lookup", async () => {
-    const chain = { select: vi.fn(), eq: vi.fn(), maybeSingle: mocks.lookup };
-    chain.select.mockReturnValue(chain);
-    chain.eq.mockReturnValue(chain);
-    mocks.from.mockReturnValue(chain);
-    mocks.lookup.mockResolvedValue({ data: null, error: { code: "42501" } });
+  it("fails closed before contacting an unverified atomic runtime", async () => {
+    vi.stubEnv("EDGE_ATOMIC_CUSTOMER_INTAKE_ENABLED", "");
     const response = await interaction(request("interactions"));
-    expect(response.status).toBe(500);
-    expect(await response.json()).toMatchObject({ error: { code: "customer_lookup_failed" } });
-    expect(mocks.from).toHaveBeenCalledOnce();
-    expect(chain.eq).toHaveBeenCalledWith("workspace_id", "workspace-b");
+    expect(response.status).toBe(503);
+    expect(mocks.createClient).not.toHaveBeenCalled();
     expect(mocks.forwardWorkspaceEdge).not.toHaveBeenCalled();
+  });
+  it("rejects ambiguous customer email before runtime or database calls", async () => {
+    expect((await interaction(request("interactions", { ...payload, email: "a@b@c.example" }))).status).toBe(400);
+    expect(mocks.createClient).not.toHaveBeenCalled();
   });
 });
