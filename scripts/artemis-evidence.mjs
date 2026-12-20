@@ -8,6 +8,9 @@ const target = "exact-source production builds on CI localhost; auth network fix
 const checks = ["route /","route /platform","route /discover","route /build","route /operate","route /scale","route /edge","route /business","route /commerce","route /deal","route /about","route /security","route /privacy","route /terms","route /cookies","route /assessment","route /demo/experience","route /demo/operations","route /contact","route /outside-the-map","route /intelligence","route /knowledge","route /policies","route /workflows","route /escalations","route /integrations","route /qualification","route /operations","route /workflow-routing","route /industries","route /industries/roofing","route /industries/solar","route /industries/dental","route /industries/professional-services","route /process","route /apply","route /pricing","route /onboarding","route /product-discovery","navigation","decision states","assessment","Shop home contrast and overflow","signup","normal-motion content visibility","contact client validation","Corporate JavaScript errors"];
 const departmentWidths = [390,1440];
 const shopScreenshotWidths = [320,390,1440];
+const shopRoutePaths = ["/products","/discover","/featured","/new","/collections","/drive","/home","/pet","/travel","/work","/search","/compare","/bag","/checkout","/standard","/field-notes","/shipping","/returns","/support","/product/certification-unpublished","/order/certification-unverified"];
+const shopInteractionChecks = ["search clear","collection clear","empty bag","navigation Escape/focus","legacy redirects","editorial assets"];
+const shopRouteScreenshots = ["products","travel","search","bag","compare","standard","support"];
 const expectedCheckCount = 379;
 export function verify(report, sha) {
   assert.match(sha ?? "", /^[a-f0-9]{40}$/);
@@ -21,6 +24,15 @@ export function verify(report, sha) {
     assert.ok(typeof result.name === "string" && result.name.trim() && !names.has(result.name), "Invalid or duplicate result");
     assert.equal(result.status, "PASS");
     assert.ok(result.detail !== null && typeof result.detail === "object" && !Array.isArray(result.detail) && Object.keys(result.detail).length > 0, "Missing check detail");
+    if (result.name.endsWith(" Shop home contrast and overflow")) {
+      const width = Number(result.name.split(" ")[0]);
+      assert.deepEqual(result.detail.shopRoutes?.map(entry=>entry.path),shopRoutePaths,"Incomplete or unordered Shop route evidence");
+      for (const entry of result.detail.shopRoutes) {
+        assert.ok(typeof entry.heading === "string" && entry.heading.trim(),"Missing Shop heading evidence");
+        assert.ok(Number.isFinite(entry.scrollWidth) && entry.scrollWidth<=width+2,"Shop route overflow evidence");
+      }
+      assert.deepEqual(result.detail.interactionChecks,shopInteractionChecks,"Incomplete Shop interaction evidence");
+    }
     names.add(result.name);
   }
   for (const width of [320,375,390,768,1024,1280,1440,1920]) {
@@ -35,7 +47,7 @@ export function verify(report, sha) {
 }
 if (process.argv[2] === "--self-test") {
   const sha = "a".repeat(40);
-  const results = [320,375,390,768,1024,1280,1440,1920].flatMap(width => checks.map(check=>({name:width+" "+check,status:"PASS",detail:{fixture:true}})));
+  const results = [320,375,390,768,1024,1280,1440,1920].flatMap(width => checks.map(check=>({name:width+" "+check,status:"PASS",detail:check==="Shop home contrast and overflow"?{shopRoutes:shopRoutePaths.map(path=>({path,heading:"Fixture",scrollWidth:width})),interactionChecks:shopInteractionChecks}:{fixture:true}})));
   for (const width of departmentWidths) results.push({name:width+" Shop five department routes",status:"PASS",detail:{fixture:true}});
   results.push({name:"native browser zoom 200%",status:"PASS",detail:{fixture:true}});
   const good = {source:sha,target,results,failures:[]};
@@ -45,6 +57,8 @@ if (process.argv[2] === "--self-test") {
   assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:{}}))},sha));
   assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:[]}))},sha));
   assert.equal(verify(good,sha),expectedCheckCount);
+  assert.throws(()=>verify({...good,results:results.map(r=>r.name==="390 Shop home contrast and overflow"?{...r,detail:{...r.detail,shopRoutes:r.detail.shopRoutes.slice(1)}}:r)},sha));
+  assert.throws(()=>verify({...good,results:results.map(r=>r.name==="390 Shop home contrast and overflow"?{...r,detail:{...r.detail,interactionChecks:[]}}:r)},sha));
   assert.throws(()=>verify({...good,results:results.filter(r=>r.name!=="390 Shop five department routes")},sha));
   assert.throws(()=>verify({...good,results:results.filter(r=>r.name!=="320 route /platform")},sha));
   for (const bad of [null,{}, {...good,source:"b".repeat(40)}, {...good,failures:[{name:"deliberate failure"}]}, {...good,results:[]}, {...good,results:results.slice(1)}, {...good,results:[...results,results[0]]}, {...good,results:[...results.slice(0,-1),{name:"native browser zoom 200%",status:"FAIL"}]}]) assert.throws(()=>verify(bad,sha));
@@ -62,6 +76,7 @@ if (process.argv[2] === "--self-test") {
       if(width>1100) writeFileSync(join(root,width+"-search-empty.png"),png);
     }
     for (const width of shopScreenshotWidths) writeFileSync(join(root,width+"-shop-home.png"),png);
+    for (const width of departmentWidths) for (const slug of shopRouteScreenshots) writeFileSync(join(root,width+"-shop-"+slug+".png"),png);
     for (const slug of ["build","home","assessment","business","edge","about","contact","privacy"]) writeFileSync(join(root,"native-200percent-"+slug+".png"),png);
     const reportPath = join(root,"report.json");
     writeFileSync(reportPath,JSON.stringify(good));
@@ -105,6 +120,7 @@ if (process.argv[2] === "--self-test") {
     if(width>1100) required.push(`${width}-search-empty.png`);
   }
   for (const width of shopScreenshotWidths) required.push(`${width}-shop-home.png`);
+  for (const width of departmentWidths) for (const slug of shopRouteScreenshots) required.push(`${width}-shop-${slug}.png`);
   for (const slug of ["build","home","assessment","business","edge","about","contact","privacy"]) required.push(`native-200percent-${slug}.png`);
   required.push("report.json");
   const manifestPath = join(root,"manifest.json");

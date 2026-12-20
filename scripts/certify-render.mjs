@@ -201,6 +201,13 @@ try {
       });
       assert.ok(contrast>=4.5,"Shop heading contrast "+contrast);
       if(width===320||width===390||width===1440)await capture(page,width+"-shop-home");
+      const editorialAssets = await page.evaluate(async()=>{
+        const paths=["/qs-shop-002/hero.webp","/qs-shop-002/departments.webp"];
+        return Promise.all(paths.map(path=>new Promise((resolve,reject)=>{
+          const image=new Image();image.onload=()=>resolve({path,width:image.naturalWidth,height:image.naturalHeight});image.onerror=()=>reject(new Error("Missing Shop editorial asset "+path));image.src=path;
+        })));
+      });
+      assert.ok(editorialAssets.every(image=>image.width>0&&image.height>0),"Shop editorial assets unavailable");
       const shopRoutes=["/products","/discover","/featured","/new","/collections","/drive","/home","/pet","/travel","/work","/search","/compare","/bag","/checkout","/standard","/field-notes","/shipping","/returns","/support","/product/certification-unpublished","/order/certification-unverified"];
       const routeEvidence=[];
       for (const path of shopRoutes) {
@@ -240,7 +247,7 @@ try {
       for(const [path,expected] of [["/cart","/bag"],["/shop","/"],["/shop/product/certification-unpublished","/product/certification-unpublished"]]){
         await page.goto("http://127.0.0.1:4175"+path);assert.equal(new URL(page.url()).pathname,expected);
       }
-      return {contrast,scrollWidth:geometryResult.scrollWidth,headerGeometry:shopGeometry.header,shopRoutes:routeEvidence,interactionChecks:["search clear","collection clear","empty bag","navigation Escape/focus","legacy redirects"]};
+      return {contrast,scrollWidth:geometryResult.scrollWidth,headerGeometry:shopGeometry.header,shopRoutes:routeEvidence,interactionChecks:["search clear","collection clear","empty bag","navigation Escape/focus","legacy redirects","editorial assets"]};
     });
     if(width===390||width===1440) await record(width+" Shop five department routes",async()=>{
       for(const department of ["drive","home","pet","travel","work"]){
