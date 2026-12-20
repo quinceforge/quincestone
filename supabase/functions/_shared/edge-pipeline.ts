@@ -7,6 +7,7 @@ export type EdgePipelineInput = {
   workspace: { id: string; name: string; slug?: string };
   message: string;
   customerId?: string | null;
+  customerIdentity?: { actorId: string; fullName: string; email: string };
   installationId?: string | null;
   channelSessionId?: string | null;
   idempotencyKey: string;
@@ -70,18 +71,36 @@ async function rpc<T>(admin: AdminClient, fn: string, args: Record<string, unkno
  */
 export async function runEdgePipeline(input: EdgePipelineInput) {
   const { admin, workspace, message, idempotencyKey, source } = input;
-  const customerId = input.customerId ?? null;
+  let customerId = input.customerId ?? null;
   const installationId = input.installationId ?? null;
+  let received: Received;
 
-  const received = await rpc<Received>(admin, "edge_intake_receive", {
-    target_workspace_id: workspace.id,
-    target_idempotency_key: idempotencyKey,
-    target_source: source,
-    target_message: message,
-    target_installation_id: installationId,
-    target_channel_session_id: input.channelSessionId ?? null,
-    target_customer_id: customerId,
-  });
+  if (input.customerIdentity) {
+    if (source !== "app" || customerId !== null || installationId !== null || input.channelSessionId != null) {
+      throw new Error("INVALID_CUSTOMER_INTAKE_BINDING");
+    }
+    const atomic = await rpc<Received & { customer_id: string }>(admin, "edge_intake_receive_customer", {
+      target_workspace_id: workspace.id,
+      target_actor_id: input.customerIdentity.actorId,
+      target_full_name: input.customerIdentity.fullName,
+      target_email: input.customerIdentity.email,
+      target_idempotency_key: idempotencyKey,
+      target_message: message,
+    });
+    if (typeof atomic.customer_id !== "string" || !atomic.customer_id) throw new Error("CUSTOMER_RECEIPT_INVALID");
+    customerId = atomic.customer_id;
+    received = atomic;
+  } else {
+    received = await rpc<Received>(admin, "edge_intake_receive", {
+      target_workspace_id: workspace.id,
+      target_idempotency_key: idempotencyKey,
+      target_source: source,
+      target_message: message,
+      target_installation_id: installationId,
+      target_channel_session_id: input.channelSessionId ?? null,
+      target_customer_id: customerId,
+    });
+  }
   const interactionId = received.interaction_id;
   const replay = async () => {
     const { data, error } = await admin.from("interactions")
