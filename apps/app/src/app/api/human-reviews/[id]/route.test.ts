@@ -63,6 +63,15 @@ describe("governed human review route", () => {
     expect((await PATCH(request(), { params: Promise.resolve({ id: "not-a-uuid" }) })).status).toBe(400);
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
+  it.each([null, [], {}, { ok: false, review_id: id, decision: "approved" },
+    { ok: true, review_id: "another-review", decision: "approved" },
+    { ok: true, review_id: id, decision: "rejected" },
+  ])("does not confirm an incomplete or mismatched decision receipt (%j)", async data => {
+    mocks.rpc.mockResolvedValue({ data, error: null });
+    const result = await PATCH(request(), params);
+    expect(result.status).toBe(502);
+    expect(await result.json()).toMatchObject({ error: { code: "review_decision_unconfirmed" } });
+  });
   it.each([["42501", 403], ["P0002", 404], ["23514", 409], ["22023", 400], ["XX000", 500]] as const)(
     "does not expose database error text (%s)", async (code, status) => {
       mocks.rpc.mockResolvedValue({ data: null, error: { code, message: "private database diagnostic" } });

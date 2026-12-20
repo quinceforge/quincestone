@@ -46,5 +46,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: { code: "review_decision_failed", message } }, { status });
   }
 
+  // A successful transport is not proof of a persisted human decision.
+  // Reject incomplete or mismatched receipts, including an older runtime response.
+  if (!data || typeof data !== "object" || Array.isArray(data)
+    || data.ok !== true || data.review_id !== id || data.decision !== decision) {
+    return NextResponse.json({ error: { code: "review_decision_unconfirmed", message: "The decision could not be confirmed. Refresh the review before attempting another decision." } }, { status: 502 });
+  }
+
   return NextResponse.json(data);
 }
