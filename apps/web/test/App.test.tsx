@@ -46,7 +46,7 @@ describe("Quincestone application", () => {
     for (const stage of document.querySelectorAll(".qs-commerce-rail > div, .qs-model-step, .qs-live-stages button, .qs-outcome-options button, .qs-show-me-nav button, .qs-map-stage")) {
       expect(stage.textContent).not.toMatch(/^\s*\d{2}\b/);
     }
-    expect(screen.getByRole("tab", { name: "Understand", exact: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Understand$/ })).toBeTruthy();
   });
 
   it("renders a functional not-found route", () => {
