@@ -66,6 +66,27 @@ describe("authorized Edge API route boundaries", () => {
     expect(mocks.getCurrentWorkspace).not.toHaveBeenCalled();
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
+  it("requires a caller-held idempotency key for recoverable named intake", async () => {
+    const response = await interaction(request("interactions", { ...payload, idempotency_key: undefined }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: "invalid_idempotency_key" } });
+    expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(mocks.forwardWorkspaceEdge).not.toHaveBeenCalled();
+  });
+  it.each(["", "   "])("rejects absent or blank named intake workspace (%j)", async selection => {
+    const response = await interaction(request("interactions", payload, selection));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: "invalid_workspace" } });
+    expect(mocks.getCurrentWorkspace).not.toHaveBeenCalled();
+    expect(mocks.forwardWorkspaceEdge).not.toHaveBeenCalled();
+  });
+  it("rejects missing workspace instead of choosing the first membership", async () => {
+    const response = await interaction(new Request("https://app.quincestone.com/api/interactions/run", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.getCurrentWorkspace).not.toHaveBeenCalled();
+  });
   it("delegates customer identity to the atomic runtime without direct customer reads or writes", async () => {
     expect((await interaction(request("interactions", { ...payload, email: " QA@Example.Invalid " }))).status).toBe(200);
     expect(mocks.from).not.toHaveBeenCalled();
