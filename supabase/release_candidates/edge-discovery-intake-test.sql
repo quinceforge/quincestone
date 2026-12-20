@@ -4,7 +4,7 @@ begin;
 set local role anon;
 do $$
 declare
-  request uuid := gen_random_uuid();
+  request uuid := 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   body jsonb := jsonb_build_object('name','Synthetic tester','email','pilot@example.com','company','Example only','website','https://example.com','company_site','','consent',true,
     'review',jsonb_build_object('kind','discovery_readiness_v1','observations',
       (select jsonb_agg(jsonb_build_object('key',item.key,'state','not_assessed','evidence','')) from unnest(array['identity','products','policies','offers','access','market','visibility']) as item(key)),
@@ -24,6 +24,11 @@ begin
     perform public.submit_discovery_readiness(gen_random_uuid(),jsonb_set(body,'{review,feed,validRows}','1'));
     raise exception 'inconsistent data accepted';
   exception when invalid_parameter_value then null; end;
+  begin
+    perform public.submit_discovery_readiness(gen_random_uuid(),jsonb_set(body,'{review,observations}',
+      (select jsonb_agg(jsonb_build_object('key',item.key,'state','observed','evidence',repeat('"',160))) from unnest(array['identity','products','policies','offers','access','market','visibility']) as item(key))));
+    raise exception 'oversize serialized evidence accepted';
+  exception when sqlstate 'PT422' then null; end;
   begin
     insert into public.assessment_requests(name,email,company,website,message,company_site,assessment_status)
     values('Synthetic tester','pilot@example.com','Example only','','Synthetic request','','approved');
@@ -70,21 +75,72 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
 do $$ begin
   if exists(select 1 from public.assessment_requests where email='pilot@example.com') then raise exception 'ordinary authenticated user saw merchant data'; end if;
+  begin
+    perform public.decide_assessment_review('dddddddd-dddd-4ddd-8ddd-dddddddddddd','approved');
+    raise exception 'ordinary caller decided assessment';
+  exception when insufficient_privilege then null; end;
 end $$;
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
 do $$ begin
   if (select count(*) from public.assessment_requests where email='pilot@example.com')<>5 then raise exception 'operator cannot read submitted assessment'; end if;
+  if not public.is_platform_operator('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+    or public.is_platform_admin('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then raise exception 'operator role check is incorrect'; end if;
+  begin
+    perform public.record_platform_audit('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','arbitrary.action','unrelated');
+    raise exception 'operator obtained generic audit authority';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.decide_assessment_review('dddddddd-dddd-4ddd-8ddd-dddddddddddd',null);
+    raise exception 'null decision accepted';
+  exception when invalid_parameter_value then null; end;
+  if (public.decide_assessment_review('dddddddd-dddd-4ddd-8ddd-dddddddddddd','approved','Verified public sample','{"sample":"fixture"}')).assessment_status is distinct from 'approved' then
+    raise exception 'operator review did not complete';
+  end if;
+  -- Exact same review retries are idempotent.
+  perform public.decide_assessment_review('dddddddd-dddd-4ddd-8ddd-dddddddddddd','approved','Verified public sample','{"sample":"fixture"}');
+  begin
+    perform public.decide_assessment_review('dddddddd-dddd-4ddd-8ddd-dddddddddddd','rejected');
+    raise exception 'terminal assessment changed';
+  exception when sqlstate '55000' then null; end;
 end $$;
 reset role;
--- Verify persistence and status as the disposable DB administrator only.
+-- Verify persistence, audit identity and status as the disposable DB administrator only.
 do $$ begin
-  if (select count(*) from public.assessment_requests where email='pilot@example.com' and company='Example only' and message like '%discovery_readiness_v1%' and assessment_status='human_review')<>5 then
-    raise exception 'expected exactly five unapproved intake rows';
+  if (select count(*) from public.assessment_requests where email='pilot@example.com' and company='Example only' and message like '%discovery_readiness_v1%' and assessment_status='human_review')<>4 then
+    raise exception 'expected four remaining unapproved intake rows';
+  end if;
+  if (select count(*) from public.platform_audit_events where actor_user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    and action='assessment.review.approved' and resource_type='assessment_request'
+    and resource_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd' and metadata->>'assessment_status'='approved')<>1 then
+    raise exception 'expected one caller-bound assessment audit event for decision and retry';
+  end if;
+  if (select count(*) from public.assessment_requests where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+    and assessment_status='approved' and reviewed_by='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')<>1 then
+    raise exception 'expected one reviewed assessment';
   end if;
   if (select request_count from private.assessment_intake_quota where scope='global' and subject_key='all') is distinct from 6 then
     raise exception 'rejected or exact retry consumed capacity';
   end if;
 end $$;
+-- Inject a failure at the audit write boundary; decision must roll back with it.
+create function private.fixture_reject_audit() returns trigger language plpgsql as $$
+begin raise exception 'fixture audit unavailable' using errcode='P0001'; end $$;
+create trigger fixture_reject_audit before insert on public.platform_audit_events
+for each row execute function private.fixture_reject_audit();
+set local role authenticated;
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+do $$ declare target uuid;
+begin
+  select id into target from public.assessment_requests where email='pilot@example.com' and assessment_status='human_review' limit 1;
+  begin
+    perform public.decide_assessment_review(target,'rejected');
+    raise exception 'audit failure was not propagated' using errcode='XX000';
+  exception when sqlstate 'P0001' then null; end;
+  if (select assessment_status from public.assessment_requests where id=target) is distinct from 'human_review' then
+    raise exception 'review persisted despite audit failure';
+  end if;
+end $$;
+reset role;
 rollback;
 
 -- Global bound also applies when every request uses a distinct address (no existing fixtures).

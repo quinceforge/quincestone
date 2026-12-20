@@ -52,7 +52,9 @@ jobs:
           for file in \
             supabase/migrations/20260812143117_create_public_submission_tables.sql \
             supabase/migrations/20260906231015_platform_admin_authority_p18.sql \
+            supabase/migrations/20260906232657_platform_audit_p18.sql \
             supabase/migrations/20260913131725_assessment_human_review_control_plane.sql \
+            supabase/migrations/20261206030000_platform_authority_rpc_boundary.sql \
             supabase/release_candidates/edge-discovery-intake.sql \
             supabase/release_candidates/edge-discovery-intake-test.sql; do
             echo "Replay $file"

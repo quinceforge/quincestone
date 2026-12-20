@@ -1,6 +1,6 @@
 -- RELEASE CANDIDATE ONLY: not an applied or tracked migration.
 -- Generate a new migration after CLI availability and independent acceptance.
--- Depends on tracked 20260913131725_assessment_human_review_control_plane.sql.
+-- Depends on tracked assessment review, platform audit and 20261206030000_platform_authority_rpc_boundary.sql.
 -- Existing assessment_requests is the canonical record; no duplicate store.
 begin;
 -- Retain legacy anonymous insert capability only for public input columns.
@@ -123,7 +123,7 @@ begin
   answers:=answers||jsonb_build_object('feed_summary',feed_state||': '||valid_count||' of '||rows_count||' rows; merchant-supplied, not verified');
   summary:=jsonb_build_object('version',1,'kind','discovery_readiness_v1','answers',answers,
     'report',jsonb_build_object('priority','UNVERIFIED MERCHANT INTAKE','flags',jsonb_build_array('Discovery readiness','No provider approval'),'recommendation','Human review required: inspect business evidence, catalogue and eligibility. A paid pilot needs separately agreed terms.'))::text;
-  if char_length(summary)>2000 then raise exception 'review summary too long' using errcode='22023'; end if;
+  if char_length(summary)>2000 then raise exception 'review summary too long' using errcode='PT422'; end if;
   -- Serialize the same identifier before quota allocation. Exact retries reuse the
   -- committed row even when the intake quota is exhausted; changed input is rejected.
   perform pg_advisory_xact_lock(hashtextextended(request_id::text, 905187));
@@ -152,6 +152,51 @@ revoke all on function public.submit_discovery_readiness(uuid,jsonb) from public
 grant execute on function public.submit_discovery_readiness(uuid,jsonb) to anon,authenticated;
 -- A public intake RPC deliberately has no account/session requirement; it may only create
 -- a bounded human-review request. No reads, approvals, payments, or provider calls are exposed.
+
+-- Narrow assessment decision authority. Do not widen the generic admin-only audit API:
+-- the fixed assessment action/resource and caller-derived actor are written atomically
+-- inside this authorized operation, with no client-selected audit fields.
+create or replace function public.decide_assessment_review(
+  target_assessment uuid, target_decision text, target_notes text default null,
+  target_report jsonb default null
+) returns public.assessment_requests language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+  row_data public.assessment_requests%rowtype;
+  next_report jsonb;
+  notes text := nullif(btrim(coalesce(target_notes,'')), '');
+begin
+  if actor is null or not private.is_platform_operator(actor) then
+    raise exception 'platform operator authority required' using errcode='42501';
+  end if;
+  if target_assessment is null or target_decision is null or
+    target_decision not in ('approved','changes_requested','rejected') or
+    char_length(coalesce(notes,''))>4000 or
+    (target_report is not null and (jsonb_typeof(target_report)<>'object' or octet_length(target_report::text)>10000)) then
+    raise exception 'invalid assessment decision' using errcode='22023';
+  end if;
+  select * into row_data from public.assessment_requests where id=target_assessment for update;
+  if not found then raise exception 'assessment not found' using errcode='22023'; end if;
+  next_report:=coalesce(target_report,row_data.reviewed_report,'{}'::jsonb);
+  -- Exact same reviewer and decision retry returns the existing outcome without another audit.
+  if row_data.assessment_status=target_decision and row_data.reviewed_by=actor
+    and row_data.review_notes is not distinct from notes and row_data.reviewed_report=next_report then
+    return row_data;
+  end if;
+  if row_data.assessment_status in ('approved','rejected') then
+    raise exception 'assessment is already terminal' using errcode='55000';
+  end if;
+  update public.assessment_requests set assessment_status=target_decision,review_notes=notes,
+    reviewed_by=actor,reviewed_at=now(),reviewed_report=next_report where id=target_assessment returning * into row_data;
+  insert into public.platform_audit_events(actor_user_id,action,resource_type,resource_id,metadata)
+    values(actor,'assessment.review.'||target_decision,'assessment_request',target_assessment::text,
+      jsonb_build_object('assessment_status',target_decision,'has_review_notes',notes is not null));
+  return row_data;
+end;
+$$;
+revoke all on function public.decide_assessment_review(uuid,text,text,jsonb) from public,anon,authenticated;
+grant execute on function public.decide_assessment_review(uuid,text,text,jsonb) to authenticated;
+
 -- Fixed-window persisted quotas are defense in depth, not bot identity verification.
 -- Release gate: trusted ingress/anti-bot configuration, abuse/load monitoring and real environment acceptance.
 commit;

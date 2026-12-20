@@ -35,7 +35,8 @@ export function DiscoveryReadiness() {
       if (!pending.current || pending.current.payload !== payload) pending.current = { id: crypto.randomUUID(), payload };
       const response = await supabase.rpc("submit_discovery_readiness", { request_id: pending.current.id, payload: data });
       if (response.error?.code === "PT429") { setError("The review intake limit has been reached. Your entries are retained. Try again later or contact hello@quincestone.com."); return; }
-      if (response.error || typeof response.data !== "string" || !/^[0-9a-f-]{36}$/i.test(response.data)) { setError("The review request was not confirmed. Your entries are retained; retry without changes or contact Quincestone."); return; }
+      if (response.error?.code === "PT422") { setError("Combined evidence is too long for review. Shorten the evidence entries and try again. Your entries are retained."); return; }
+      if (response.error || response.data !== pending.current.id) { setError("The review request was not confirmed. Your entries are retained; retry without changes or contact Quincestone."); return; }
       setReference(response.data);
     } catch {
       setError("The review request was not confirmed. Your entries are retained; retry without changes or contact Quincestone.");

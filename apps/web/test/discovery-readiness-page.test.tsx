@@ -40,9 +40,18 @@ describe("discovery request",()=>{
     expect(screen.getByDisplayValue("Example merchant")).toBe(screen.getByLabelText("Business name"));
     expect(screen.queryByText("Review requested.")).toBeNull();
   });
-  it("does not report success from a malformed or empty reference",async()=>{
+  it("explains a combined review evidence limit without clearing inputs",async()=>{
     vi.stubGlobal("crypto",{randomUUID:()=>reference});
-    rpc.mockResolvedValue({data:null,error:null});
+    rpc.mockResolvedValue({data:null,error:{code:"PT422"}});
+    fill();fireEvent.click(screen.getByRole("button",{name:"Request human review"}));
+    await screen.findByRole("alert");
+    expect(screen.getByRole("alert").textContent).toContain("Combined evidence is too long");
+    expect(screen.getByDisplayValue("Example merchant")).toBe(screen.getByLabelText("Business name"));
+    expect(screen.queryByText("Review requested.")).toBeNull();
+  });
+  it.each([null,"------------------------------------","22222222-2222-4222-8222-222222222222"])("does not report success from an absent, malformed or mismatched reference %s",async(data)=>{
+    vi.stubGlobal("crypto",{randomUUID:()=>reference});
+    rpc.mockResolvedValue({data,error:null});
     fill();fireEvent.click(screen.getByRole("button",{name:"Request human review"}));
     await waitFor(()=>expect(screen.getByRole("alert")).toBeTruthy());
     expect(screen.queryByText("Review requested.")).toBeNull();
