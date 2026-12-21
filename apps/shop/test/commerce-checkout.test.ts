@@ -119,6 +119,7 @@ describe("commerce checkout", () => {
       insertPayment: vi.fn(async () => { if (savedPayment) throw new DuplicateError("duplicate"); savedPayment = { id: "payment-1", provider_checkout_session_id: null }; return savedPayment; }),
       findPayment: vi.fn(async () => savedPayment || null),
       createStripeSession: vi.fn(async (_params, key) => { keys.push(key); return sessionFixture({ id: "cs_test_same", url: "https://checkout.stripe.test/same" }); }),
+      retrieveStripeSession: vi.fn(async () => sessionFixture({ id: "cs_test_same", url: "https://checkout.stripe.test/same" })),
       recordSession: vi.fn(async (_id, sessionId) => { if (!savedPayment) throw new PersistenceError("missing payment"); savedPayment.provider_checkout_session_id = sessionId; }),
     });
     const [first, second] = await Promise.all([processCheckout(request, "https://shop.example", deps), processCheckout(request, "https://shop.example", deps)]);
