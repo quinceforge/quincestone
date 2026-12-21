@@ -1,4 +1,4 @@
--- Disposable PostgreSQL fixture only. All synthetic records in these cases roll back.
+-- Canonical disposable PostgreSQL regression. All synthetic records in these cases roll back.
 begin;
 do $$ begin
   if not has_table_privilege('authenticated','public.assessment_requests','SELECT')

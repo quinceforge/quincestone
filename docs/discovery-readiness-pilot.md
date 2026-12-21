@@ -1,5 +1,10 @@
 # Edge discovery readiness — PR #187 reconciliation
 Status: IMPLEMENTED source candidate, production activation BLOCKED.
+
+## Canonical source reconciliation (candidate only)
+The earlier release-candidate SQL is moved forward into `supabase/migrations/20261221035849_edge_discovery_invited_intake.sql` without changing the reviewed function bodies or historical migration files. Supabase CLI 3.5.0 generated the version; it follows the prior 20261221011555 migration. The top-level transaction envelope is omitted because the canonical replay runner wraps each migration atomically. The former disposable fixture is now `supabase/tests/edge_discovery_intake.sql`; the same isolated concurrency workflow uses the canonical migration and test paths. The global Data API security test explicitly permits two exact anonymous SECURITY DEFINER intake signatures while rejecting every other non-trigger security definer, checking no browser direct intake-table mutation/read authority and retaining no anonymous private-schema usage. The migration also clears relation- and column-level grants (including PUBLIC) on all three public lead tables before restoring only the authenticated, operator-RLS-protected assessment SELECT; it fails closed if historical/default ACLs drift. This is a narrow, independently reviewable authorization exception rather than unrestricted public RPC authority.
+
+This records source reconciliation only. Prior sections below are historical evidence. The hosted Dev discovery state already used the earlier reviewed SQL under a provider-assigned ledger version; reconcile that ledger separately through a supported mechanism before any remote migration. Do not apply this migration remotely, issue real invitations, charge merchants or activate providers without the release and independent acceptance gates.
 2026-12-20. Baseline PR #187 head 9239ad5a0a641281e745ca49668bb79eae3d3990, stacked on #186; main 490afc78a465afff89bcfa807f7dd740e0d81c22. Keep #185 strategy and #186 publication/payment prerequisites. This is discovery intake only; no checkout, distribution, autonomous crawling, ranking, payment or provider activation.
  
 ## Vertical contract
@@ -7,7 +12,7 @@ Status: IMPLEMENTED source candidate, production activation BLOCKED.
 - The report is merchant-supplied, unverified, no computed authority; only human review can approve a next step.
 - Candidate RPC uses existing assessment_requests, default human_review, an opaque UUID for exact retry, enforce allowlist and bounded inputs, no public reads.
 - Existing Admin queue already parses message.answers and message.report. Operator selection requires both the existing RLS policy and authenticated SELECT grant.
-- The SQL source is deliberately a release candidate outside tracked migrations, pending Supabase CLI generation, disposable PostgreSQL replay, rate-control and independent acceptance. Do not run on production.
+- Historical stage: the SQL source was initially a release candidate outside tracked migrations, pending Supabase CLI generation, disposable PostgreSQL replay, rate-control and independent acceptance. The candidate-only canonical move above does not authorize production.
 - Real provider feed submission remains subject to #187 original catalogue publication gates and jurisdiction/eligibility. No externally supplied merchant catalogue is treated as Shop stock.
 
 ## Live read-only evidence

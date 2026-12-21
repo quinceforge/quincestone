@@ -40,17 +40,68 @@ begin
   if v is not null then raise exception 'SECURITY DEFINER without search_path: %', v; end if;
 end $$;
 
--- 4. anon can execute no SECURITY DEFINER function, except trigger functions
---    (which cannot be called directly).
+-- 4. Anonymous SECURITY DEFINER authority is denied everywhere EXCEPT the
+-- two reviewed, bounded public intake signatures. This is an exact OID allowlist,
+-- not a wildcard, schema or name-only exception. No private-schema USAGE or direct
+-- intake-table mutation is delegated; the dedicated discovery suite exercises
+-- invitation, quota, retry, spoofing and disclosure boundaries behaviorally.
 do $$
-declare v text;
+declare
+  v text;
+  f oid;
+  t regclass;
+  r text;
 begin
+  foreach f in array array[
+    'public.submit_public_form(text,jsonb)'::regprocedure::oid,
+    'public.submit_discovery_readiness(uuid,jsonb,text)'::regprocedure::oid
+  ] loop
+    if not exists (
+      select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where p.oid=f and n.nspname='public' and p.prosecdef
+        and p.prorettype='uuid'::regtype
+        and p.proconfig @> array['search_path=""']
+        and has_function_privilege('anon',p.oid,'EXECUTE')
+        and has_function_privilege('authenticated',p.oid,'EXECUTE')
+        and not exists (
+          select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+          where a.grantee=0 and a.privilege_type='EXECUTE'
+        )
+    ) then
+      raise exception 'Expected exact bounded public intake contract missing: %', f::regprocedure;
+    end if;
+  end loop;
   select string_agg(p.oid::regprocedure::text, ', ') into v
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where p.prosecdef and n.nspname in ('public', 'private')
     and p.prorettype <> 'trigger'::regtype
-    and has_function_privilege('anon', p.oid, 'EXECUTE');
-  if v is not null then raise exception 'anon can execute SECURITY DEFINER: %', v; end if;
+    and has_function_privilege('anon', p.oid, 'EXECUTE')
+    and p.oid not in (
+      'public.submit_public_form(text,jsonb)'::regprocedure::oid,
+      'public.submit_discovery_readiness(uuid,jsonb,text)'::regprocedure::oid
+    );
+  if v is not null then raise exception 'anon can execute unexpected SECURITY DEFINER: %', v; end if;
+  foreach t in array array[
+    'public.assessment_requests'::regclass,
+    'public.implementation_applications'::regclass,
+    'public.contact_messages'::regclass,
+    'private.discovery_pilot_invites'::regclass,
+    'private.assessment_intake_quota'::regclass
+  ] loop
+    foreach r in array array['anon','authenticated'] loop
+      if has_table_privilege(r,t,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+        or has_any_column_privilege(r,t,'INSERT,UPDATE,REFERENCES') then
+        raise exception 'API role % has direct intake mutation authority on %',r,t;
+      end if;
+      if (r='anon' or t<>'public.assessment_requests'::regclass)
+        and (has_table_privilege(r,t,'SELECT') or has_any_column_privilege(r,t,'SELECT')) then
+        raise exception 'API role % has unexpected intake read authority on %',r,t;
+      end if;
+      if not (select relrowsecurity from pg_class where oid=t) then
+        raise exception 'Intake RLS missing on %',t;
+      end if;
+    end loop;
+  end loop;
 end $$;
 
 -- 5. anon has no usage on the private schema.

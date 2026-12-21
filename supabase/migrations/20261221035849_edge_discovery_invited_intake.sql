@@ -1,19 +1,38 @@
--- RELEASE CANDIDATE ONLY: not an applied or tracked migration.
--- Generate a new migration after CLI availability and independent acceptance.
+-- Canonical forward migration for the previously reviewed invited discovery intake.
+-- Source: release candidate blob 0987dea525fbb97b977bc5958fab9b254062fc41 at #205 16940e37.
 -- Depends on tracked submission/calendar, assessment review, platform audit and 20261206030000_platform_authority_rpc_boundary.sql.
 -- Existing assessment_requests is the canonical record; no duplicate store.
-begin;
 -- Route every web lead form through a bounded RPC. No direct client insert can
 -- spoof the pilot envelope or consume the pilot quota before authorization.
-revoke insert on public.assessment_requests,public.implementation_applications,public.contact_messages from public,anon,authenticated;
-revoke insert(name,email,company,website,message,company_site) on public.assessment_requests from public,anon,authenticated;
+-- Clear relation-level and column-level historical/default grants on *all*
+-- three lead tables, including grants through PUBLIC. Table-level REVOKE alone
+-- does not erase independently assigned column privileges. Regrant only the
+-- existing operator RLS-protected assessment queue read below.
+revoke all on public.assessment_requests,public.implementation_applications,public.contact_messages from public,anon,authenticated;
+do $$
+declare
+  target_relation regclass;
+  column_names text;
+begin
+  foreach target_relation in array array[
+    'public.assessment_requests'::regclass,
+    'public.implementation_applications'::regclass,
+    'public.contact_messages'::regclass
+  ] loop
+    select string_agg(quote_ident(attname), ', ' order by attnum) into column_names
+    from pg_attribute where attrelid=target_relation and attnum>0 and not attisdropped;
+    if column_names is null then
+      raise exception 'Expected intake table has no columns: %', target_relation;
+    end if;
+    execute format('revoke all privileges (%s) on table %s from public,anon,authenticated',column_names,target_relation);
+  end loop;
+end $$;
 drop policy if exists "anonymous assessment insert" on public.assessment_requests;
 drop policy if exists "anonymous application insert" on public.implementation_applications;
 drop policy if exists "anonymous contact insert" on public.contact_messages;
 -- Hosted Dev revoked inherited Data API privileges. Restore only the queue
 -- read needed by Admin, through the existing caller-bound operator SELECT RLS.
 -- Neither ordinary authenticated users nor anonymous clients can see the rows.
-revoke select,update,delete,truncate,references,trigger on public.assessment_requests from public,anon,authenticated;
 grant select on public.assessment_requests to authenticated;
 -- Guard the canonical assessment queue across both direct legacy inserts and the RPC.
 -- Private operational counters are not a second merchant store. No public data access.
@@ -373,4 +392,3 @@ grant execute on function public.decide_assessment_review(uuid,text,text,jsonb) 
 
 -- Invite-only pilot admission plus segregated quotas is not unrestricted bot protection.
 -- Public legacy forms remain bounded but untrusted; broader activation requires abuse/load monitoring and real environment acceptance.
-commit;
