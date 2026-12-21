@@ -29,6 +29,56 @@ begin
   if v is not null then raise exception 'API roles hold TRUNCATE/TRIGGER/REFERENCES on: %', v; end if;
 end $$;
 
+-- Workspace App reads must survive replay without widening the API boundary.
+-- Exact column contract from 20261219121751; do not revoke legitimate scoped
+-- writes on knowledge_documents or policies as part of this read assertion.
+do $workspace_read_contract$
+declare
+  relation_name text;
+  required_columns text[];
+  col text;
+  api_role text;
+  relation_oid regclass;
+begin
+  for relation_name, required_columns in
+    select * from (values
+      ('customers', array['id','workspace_id','full_name','email']),
+      ('interactions', array['id','workspace_id','source','status','message','created_at','customer_id','trace_id','intent','qualification','outcome']),
+      ('human_reviews', array['id','workspace_id','status','priority','reason','proposed_action','decision','decision_reason','actor_user_id','created_at','reviewed_at','customer_id','interaction_id','trace_id']),
+      ('intelligence_traces', array['id','workspace_id','trace_id','status','duration_ms','intent','qualification','policy','workflow','escalation','action_proposal','outcome','interaction_id','execution_version','created_at']),
+      ('knowledge_documents', array['id','workspace_id','title','version','status','updated_at']),
+      ('policies', array['id','workspace_id','name','description','effect','priority','status','updated_at']),
+      ('operational_alerts', array['id','workspace_id','severity','status','title','description','source','evidence','correlation_id','first_seen_at','last_seen_at','acknowledged_at','resolved_at'])
+    ) as required(name, cols)
+  loop
+    relation_oid := to_regclass('public.' || relation_name);
+    if relation_oid is null or not exists (
+      select 1 from pg_class where oid=relation_oid and relrowsecurity
+    ) or not exists (
+      select 1 from pg_policies p where p.schemaname='public' and p.tablename=relation_name
+        and p.cmd='SELECT' and 'authenticated'=any(p.roles)
+        and p.qual like '%private.is_workspace_member%'
+    ) then
+      raise exception 'Workspace read policy missing: %', relation_name;
+    end if;
+    foreach col in array required_columns loop
+      if not has_column_privilege('authenticated',relation_oid,col,'SELECT') then
+        raise exception 'Workspace App read grant missing: %.%',relation_name,col;
+      end if;
+    end loop;
+    if has_table_privilege('anon',relation_oid,'SELECT,INSERT,UPDATE,DELETE')
+       or has_any_column_privilege('anon',relation_oid,'SELECT,INSERT,UPDATE') then
+      raise exception 'Unexpected anonymous workspace access: %',relation_name;
+    end if;
+    foreach api_role in array array['anon','authenticated'] loop
+      if has_table_privilege(api_role,relation_oid,'TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+         or has_any_column_privilege(api_role,relation_oid,'REFERENCES') then
+        raise exception 'Unexpected workspace structural privilege: % on %',api_role,relation_name;
+      end if;
+    end loop;
+  end loop;
+end $workspace_read_contract$;
+
 -- 3. Every SECURITY DEFINER function in public or private pins its search_path.
 do $$
 declare v text;
