@@ -26,9 +26,11 @@ function verifyStripeSignature(payload: Buffer, header: string, secret: string) 
   if (!Number.isFinite(age) || age > 300) return false;
 
   const expected = createHmac("sha256", secret)
-    .update(`${timestamp}.${payload.toString("utf8")}`)
+    .update(`${timestamp}.`)
+    .update(payload)
     .digest();
   return signatures.some((signature) => {
+    if (!/^[0-9a-fA-F]{64}$/.test(signature)) return false;
     const candidate = Buffer.from(signature, "hex");
     return candidate.length === expected.length && timingSafeEqual(candidate, expected);
   });
@@ -74,7 +76,7 @@ export default async function handler(req: any, res: any) {
 
   let event: unknown;
   try {
-    event = JSON.parse(payload.toString("utf8"));
+    event = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(payload));
   } catch {
     return res.status(400).json({ error: "Invalid Stripe event payload." });
   }

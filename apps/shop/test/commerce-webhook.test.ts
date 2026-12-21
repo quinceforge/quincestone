@@ -231,6 +231,49 @@ describe("Stripe commerce webhook handler contract", () => {
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
+
+  it("rejects a byte-modified body that decodes to the same text as the signed body", async () => {
+    const payload = JSON.stringify({ ...event, note: "\uFFFD" });
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = createHmac("sha256", secret).update(`${timestamp}.${payload}`).digest("hex");
+    const index = Buffer.from(payload).indexOf(Buffer.from("\uFFFD"));
+    const bytes = Buffer.from(payload);
+    const altered = Buffer.concat([bytes.subarray(0, index), Buffer.from([0xff]), bytes.subarray(index + 3)]);
+    expect(altered.toString("utf8")).toBe(payload);
+    const req = Object.assign(Readable.from([altered]), {
+      method: "POST",
+      headers: { "stripe-signature": `t=${timestamp},v1=${signature}` },
+    });
+    const res = response();
+    await handler(req as never, res as never);
+    expect(res.statusCode).toBe(400);
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed UTF-8 even when the original bytes have a valid signature", async () => {
+    const payload = JSON.stringify({ ...event, note: "\uFFFD" });
+    const bytes = Buffer.from(payload);
+    const index = bytes.indexOf(Buffer.from("\uFFFD"));
+    const malformed = Buffer.concat([bytes.subarray(0, index), Buffer.from([0xff]), bytes.subarray(index + 3)]);
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = createHmac("sha256", secret).update(`${timestamp}.`).update(malformed).digest("hex");
+    const req = Object.assign(Readable.from([malformed]), {
+      method: "POST",
+      headers: { "stripe-signature": `t=${timestamp},v1=${signature}` },
+    });
+    const res = response();
+    await handler(req as never, res as never);
+    expect(res.statusCode).toBe(400);
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a matching hex prefix followed by invalid signature characters", async () => {
+    const res = response();
+    await handler(signed(JSON.stringify(event), (t, s) => `t=${t},v1=${s}zz`) as never, res as never);
+    expect(res.statusCode).toBe(400);
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
   it("accepts any matching v1 signature during secret rotation", async () => {
     createClientMock.mockReturnValue(rpcOnlyClient());
     const payload = JSON.stringify(event);
