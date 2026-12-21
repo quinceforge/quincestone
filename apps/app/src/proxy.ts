@@ -13,7 +13,10 @@ export async function proxy(request: NextRequest) {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new NextResponse(null, { status: 405, headers: { ...headers, Allow: "GET, HEAD" } });
     }
-    return NextResponse.redirect(legacyAccountDestination(request.nextUrl.pathname), { status: 307, headers });
+    return new NextResponse(null, {
+      status: 307,
+      headers: { ...headers, Location: legacyAccountDestination(request.nextUrl.pathname) },
+    });
   }
   const { response, user } = await updateSession(request);
 

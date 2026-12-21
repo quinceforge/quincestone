@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
+import { request as httpRequest } from "node:http";
 import assert from "node:assert/strict";
 const AXE_PATH="/tmp/qs-browser/node_modules/axe-core/axe.min.js";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
@@ -35,8 +36,44 @@ async function geometry(page) {
     return { width: innerWidth, height: innerHeight, scrollWidth: document.documentElement.scrollWidth, heading: h?.textContent, headingVisible: !!rect && rect.width>0 && rect.height>0 && getComputedStyle(h).visibility!=="hidden", headingOverflow: h ? h.scrollWidth>h.clientWidth+2 : true, headingClientWidth: h?.clientWidth, headingScrollWidth: h?.scrollWidth, headingRect: rect ? {left:rect.left,right:rect.right,width:rect.width}:null, clipAncestors: h ? Array.from((function*(el){while(el){yield el;el=el.parentElement;}})(h.parentElement)).filter(el=>["hidden","clip"].includes(getComputedStyle(el).overflowX)).map(el=>({tag:el.tagName,class:el.className,left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right})):[] };
   });
 }
+// Probe the actual built App proxy with the retired host, without following
+// cross-origin redirects or touching a hosted auth service.
+async function legacyRequest(path, method = "GET") {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest({ hostname: "127.0.0.1", port: 4174, path, method,
+      headers: { Host: "account.quincestone.com" } }, res => {
+      res.resume();
+      res.once("end", () => resolve({ status: res.statusCode, headers: res.headers }));
+      res.once("error", reject);
+    });
+    req.setTimeout(5000, () => req.destroy(new Error("legacy proxy timeout")));
+    req.once("error", reject);
+    req.end();
+  });
+}
 try {
   await Promise.all([ready("http://127.0.0.1:4173"),ready("http://127.0.0.1:4174/sign-up"),ready("http://127.0.0.1:4175/")]);
+  const legacyCases = [
+    ["/?code=legacy-fixture", "GET", "/account#"],
+    ["/sign-in?next=https://example.invalid", "HEAD", "/sign-in#"],
+    ["/orders?access_token=legacy-fixture", "GET", "/account/orders#"],
+    ["/account/orders/0ef606c4-6086-49d7-a448-4bf9bf4e5731", "GET", "/account/orders/0ef606c4-6086-49d7-a448-4bf9bf4e5731#"],
+    ["/callback?code=legacy-fixture", "GET", "/sign-in?error=missing_callback_code#"],
+    ["/reset-password?code=legacy-fixture", "GET", "/forgot-password?error=expired#"],
+  ];
+  for (const [path, method, destination] of legacyCases) {
+    const response = await legacyRequest(path, method);
+    assert.equal(response.status, 307, "Legacy host must use the navigation adapter");
+    assert.equal(response.headers.location, "https://app.quincestone.com" + destination);
+    assert.equal(response.headers["referrer-policy"], "no-referrer");
+    assert.match(response.headers["cache-control"] ?? "", /no-store/);
+  }
+  const deniedLegacyWrite = await legacyRequest("/verify-recovery", "POST");
+  assert.equal(deniedLegacyWrite.status, 405);
+  assert.equal(deniedLegacyWrite.headers.location, undefined);
+  assert.equal(deniedLegacyWrite.headers.allow, "GET, HEAD");
+  report.legacyNavigation = { status: "PASS", redirects: legacyCases.length, rejectedWrites: 1, credentialStripping: true };
+  console.log("PASS legacy host proxy " + JSON.stringify(report.legacyNavigation));
   browser=await chromium.launch();
   for (const [width,height] of [[320,812],[375,812],[390,844],[768,1024],[1024,768],[1280,900],[1440,900],[1920,1080]]) {
     const context=await browser.newContext({ viewport: {width,height}, reducedMotion:"reduce", serviceWorkers:"block" });

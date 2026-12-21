@@ -44,3 +44,16 @@ export function createExecutorHandler({ getServiceRoleKey, execute }) {
     }
   };
 }
+
+// Once a provider mutation might have been submitted, absence of a confirmed
+// result is not proof of failure. Never automatically retry ambiguous outcomes.
+export function classifyExecutionFailure(code, providerAttempted, providerReference) {
+  if (providerReference || (providerAttempted && !["GOOGLE_AUTH_FAILED", "GOOGLE_RATE_LIMITED", "GOOGLE_NOT_CONFIGURED"].includes(code))) {
+    return { status: "unknown", retryable: false, reconciliation: true };
+  }
+  if (code === "GOOGLE_UNAVAILABLE") {
+    return { status: "unknown", retryable: false, reconciliation: true };
+  }
+  const retryable = ["GOOGLE_AUTH_FAILED", "GOOGLE_RATE_LIMITED"].includes(code);
+  return { status: retryable ? "retryable" : "failed", retryable, reconciliation: retryable };
+}

@@ -8,6 +8,9 @@ const personalPaths = new Set([
 ]);
 
 function personalPath(path: string): string | null {
+  // Some historical links already used the canonical /account prefix.
+  if (path === "/account") return "/account";
+  if (path.startsWith("/account/")) path = path.slice("/account".length);
   if (personalPaths.has(path)) return path === "/" ? "/account" : "/account" + path;
   if (/^\/orders\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(path)) {
     return "/account" + path;
@@ -16,11 +19,16 @@ function personalPath(path: string): string | null {
 }
 
 export function legacyAccountDestination(pathname: string): string {
-  // Only fixed destinations or a validated order identifier cross the boundary.
-  if (pathname === "/callback") return appOrigin + "/sign-in?error=missing_callback_code";
-  if (pathname === "/reset-password") return appOrigin + "/forgot-password?error=expired";
-  if (pathname === "/sign-in" || pathname === "/sign-up" || pathname === "/forgot-password") {
-    return appOrigin + pathname;
+  // An explicit empty fragment prevents browser inheritance of legacy auth
+  // fragments across origins (RFC 9110 §10.2.2, §17.11). Only fixed paths
+  // or a validated order identifier may cross this boundary.
+  const destination = (path: string) => appOrigin + path + "#";
+  if (pathname === "/callback") return destination("/sign-in?error=missing_callback_code");
+  if (["/reset-password", "/verify-recovery", "/update-password"].includes(pathname)) {
+    return destination("/forgot-password?error=expired");
   }
-  return appOrigin + (personalPath(pathname) ?? "/account");
+  if (pathname === "/sign-in" || pathname === "/sign-up" || pathname === "/forgot-password") {
+    return destination(pathname);
+  }
+  return destination(personalPath(pathname) ?? "/account");
 }
