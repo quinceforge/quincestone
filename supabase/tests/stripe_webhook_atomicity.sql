@@ -150,7 +150,7 @@ begin
 end $$;
 
 -- B5. Terminal delivery integrity: never replace or reapply the original ledger.
-do $
+do $$
 declare
   v_event jsonb;
   v_result jsonb;
@@ -200,7 +200,7 @@ begin
     or (select to_jsonb(e) from public.commerce_stripe_events e where event_id = 'evt_pay_legacy_unverified') is distinct from v_original then
     raise exception 'B5 legacy terminal event was not quarantined intact: %', v_result;
   end if;
-end $;
+end $$;
 
 -- C. Refunds keyed by Stripe refund id; cumulative accounting bounded by capture.
 do $$
