@@ -38,10 +38,10 @@ async function geometry(page) {
 }
 // Probe the actual built App proxy with the retired host, without following
 // cross-origin redirects or touching a hosted auth service.
-async function legacyRequest(path, method = "GET") {
+async function legacyRequest(path, method = "GET", host = "account.quincestone.com") {
   return new Promise((resolve, reject) => {
     const req = httpRequest({ hostname: "127.0.0.1", port: 4174, path, method,
-      headers: { Host: "account.quincestone.com" } }, res => {
+      headers: { Host: host } }, res => {
       res.resume();
       res.once("end", () => resolve({ status: res.statusCode, headers: res.headers }));
       res.once("error", reject);
@@ -72,7 +72,17 @@ try {
   assert.equal(deniedLegacyWrite.status, 405);
   assert.equal(deniedLegacyWrite.headers.location, undefined);
   assert.equal(deniedLegacyWrite.headers.allow, "GET, HEAD");
-  report.legacyNavigation = { status: "PASS", redirects: legacyCases.length, rejectedWrites: 1, credentialStripping: true };
+  // The canonical old recovery callback must be routed to credential-free
+  // reissue before the provider exchange handler sees the code.
+  const canonicalRecovery = await legacyRequest("/callback?purpose=recovery&code=legacy-fixture&next=/account/orders", "GET", "app.quincestone.com");
+  assert.equal(canonicalRecovery.status, 303);
+  const recoveryDestination = new URL(canonicalRecovery.headers.location, "https://app.quincestone.com");
+  assert.equal(recoveryDestination.origin, "https://app.quincestone.com");
+  assert.equal(recoveryDestination.pathname, "/forgot-password");
+  assert.equal(recoveryDestination.searchParams.get("error"), "expired");
+  assert.equal(recoveryDestination.searchParams.get("code"), null);
+  assert.equal(recoveryDestination.hash, "#legacy-account");
+  report.legacyNavigation = { status: "PASS", redirects: legacyCases.length, rejectedWrites: 1, credentialStripping: true, canonicalRecoveryReissue: true };
   console.log("PASS legacy host proxy " + JSON.stringify(report.legacyNavigation));
   browser=await chromium.launch();
   // Follow the exact response emitted by the built proxy in Chromium. The

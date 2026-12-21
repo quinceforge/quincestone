@@ -12,11 +12,8 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const next = safeAuthenticatedNext(url.searchParams.get("next"));
-  // Password recovery is exclusively the provider-verified OTP flow. Old PKCE
-  // recovery callbacks must request a new code and never exchange it here.
-  if (url.searchParams.get("purpose") === "recovery") {
-    return redirectWithinApp(`${authEntryHref("/forgot-password", next)}&error=expired#legacy-account`);
-  }
+  // The framework routes purpose-tagged legacy recovery links to the
+  // recovery reissue endpoint. This handler has one authority path only.
 
   function failed(reason: "missing_callback_code" | "callback_failed") {
     return redirectWithinApp(`${authEntryHref("/sign-in", next)}&error=${reason}#legacy-account`);
