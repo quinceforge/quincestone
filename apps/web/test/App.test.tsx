@@ -74,7 +74,7 @@ describe("Quincestone application", () => {
 
   it("makes the page behind the mobile menu inert and restores it on Escape", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    const menu = document.querySelector<HTMLButtonElement>(".marketing-menu")!;
+    const menu = document.querySelector(".marketing-menu")!;
     const background = Array.from(document.querySelectorAll(".corporate-shell > :not(header)"));
     const header = document.querySelector(".marketing-header")!;
     const previousOverflow = document.body.style.overflow;
