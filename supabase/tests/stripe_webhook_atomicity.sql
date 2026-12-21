@@ -109,9 +109,14 @@ declare
 begin
   -- A failed card attempt is recorded but does not cancel an open Checkout Session.
   v_result := pg_temp.deliver(pg_temp.evt('evt_pay_1_failed', 'payment_intent.payment_failed', 1796000000,
-    jsonb_build_object('id', 'pi_pay_1', 'metadata', jsonb_build_object('order_id', '8d8e7f10-0000-4000-8000-000000000001'))));
+    jsonb_build_object('id', 'pi_pay_1', 'object', 'payment_intent', 'amount', 5000, 'currency', 'usd',
+      'metadata', jsonb_build_object('order_id', '8d8e7f10-0000-4000-8000-000000000001'))));
   select status into v_status from public.commerce_payments where id = '8d8e7f10-1111-4000-8000-000000000001';
   if v_status <> 'failed' then raise exception 'B1 expected failed payment attempt, got %', v_status; end if;
+  if exists (select 1 from public.commerce_payments where id = '8d8e7f10-1111-4000-8000-000000000001'
+    and provider_payment_intent_id is not null) then
+    raise exception 'B1 failed intent established an unverified provider binding';
+  end if;
   select status into v_status from public.commerce_orders where id = '8d8e7f10-0000-4000-8000-000000000001';
   if v_status <> 'pending_payment' then raise exception 'B1 failed attempt cancelled the order: %', v_status; end if;
 
@@ -277,6 +282,10 @@ begin
 
   select status into v_status from public.commerce_payments where id = '8d8e7f10-1111-4000-8000-000000000002';
   if v_status <> 'pending' then raise exception 'D mismatch changed payment to %', v_status; end if;
+  if exists (select 1 from public.commerce_payments where id = '8d8e7f10-1111-4000-8000-000000000002'
+    and (provider_checkout_session_id is distinct from 'cs_pay_2' or provider_payment_intent_id is not null)) then
+    raise exception 'D monetary mismatch changed provider identifiers';
+  end if;
   select status into v_status from public.commerce_orders where id = '8d8e7f10-0000-4000-8000-000000000002';
   if v_status <> 'pending_payment' then raise exception 'D mismatch changed order to %', v_status; end if;
   select count(*) into v_count from public.commerce_fulfillments where order_id = '8d8e7f10-0000-4000-8000-000000000002';
