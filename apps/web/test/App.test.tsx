@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "../src/App";
 import { vi } from "vitest";
@@ -42,11 +42,58 @@ describe("Quincestone application", () => {
     expect(screen.getByText("INTENT", { exact: true })).toBeTruthy();
     expect(screen.getAllByText("OUTCOME", { exact: true }).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Explore Commerce" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Explore the Shop", exact: true }).getAttribute("href")).toBe("https://shop.quincestone.com");
     expect(screen.getByRole("link", { name: "Business services" })).toBeTruthy();
     for (const stage of document.querySelectorAll(".qs-commerce-rail > div, .qs-model-step, .qs-live-stages button, .qs-outcome-options button, .qs-show-me-nav button, .qs-map-stage")) {
       expect(stage.textContent).not.toMatch(/^\s*\d{2}\b/);
     }
     expect(screen.getByRole("tab", { name: /^Understand$/ })).toBeTruthy();
+  });
+
+  it.each(["System stages", "Business outcomes"])("associates every %s tab with its panel and supports roving focus", (name) => {
+    render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
+    const tabs = within(screen.getByRole("tablist", { name })).getAllByRole("tab");
+    const panel = (tab: HTMLElement) => document.getElementById(tab.getAttribute("aria-controls") ?? "")!;
+    expect(new Set(tabs.map(tab => tab.getAttribute("aria-controls"))).size).toBe(tabs.length);
+    tabs.forEach((tab, index) => {
+      expect(tab.getAttribute("aria-selected")).toBe(String(index === 0));
+      expect(tab.tabIndex).toBe(index === 0 ? 0 : -1);
+      expect(panel(tab).getAttribute("role")).toBe("tabpanel");
+      expect(panel(tab).getAttribute("aria-labelledby")).toBe(tab.id);
+      expect(panel(tab).hidden).toBe(index !== 0);
+    });
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs[0].tabIndex).toBe(-1);
+    expect(panel(tabs[0]).hidden).toBe(true);
+    expect(tabs[1].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[1].tabIndex).toBe(0);
+    expect(panel(tabs[1]).hidden).toBe(false);
+  });
+
+  it("makes the page behind the mobile menu inert and restores it on Escape", () => {
+    render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
+    const menu = document.querySelector<HTMLButtonElement>(".marketing-menu")!;
+    const background = Array.from(document.querySelectorAll(".corporate-shell > :not(header)"));
+    const header = document.querySelector(".marketing-header")!;
+    const previousOverflow = document.body.style.overflow;
+    try {
+      document.body.style.overflow = "auto";
+      fireEvent.click(menu);
+      expect(menu.getAttribute("aria-expanded")).toBe("true");
+      expect(background.length).toBeGreaterThanOrEqual(3);
+      expect(background.every(element => element.hasAttribute("inert"))).toBe(true);
+      expect(header.hasAttribute("inert")).toBe(false);
+      expect(document.body.style.overflow).toBe("hidden");
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(menu.getAttribute("aria-expanded")).toBe("false");
+      expect(background.every(element => !element.hasAttribute("inert"))).toBe(true);
+      expect(document.body.style.overflow).toBe("auto");
+    } finally {
+      if (menu.getAttribute("aria-expanded") === "true") fireEvent.keyDown(window, { key: "Escape" });
+      document.body.style.overflow = previousOverflow;
+    }
   });
 
   it("renders a functional not-found route", () => {
@@ -83,7 +130,7 @@ describe("Quincestone application", () => {
   it("lets a visitor inspect the homepage authority boundary", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
     fireEvent.click(screen.getByRole("tab", { name: /Apply policy/i }));
-    expect(screen.getByText("Human review required where authority is insufficient.")).toBeTruthy();
+    expect(within(screen.getByRole("tabpanel", { name: "Apply policy" })).getByText("Human review required where authority is insufficient.")).toBeTruthy();
   });
 
   it.each([

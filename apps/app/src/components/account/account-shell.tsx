@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { signOut } from "@/app/account/actions";
+import { isBusinessToolPath } from "@/lib/business-navigation";
 
 const shopUrl = "https://shop.quincestone.com";
 const personalLinks = [
@@ -63,6 +64,7 @@ export function AccountShell({
 
   function current(href: string) {
     if (pathname === href) return "page";
+    if (workspace && href === `${businessRoot}/tools` && isBusinessToolPath(pathname, workspace.slug)) return "location";
     if (href !== home && pathname.startsWith(`${href}/`)) return "location";
   }
 

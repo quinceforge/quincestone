@@ -176,18 +176,30 @@ try {
         await menu.click();
         assert.equal(await page.evaluate(()=>document.body.style.overflow),"hidden");
         assert.ok(await page.locator("#mobile-panel button").first().evaluate(el=>document.activeElement===el));
+        const backgroundIsInert=()=>page.evaluate(()=>Array.from(document.querySelectorAll(".corporate-shell > :not(header)")).every(el=>el.hasAttribute("inert")));
+        assert.equal(await backgroundIsInert(),true,"Mobile navigation must make the background inert");
+        assert.equal(await page.locator(".marketing-header").getAttribute("inert"),null);
+        await page.locator("#mobile-search").focus();
+        await page.keyboard.press("Tab");
+        assert.ok(await page.locator(".marketing-header .brand").evaluate(el=>document.activeElement===el),"Forward focus must wrap within the header and open navigation");
+        await page.keyboard.press("Shift+Tab");
+        assert.ok(await page.locator("#mobile-search").evaluate(el=>document.activeElement===el),"Reverse focus must wrap within the header and open navigation");
         await page.getByRole("button",{name:"Close menu",exact:true}).click();
         assert.equal(await menu.getAttribute("aria-expanded"),"false");
+        assert.equal(await page.locator(".corporate-shell > :not(header)[inert]").count(),0);
         await menu.click(); await page.keyboard.press("Escape");
         assert.ok(await menu.evaluate(el=>document.activeElement===el));
         assert.notEqual(await page.evaluate(()=>document.body.style.overflow),"hidden");
         assert.equal(await menu.getAttribute("aria-expanded"),"false");
+        assert.equal(await page.locator(".corporate-shell > :not(header)[inert]").count(),0);
         await menu.click();
         const panel=page.locator("#mobile-panel");
         await panel.getByRole("button",{name:"Products",exact:true}).click();
         await panel.getByRole("link",{name:/Edge/}).click();
         assert.equal(new URL(page.url()).pathname,"/edge");
         assert.equal(await page.locator(".marketing-menu").getAttribute("aria-expanded"),"false");
+        assert.equal(await page.locator(".corporate-shell > :not(header)[inert]").count(),0);
+        assert.ok(await page.locator("main#content").evaluate(el=>document.activeElement===el),"Mobile route selection must focus the destination content");
       } else {
         await page.getByRole("button",{name:"Platform",exact:true}).click();
         await page.getByRole("link",{name:/Understand demand/}).click();
@@ -204,9 +216,33 @@ try {
       await page.locator("footer").scrollIntoViewIfNeeded();
       await page.locator("footer .corporate-footer__group--platform").getByRole("link",{name:"Overview",exact:true}).click();
       assert.equal(await page.evaluate(()=>scrollY),0);
-      return {wordmark:svg,menu:"open/close/Escape/route checked where available",scrollReset:0};
+      return {wordmark:svg,menu:"open/close/Escape/route checked where available",mobileBackgroundAndFocus:width<=1100?"PASS":"not applicable",scrollReset:0};
     });
     await record(width+" decision states",async()=>{
+      await page.goto("http://127.0.0.1:4173/");
+      assert.equal(await page.getByRole("link",{name:"Explore the Shop",exact:true}).getAttribute("href"),"https://shop.quincestone.com");
+      for(const name of ["System stages","Business outcomes"]){
+        const tabs=page.getByRole("tablist",{name,exact:true}).getByRole("tab");
+        assert.equal(await tabs.count(),4);
+        const panels=await tabs.evaluateAll(elements=>elements.map(tab=>{
+          const panel=document.getElementById(tab.getAttribute("aria-controls")??"");
+          return {tabId:tab.id,selected:tab.getAttribute("aria-selected"),tabIndex:tab.tabIndex,panelId:panel?.id,role:panel?.getAttribute("role"),label:panel?.getAttribute("aria-labelledby"),hidden:panel?.hidden,display:panel?getComputedStyle(panel).display:null};
+        }));
+        assert.equal(new Set(panels.map(panel=>panel.panelId)).size,4);
+        for(const [index,panel] of panels.entries()){
+          assert.equal(panel.selected,String(index===0));
+          assert.equal(panel.tabIndex,index===0?0:-1);
+          assert.equal(panel.role,"tabpanel");
+          assert.equal(panel.label,panel.tabId);
+          assert.equal(panel.hidden,index!==0);
+          assert.equal(panel.display==="none",index!==0);
+        }
+        await tabs.first().focus(); await page.keyboard.press("ArrowRight");
+        assert.equal(await tabs.first().getAttribute("aria-selected"),"false");
+        assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
+        assert.equal(await tabs.nth(1).getAttribute("tabindex"),"0");
+        assert.ok(await tabs.nth(1).evaluate(tab=>document.activeElement===tab&&getComputedStyle(document.getElementById(tab.getAttribute("aria-controls"))).display!=="none"));
+      }
       await page.goto("http://127.0.0.1:4173/edge");
       await page.getByRole("tab",{name:/Facts/}).focus();
       await page.keyboard.press("ArrowRight");await page.keyboard.press("ArrowRight");
@@ -221,7 +257,7 @@ try {
       await page.goto("http://127.0.0.1:4173/commerce");
       await page.getByRole("tab",{name:/Learning/}).click();
       assert.equal(await page.locator(".commerce-loop + .commerce-state>strong").textContent(),"Learning");
-      return {edge:"human review",business:"human review",commerce:"Learning"};
+      return {homepage:"canonical Shop CTA; associated roving tabs and hidden panels",edge:"human review",business:"human review",commerce:"Learning"};
     });
     await record(width+" assessment",async()=>{
       await page.goto("http://127.0.0.1:4173/assessment");

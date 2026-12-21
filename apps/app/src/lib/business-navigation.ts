@@ -14,6 +14,11 @@ export function businessPath(slug: string, page?: string) {
   return `/business/${encodeURIComponent(slug)}${page ? `/${page}` : ""}`;
 }
 
+/** Tool detail pages are siblings of /tools, but belong to that navigation item. */
+export function isBusinessToolPath(pathname: string, slug: string) {
+  return businessTools.some(({ path }) => pathname === businessPath(slug, path));
+}
+
 export function workspaceApiPath(path: string, slug?: string) {
   return slug === undefined ? path : `${path}?${new URLSearchParams({ workspace: slug })}`;
 }

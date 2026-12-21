@@ -195,3 +195,6 @@
 .corporate-shell .qds-home .qs-map-stage{grid-template-columns:minmax(0,1fr) 24px;}
 .qds-home .qs-show-me-nav button{justify-content:center;}
 .qds-home .qs-commerce-rail > div,.qds-home .qs-model-step > div{min-width:0;}
+
+/* Existing panel display rules must not expose inactive tab content. */
+.qds-home :is(.qs-live-result,.qs-outcome-detail)[hidden]{display:none;}

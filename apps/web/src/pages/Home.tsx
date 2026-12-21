@@ -35,8 +35,8 @@ function LiveSystemModel() {
     <div className="qs-console-top"><span>QUINCESTONE SYSTEM</span><span>ILLUSTRATIVE MODEL</span></div>
     <div className="qs-console-body">
       <label className="qs-live-input"><small>INCOMING INTERACTION</small><textarea rows={2} value={request} maxLength={140} onChange={(event) => setRequest(event.target.value)} aria-label="Incoming interaction" /></label>
-      <div className="qs-live-stages" role="tablist" aria-label="System stages">{systemStages.map((stage, index) => <button type="button" role="tab" aria-selected={active === index} className={active === index ? "is-active" : ""} key={stage} onClick={() => setActive(index)}>{stage}</button>)}</div>
-      <div className="qs-live-result" role="tabpanel"><small>ACTIVE REASONING LAYER</small><strong>{systemStages[active]}</strong><p>{explanations[active]}</p>{active === 2 && <em>Human review required where authority is insufficient.</em>}</div>
+      <div className="qs-live-stages" role="tablist" aria-label="System stages">{systemStages.map((stage, index) => <button type="button" role="tab" id={`home-system-tab-${index}`} aria-controls={`home-system-panel-${index}`} aria-selected={active === index} tabIndex={active === index ? 0 : -1} className={active === index ? "is-active" : ""} key={stage} onClick={() => setActive(index)}>{stage}</button>)}</div>
+      {systemStages.map((stage, index) => <div key={stage} className="qs-live-result" role="tabpanel" id={`home-system-panel-${index}`} aria-labelledby={`home-system-tab-${index}`} hidden={active !== index} tabIndex={0}><small>ACTIVE REASONING LAYER</small><strong>{stage}</strong><p>{explanations[index]}</p>{index === 2 && <em>Human review required where authority is insufficient.</em>}</div>)}
       <div className="qs-console-footer"><span>DEMONSTRATION</span><span>NO LIVE CUSTOMER DATA</span><span>AUTHORITY-AWARE</span></div>
     </div>
   </Reveal>;
@@ -44,17 +44,16 @@ function LiveSystemModel() {
 
 function OutcomeExplorer() {
   const [selected, setSelected] = useState(0);
-  const outcome = outcomes[selected];
   return <section className="qs-outcome-explorer" aria-labelledby="outcome-explorer-title">
     <Reveal className="qs-outcome-intro"><div><p className="eyebrow">START WITH THE OUTCOME</p><h2 id="outcome-explorer-title">Start with what needs to change.</h2></div><p>You do not need to understand the whole Quincestone system first. Choose the outcome closest to your problem and see the operating path underneath.</p></Reveal>
     <Reveal className="qs-outcome-interface">
       <div className="qs-outcome-options" role="tablist" aria-label="Business outcomes">
-        {outcomes.map(([number, title], index) => <button key={number} type="button" role="tab" aria-selected={selected === index} className={selected === index ? "is-active" : ""} onClick={() => setSelected(index)}><strong>{title}</strong><i aria-hidden="true">→</i></button>)}
+        {outcomes.map(([number, title], index) => <button key={number} type="button" role="tab" id={`home-outcome-tab-${index}`} aria-controls={`home-outcome-panel-${index}`} aria-selected={selected === index} tabIndex={selected === index ? 0 : -1} className={selected === index ? "is-active" : ""} onClick={() => setSelected(index)}><strong>{title}</strong><i aria-hidden="true">→</i></button>)}
       </div>
-      <div className="qs-outcome-detail" role="tabpanel">
-        <p className="eyebrow">SELECTED OUTCOME</p><h3>{outcome[1]}</h3><p>{outcome[2]}</p><Link className="button" to={outcome[3]}>{outcome[4]}</Link>
+      {outcomes.map(([number, title, description, path, action], index) => <div key={number} className="qs-outcome-detail" role="tabpanel" id={`home-outcome-panel-${index}`} aria-labelledby={`home-outcome-tab-${index}`} hidden={selected !== index} tabIndex={0}>
+        <p className="eyebrow">SELECTED OUTCOME</p><h3>{title}</h3><p>{description}</p><Link className="button" to={path}>{action}</Link>
         <div className="qs-outcome-trace"><span>DEMAND</span><i aria-hidden="true">→</i><span>INTELLIGENCE</span><i aria-hidden="true">→</i><span>POLICY</span><i aria-hidden="true">→</i><span>ACTION</span><i aria-hidden="true">→</i><span>OUTCOME</span></div>
-      </div>
+      </div>)}
     </Reveal>
   </section>;
 }
@@ -129,7 +128,7 @@ export function Home() {
     </section>
 
     <section className="qs-final">
-      <Reveal><p className="eyebrow">START WITH QUINCESTONE</p><h2>Begin with one identity.</h2><p>Explore the company, discover the Shop, understand Edge or start a conversation about your business.</p><div className="actions"><Link className="button" to="/commerce">Explore the Shop</Link><Link className="button secondary" to="/contact">Contact Quincestone</Link></div></Reveal>
+      <Reveal><p className="eyebrow">START WITH QUINCESTONE</p><h2>Begin with one identity.</h2><p>Explore the company, discover the Shop, understand Edge or start a conversation about your business.</p><div className="actions"><a className="button" href="https://shop.quincestone.com">Explore the Shop</a><Link className="button secondary" to="/contact">Contact Quincestone</Link></div></Reveal>
     </section>
   </div>;
 }
