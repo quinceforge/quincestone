@@ -108,10 +108,18 @@ do $$ begin
     raise exception 'anon read intelligence_traces';
   exception when insufficient_privilege then null;
   end;
-  -- interactions and human_reviews carry legacy anon grants; RLS has no anon policy.
-  if exists (select 1 from public.interactions) or exists (select 1 from public.human_reviews) then
-    raise exception 'anon can read intake records';
-  end if;
+  -- Workspace API hardening now removes anonymous grants entirely. Each relation
+  -- must independently reject SELECT, even if RLS would return no rows.
+  begin
+    perform 1 from public.interactions;
+    raise exception 'anon read interactions';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.human_reviews;
+    raise exception 'anon read human_reviews';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
 
