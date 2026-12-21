@@ -149,6 +149,59 @@ begin
   if v_status <> 'succeeded' then raise exception 'B4 stale failure regressed payment to %', v_status; end if;
 end $$;
 
+-- B5. Terminal delivery integrity: never replace or reapply the original ledger.
+do $
+declare
+  v_event jsonb;
+  v_result jsonb;
+  v_original jsonb;
+  v_count integer;
+begin
+  v_event := pg_temp.evt('evt_pay_1_paid', 'checkout.session.async_payment_succeeded', 1796000010,
+    pg_temp.session('cs_pay_1', '8d8e7f10-0000-4000-8000-000000000001', '5000', '"usd"', 'pi_pay_1'));
+  select to_jsonb(e) into strict v_original from public.commerce_stripe_events e where event_id = 'evt_pay_1_paid';
+
+  v_result := pg_temp.deliver(jsonb_set(v_event, '{data,object,amount_total}', '4999'));
+  if v_result ->> 'state' is distinct from 'review' or (v_result ->> 'review')::boolean is not true
+    or coalesce((v_result ->> 'duplicate')::boolean, false)
+    or (v_result ->> 'reconciled')::boolean is distinct from false then
+    raise exception 'B5 changed terminal amount did not enter review: %', v_result;
+  end if;
+  -- Repeated mismatch and changed event type must not be recognized as duplicates.
+  v_result := pg_temp.deliver(jsonb_set(v_event, '{data,object,amount_total}', '4999'));
+  if v_result ->> 'state' is distinct from 'review' or coalesce((v_result ->> 'duplicate')::boolean, false) then
+    raise exception 'B5 repeated mismatch incorrectly accepted: %', v_result;
+  end if;
+  v_result := pg_temp.deliver(jsonb_set(v_event, '{type}', '"checkout.session.completed"'));
+  if v_result ->> 'state' is distinct from 'review' or coalesce((v_result ->> 'duplicate')::boolean, false) then
+    raise exception 'B5 changed terminal event type incorrectly accepted: %', v_result;
+  end if;
+  select count(*) into v_count from public.commerce_payment_reviews
+    where provider_event_id = 'evt_pay_1_paid' and kind = 'event_payload_mismatch';
+  if v_count <> 1 then raise exception 'B5 expected exactly one mismatch review, got %', v_count; end if;
+  if (select to_jsonb(e) from public.commerce_stripe_events e where event_id = 'evt_pay_1_paid') is distinct from v_original then
+    raise exception 'B5 terminal ledger changed after mismatched delivery';
+  end if;
+  if (select status from public.commerce_payments where id = '8d8e7f10-1111-4000-8000-000000000001') is distinct from 'succeeded'
+    or (select count(*) from public.commerce_fulfillments where order_id = '8d8e7f10-0000-4000-8000-000000000001') <> 1 then
+    raise exception 'B5 mismatched delivery changed payment or fulfillment';
+  end if;
+  v_result := pg_temp.deliver(v_event);
+  if (v_result ->> 'duplicate')::boolean is not true or v_result ->> 'state' is distinct from 'processed' then
+    raise exception 'B5 original matching delivery no longer deduplicates: %', v_result;
+  end if;
+
+  -- Legacy processed rows have no historical hash: do not invent one or reapply them.
+  insert into public.commerce_stripe_events(event_id, event_type, event_created_at, processing_state, attempts)
+    values ('evt_pay_legacy_unverified', 'checkout.session.async_payment_succeeded', to_timestamp(1796000010), 'processed', 1);
+  select to_jsonb(e) into strict v_original from public.commerce_stripe_events e where event_id = 'evt_pay_legacy_unverified';
+  v_result := pg_temp.deliver(jsonb_set(v_event, '{id}', '"evt_pay_legacy_unverified"'));
+  if v_result ->> 'state' is distinct from 'review' or coalesce((v_result ->> 'duplicate')::boolean, false)
+    or (select to_jsonb(e) from public.commerce_stripe_events e where event_id = 'evt_pay_legacy_unverified') is distinct from v_original then
+    raise exception 'B5 legacy terminal event was not quarantined intact: %', v_result;
+  end if;
+end $;
+
 -- C. Refunds keyed by Stripe refund id; cumulative accounting bounded by capture.
 do $$
 declare
