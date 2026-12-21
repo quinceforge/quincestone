@@ -54,12 +54,12 @@ async function legacyRequest(path, method = "GET") {
 try {
   await Promise.all([ready("http://127.0.0.1:4173"),ready("http://127.0.0.1:4174/sign-up"),ready("http://127.0.0.1:4175/")]);
   const legacyCases = [
-    ["/?code=legacy-fixture", "GET", "/account#"],
-    ["/sign-in?next=https://example.invalid", "HEAD", "/sign-in#"],
-    ["/orders?access_token=legacy-fixture", "GET", "/account/orders#"],
-    ["/account/orders/0ef606c4-6086-49d7-a448-4bf9bf4e5731", "GET", "/account/orders/0ef606c4-6086-49d7-a448-4bf9bf4e5731#"],
-    ["/callback?code=legacy-fixture", "GET", "/sign-in?error=missing_callback_code#"],
-    ["/reset-password?code=legacy-fixture", "GET", "/forgot-password?error=expired#"],
+    ["/?code=legacy-fixture", "GET", "/account#legacy-account"],
+    ["/sign-in?next=https://example.invalid", "HEAD", "/sign-in#legacy-account"],
+    ["/orders?access_token=legacy-fixture", "GET", "/account/orders#legacy-account"],
+    ["/account/orders/0ef606c4-6086-49d7-a448-4bf9bf4e5731", "GET", "/account/orders/0ef606c4-6086-49d7-a448-4bf9bf4e5731#legacy-account"],
+    ["/callback?code=legacy-fixture", "GET", "/sign-in?error=missing_callback_code#legacy-account"],
+    ["/reset-password?code=legacy-fixture", "GET", "/forgot-password?error=expired#legacy-account"],
   ];
   for (const [path, method, destination] of legacyCases) {
     const response = await legacyRequest(path, method);
@@ -75,6 +75,34 @@ try {
   report.legacyNavigation = { status: "PASS", redirects: legacyCases.length, rejectedWrites: 1, credentialStripping: true };
   console.log("PASS legacy host proxy " + JSON.stringify(report.legacyNavigation));
   browser=await chromium.launch();
+  // Follow the exact response emitted by the built proxy in Chromium. The
+  // two public hostnames are intercepted entirely; neither is contacted.
+  const legacyBrowser = await browser.newContext({ serviceWorkers: "block" });
+  try {
+    await legacyBrowser.route("**/*", async route => {
+      const url = new URL(route.request().url());
+      if (url.origin === "https://account.quincestone.com") {
+        const response = await legacyRequest(url.pathname + url.search);
+        return route.fulfill({ status: response.status, headers: {
+          location: response.headers.location,
+          "cache-control": response.headers["cache-control"],
+          "referrer-policy": response.headers["referrer-policy"],
+        }, body: "" });
+      }
+      if (url.origin === "https://app.quincestone.com") {
+        return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Isolated canonical destination</title>" });
+      }
+      return route.abort();
+    });
+    const page = await legacyBrowser.newPage();
+    await page.goto("https://account.quincestone.com/callback?code=legacy-fixture#access_token=synthetic-fixture");
+    const destination = new URL(page.url());
+    assert.equal(destination.origin, "https://app.quincestone.com");
+    assert.equal(destination.pathname, "/sign-in");
+    assert.equal(destination.search, "?error=missing_callback_code");
+    assert.equal(destination.hash, "#legacy-account");
+    report.legacyNavigation.browserFragment = "PASS";
+  } finally { await legacyBrowser.close(); }
   for (const [width,height] of [[320,812],[375,812],[390,844],[768,1024],[1024,768],[1280,900],[1440,900],[1920,1080]]) {
     const context=await browser.newContext({ viewport: {width,height}, reducedMotion:"reduce", serviceWorkers:"block" });
     // Deny external requests: this suite never creates accounts or submits production data.

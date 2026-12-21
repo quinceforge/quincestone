@@ -20,25 +20,30 @@ describe("PKCE callback authority", () => {
     expect(result.headers.get("location")).toContain("error=");
     expect(exchange).not.toHaveBeenCalled();
   });
-  it.each(["", "&purpose=recovery"])("never grants a destination without provider session (%s)", async (purpose) => {
+  it("never grants a destination without provider session", async () => {
     exchange.mockResolvedValue({ data: { session: null, user: null }, error: null });
-    const result = await GET(request("code=fixture&next=/account/orders" + purpose));
+    const result = await GET(request("code=fixture&next=/account/orders"));
     expect(result.headers.get("location")).toContain("error=");
     expect(exchange).toHaveBeenCalledTimes(1);
   });
   it("rejects inconsistent session identity", async () => {
     exchange.mockResolvedValue({ data: { session: { user: { id: "other" } }, user: { id: "fixture" } }, error: null });
-    expect((await GET(request("code=fixture&purpose=recovery"))).headers.get("location")).toContain("error=expired");
+    expect((await GET(request("code=fixture"))).headers.get("location")).toContain("error=callback_failed#legacy-account");
   });
   it("handles provider exceptions without exposing the code", async () => {
     exchange.mockRejectedValue(new Error("fixture"));
-    expect((await GET(request("code=fixture&purpose=recovery"))).headers.get("location")).toBe("/forgot-password?next=%2Faccount&error=expired");
+    expect((await GET(request("code=fixture"))).headers.get("location")).toBe("/sign-in?next=%2Faccount&error=callback_failed#legacy-account");
+  });
+  it("does not exchange an old recovery callback even if it contains a valid code", async () => {
+    const response = await GET(request("code=fixture&purpose=recovery&next=/account/orders"));
+    expect(response.headers.get("location")).toBe("/forgot-password?next=%2Faccount%2Forders&error=expired#legacy-account");
+    expect(exchange).not.toHaveBeenCalled();
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   });
   it("preserves only validated destinations following a provider exchange", async () => {
     expect((await GET(request("code=fixture&next=/account/orders"))).headers.get("location")).toBe("/account/orders");
     expect((await GET(request("code=fixture&next=https://evil.invalid"))).headers.get("location")).toBe("/account");
-    const result = await GET(request("code=fixture&purpose=recovery&next=/account/orders"));
-    expect(result.headers.get("location")).toBe("/update-password?next=%2Faccount%2Forders");
+    const result = await GET(request("code=fixture&next=/account/orders"));
     expect(result.headers.get("referrer-policy")).toBe("no-referrer");
   });
 });

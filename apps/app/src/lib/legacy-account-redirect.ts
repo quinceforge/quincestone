@@ -19,10 +19,10 @@ function personalPath(path: string): string | null {
 }
 
 export function legacyAccountDestination(pathname: string): string {
-  // An explicit empty fragment prevents browser inheritance of legacy auth
+  // An explicit benign fragment prevents browser inheritance of legacy auth
   // fragments across origins (RFC 9110 §10.2.2, §17.11). Only fixed paths
   // or a validated order identifier may cross this boundary.
-  const destination = (path: string) => appOrigin + path + "#";
+  const destination = (path: string) => appOrigin + path + "#legacy-account";
   if (pathname === "/callback") return destination("/sign-in?error=missing_callback_code");
   if (["/reset-password", "/verify-recovery", "/update-password"].includes(pathname)) {
     return destination("/forgot-password?error=expired");

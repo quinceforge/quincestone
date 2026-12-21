@@ -1,12 +1,15 @@
-import { authCallbackUrl, safeAuthenticatedNext } from "@/lib/auth-return";
+import { authEntryHref, safeAuthenticatedNext } from "@/lib/auth-return";
 
 export function GET(request: Request) {
-  const url = new URL(request.url);
-  const destination = new URL(authCallbackUrl(url.origin, safeAuthenticatedNext(url.searchParams.get("next")), "recovery"));
-  const code = url.searchParams.get("code");
-  if (code) destination.searchParams.set("code", code);
+  const next = safeAuthenticatedNext(new URL(request.url).searchParams.get("next"));
+  // Retired PKCE recovery entry: never relay/consume its code. A fresh
+  // provider-generated code is verified by the bounded /verify-recovery POST.
   return new Response(null, {
     status: 303,
-    headers: { Location: destination.pathname + destination.search, "Cache-Control": "private, no-store" },
+    headers: {
+      Location: authEntryHref("/forgot-password", next) + "&error=expired#legacy-account",
+      "Cache-Control": "private, no-store",
+      "Referrer-Policy": "no-referrer",
+    },
   });
 }

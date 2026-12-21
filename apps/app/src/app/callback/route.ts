@@ -12,24 +12,27 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const next = safeAuthenticatedNext(url.searchParams.get("next"));
-  const recovery = url.searchParams.get("purpose") === "recovery";
+  // Password recovery is exclusively the provider-verified OTP flow. Old PKCE
+  // recovery callbacks must request a new code and never exchange it here.
+  if (url.searchParams.get("purpose") === "recovery") {
+    return redirectWithinApp(`${authEntryHref("/forgot-password", next)}&error=expired#legacy-account`);
+  }
 
   function failed(reason: "missing_callback_code" | "callback_failed") {
-    const destination = authEntryHref(recovery ? "/forgot-password" : "/sign-in", next);
-    return redirectWithinApp(`${destination}&error=${recovery ? "expired" : reason}`);
+    return redirectWithinApp(`${authEntryHref("/sign-in", next)}&error=${reason}#legacy-account`);
   }
 
   if (!code) return failed("missing_callback_code");
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-    // Purpose is a navigation hint only. Both destinations require a verified
-    // provider session, and password updates separately check the current user.
+    // A provider-verified session is required for ordinary sign-in navigation.
+    // Recovery OTP validation lives in /verify-recovery, never in this callback.
     if (error || !data.session || !data.user || data.session.user.id !== data.user.id) {
       return failed("callback_failed");
     }
   } catch {
     return failed("callback_failed");
   }
-  return redirectWithinApp(recovery ? authEntryHref("/update-password", next) : next);
+  return redirectWithinApp(next);
 }

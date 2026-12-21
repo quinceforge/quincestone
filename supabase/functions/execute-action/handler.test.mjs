@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyExecutionFailure, createExecutorHandler } from "./handler.mjs";
+import { calendarEventId, classifyExecutionFailure, createExecutorHandler } from "./handler.mjs";
 
 const key = "test-only-service-role-credential";
 const id = "01234567-89ab-4cde-8fab-0123456789ab";
@@ -78,7 +78,7 @@ test("ambiguous provider request errors require reconciliation", () => {
 });
 test("definitive auth and quota errors retain the retryable contract", () => {
   for (const code of ["GOOGLE_AUTH_FAILED", "GOOGLE_RATE_LIMITED"]) {
-    assert.deepEqual(classifyExecutionFailure(code, true, null), { status: "retryable", retryable: true, reconciliation: true });
+    assert.deepEqual(classifyExecutionFailure(code, true, null), { status: "retryable", retryable: true, reconciliation: false });
   }
 });
 test("pre-dispatch invalid parameters remain failed", () => {
@@ -119,4 +119,12 @@ test("original failure is preserved and deadline cleared", async () => {
   }, 10), err => err === failure);
   await new Promise(resolve => setTimeout(resolve, 30));
   assert.equal(observed.aborted, false);
+});
+
+test("calendar event ID is stable, unique per execution and provider-safe", () => {
+  assert.equal(calendarEventId(id), "qs0123456789ab4cde8fab0123456789ab");
+  assert.equal(calendarEventId(id.toUpperCase()), calendarEventId(id));
+  assert.match(calendarEventId(id), /^[0-9a-v]{5,1024}$/);
+  assert.notEqual(calendarEventId("01234567-89ab-4cde-8fab-0123456789ac"), calendarEventId(id));
+  assert.throws(() => calendarEventId("not-a-uuid"), /INVALID_EXECUTION_ID/);
 });
