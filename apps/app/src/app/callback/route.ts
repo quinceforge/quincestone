@@ -28,6 +28,12 @@ export async function GET(request: Request) {
     if (error || !data.session || !data.user || data.session.user.id !== data.user.id) {
       return failed("callback_failed");
     }
+    // Revalidate identity against Supabase Auth rather than trusting only the
+    // user object returned alongside the code exchange.
+    const { data: verified, error: verificationError } = await supabase.auth.getUser();
+    if (verificationError || !verified.user || verified.user.id !== data.session.user.id) {
+      return failed("callback_failed");
+    }
   } catch {
     return failed("callback_failed");
   }
