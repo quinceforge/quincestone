@@ -11,6 +11,7 @@ import { activateMobileNavigation } from "../lib/mobile-navigation";
 type Item={label:string;to:string;description:string;external?:boolean};
 const searchItems:Item[]=[
   {label:"Platform",to:"/platform",description:"The Quincestone operating model."},
+  {label:"Opportunities",to:"/opportunities",description:"Product, sourcing, distribution and business opportunities."},
   {label:"Edge",to:"/edge",description:"Governed intelligence with an authority boundary."},
   {label:"Business",to:"/business",description:"Business operating systems and authorized work."},
   {label:"Commerce",to:"/commerce",description:"Demand-led product and commerce systems."},
@@ -39,7 +40,7 @@ const products:Item[]=[
  {label:"Deals",to:"/deal",description:"Negotiated commerce."}
 ];
 const navigation:{label:string;items:Item[]}[]=[
- {label:"Platform",items:[{label:"Overview",to:"/platform",description:"The operating model."},...platform,{label:"Discover",to:"/discover",description:"Understand demand."}]},
+ {label:"Platform",items:[{label:"Overview",to:"/platform",description:"The operating model."},...platform]},
  {label:"Solutions",items:solutions},
  {label:"Commerce",items:[{label:"Opportunities",to:"/opportunities",description:"Discover sourcing, distribution and business opportunities."},...products]},
  {label:"Company",items:[{label:"About us",to:"/about",description:"Why Quincestone exists."},{label:"Research",to:"/research",description:"Ideas behind better systems."},{label:"Security",to:"/security",description:"Operating boundaries."},{label:"Careers",to:"/careers",description:"Career information."},{label:"Contact",to:"/contact",description:"Contact Quincestone."}]}
