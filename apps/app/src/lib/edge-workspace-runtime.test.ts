@@ -42,6 +42,29 @@ describe("Edge runtime transport", () => {
     const base = { ...input, customerId: undefined };
     expect((await forwardWorkspaceEdge({ ...base, customer: { full_name: "QA Customer", email: "qa@example.invalid" } })).status).toBe(502);
   });
+  it("retries a recoverable intake using the identical workspace, customer and request key", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: "interaction_in_progress" } }), {
+        status: 409, headers: { "retry-after": "10" },
+      }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        duplicate: true, interaction: { id: "interaction", trace_id: "trace", status: "qualified", customer_id: input.customerId },
+      }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const first = await forwardWorkspaceEdge(input);
+    expect(first.status).toBe(409);
+    expect(first.headers.get("retry-after")).toBe("10");
+    const second = await forwardWorkspaceEdge(input);
+    expect(second.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const requests = fetchMock.mock.calls.map(([, request]) => JSON.parse(request.body));
+    expect(requests[0]).toEqual(requests[1]);
+    expect(requests[1]).toMatchObject({
+      workspace_id: input.workspaceId,
+      customer_id: input.customerId,
+      idempotency_key: input.idempotencyKey,
+    });
+  });
   it("preserves structured upstream failure status", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: "interaction_in_progress" } }), { status: 409, headers: { "retry-after": "10" } })));
     const response = await forwardWorkspaceEdge(input);
