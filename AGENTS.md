@@ -40,6 +40,14 @@ These rules apply repository-wide. More specific application instructions may ad
 - Enforce price, payment, agreement, workspace, review and action state at server/database boundaries.
 - Consequential workflows require explicit policy, sufficient authority, idempotency, audit evidence and Human Review where required.
 
+## QS-ONE-001 — complete assigned work before declaring completion
+
+Follow [the canonical consolidation and complete-work contract](docs/QS-ONE-001-consolidation-and-completion-governance.md) for every engineering assignment. Define the exact customer outcome, scope, environment, dependencies and acceptance gates before editing. Improve deficient implementation within authorized scope rather than shipping a minimally literal but poor result.
+
+Do not label an assignment complete until its exact final commit passes all applicable build, lint, typecheck, integration, database, security, accessibility and rendered checks; its intended runtime journey is verified; independent Artemis and human acceptance are recorded; and any explicitly authorized production release is verified with rollback. Never self-certify or substitute an earlier commit's green checks.
+
+When a check is pending, a provider blocks execution, or the environment is inaccessible, report the truthful `PARTIAL PASS` or `BLOCKED` verdict with evidence and the next action. Do not promise background execution without an active automation. Preserve all existing approval boundaries; broad mandates do not authorize destructive changes, live payments or unreviewed production promotion.
+
 ## Engineering workflow
 
 Follow: **inspect reality → define authority → model state → implement vertically → verify evidence → document truth → release safely → learn from outcomes**.
