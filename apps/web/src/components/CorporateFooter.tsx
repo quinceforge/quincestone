@@ -6,19 +6,10 @@ type FooterLink = { label: string; to: string; external?: boolean };
 type FooterGroup = { label: string; links: FooterLink[] };
 
 const groups: FooterGroup[] = [
-  { label: "Platform", links: [{ label: "Overview", to: "/platform" }, { label: "Intelligence", to: "/intelligence" }, { label: "Operations", to: "/operate" }, { label: "Outcomes", to: "/scale" }] },
-  { label: "Products", links: [{ label: "Commerce", to: "/commerce" }, { label: "Shop", to: "https://shop.quincestone.com", external: true }, { label: "Business", to: "/business" }, { label: "Edge", to: "/edge" }, { label: "Deals", to: "/deal" }] },
-  { label: "Solutions", links: [{ label: "Industries", to: "/industries" }, { label: "Implementation", to: "/process" }] },
-  { label: "Explore", links: [{ label: "Discover", to: "/discover" }, { label: "Build", to: "/build" }] },
-  { label: "Resources", links: [{ label: "Research", to: "/research" }, { label: "Security", to: "/security" }, { label: "Contact", to: "/contact" }] },
-  { label: "Company", links: [{ label: "About us", to: "/about" }, { label: "Careers", to: "/careers" }] },
-];
-
-const account: FooterLink[] = [
-  { label: "Sign in", to: "https://app.quincestone.com/sign-in", external: true },
-  { label: "Create account", to: "https://app.quincestone.com/sign-up", external: true },
-  { label: "Orders", to: "https://app.quincestone.com/account/orders", external: true },
-  { label: "Saved", to: "https://app.quincestone.com/account/saved", external: true },
+  { label: "Platform", links: [{ label: "Overview", to: "/platform" }, { label: "Discover", to: "/discover" }, { label: "Build", to: "/build" }, { label: "Operate", to: "/operate" }, { label: "Scale", to: "/scale" }] },
+  { label: "Solutions", links: [{ label: "Business", to: "/business" }, { label: "Edge", to: "/edge" }, { label: "Industries", to: "/industries" }, { label: "Implementation", to: "/process" }] },
+  { label: "Commerce", links: [{ label: "Opportunities", to: "/opportunities" }, { label: "Commerce", to: "/commerce" }, { label: "Shop", to: "https://shop.quincestone.com", external: true }, { label: "Deals", to: "/deal" }] },
+  { label: "Company", links: [{ label: "About", to: "/about" }, { label: "Research", to: "/research" }, { label: "Security", to: "/security" }, { label: "Careers", to: "/careers" }, { label: "Contact", to: "/contact" }] },
 ];
 
 const legal: FooterLink[] = [
@@ -49,7 +40,6 @@ export function CorporateFooter() {
           ))}
         </nav>
 
-        <nav className="corporate-footer__account" aria-label="Account">{account.map((link) => <FooterAnchor key={link.label} link={link} />)}</nav>
 
         <div className="corporate-footer__utility">
           <span>© 2026 Quincestone. All rights reserved.</span>
