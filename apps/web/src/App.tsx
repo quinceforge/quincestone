@@ -9,6 +9,7 @@ import "./business-page.css";
 import "./home-architecture-refinement.css";
 import "./corporate-pillars.css";
 import "./corporate-details.css";
+import "./page-backgrounds.css";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Layout } from "./components/Layout";
 import { ContentPage, type PageContent } from "./components/Page";
