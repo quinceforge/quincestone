@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessPath, businessTools, isBusinessToolPath } from "./business-navigation";
+import { businessPath, businessPrimaryNavigation, businessTools, isBusinessToolPath } from "./business-navigation";
 
 describe("Business tool navigation context", () => {
   it.each(businessTools)("recognizes $path as a tool in the current business", ({ path }) => {
@@ -10,6 +10,14 @@ describe("Business tool navigation context", () => {
     for (const path of ["/business/another/interactions", "/business/example-business", "/business/example-business/tools", "/business/example-business/inbox", "/business/example-business/setup", "/business/example-business/unknown", "/business/example-business/interactions/unknown", "/account/orders"]) {
       expect(isBusinessToolPath(path, "example-business")).toBe(false);
     }
+  });
+
+  it("only advertises existing workspace-scoped destinations and no unverified financial controls", () => {
+    const links = businessPrimaryNavigation("vehicle service");
+    expect(links.map(link => link.label)).toEqual(["Overview", "Customers", "Work", "Intelligence", "Settings", "All tools"]);
+    expect(links.every(link => link.href.startsWith("/business/vehicle%20service"))).toBe(true);
+    expect(links.some(link => /commerce|finance|billing|payment/i.test(link.href))).toBe(false);
+    expect(links.find(link => link.label === "Work")?.href).toBe(businessPath("vehicle service", "inbox"));
   });
 
   it("uses the same encoded workspace path as navigation links", () => {
