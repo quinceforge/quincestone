@@ -221,7 +221,7 @@ try {
     });
     await record(width+" decision states",async()=>{
       await page.goto("http://127.0.0.1:4173/");
-      assert.equal(await page.getByRole("link",{name:"Explore the Shop",exact:true}).getAttribute("href"),"https://shop.quincestone.com");
+      assert.equal(await page.locator(".hero .actions").getByRole("link",{name:"Explore the Shop",exact:true}).getAttribute("href"),"https://shop.quincestone.com");
       for(const name of ["System stages","Business outcomes"]){
         const tabs=page.getByRole("tablist",{name,exact:true}).getByRole("tab");
         assert.equal(await tabs.count(),4);
@@ -263,7 +263,9 @@ try {
     await record(width+" assessment",async()=>{
       await page.goto("http://127.0.0.1:4173/assessment");
       const background=await page.locator(".edge-assessment").evaluate(el=>getComputedStyle(el).backgroundColor);
-      assert.equal(background,"rgb(7, 9, 8)");
+      assert.equal(background,"rgb(243, 244, 245)");
+      const cinematic=await page.locator(".edge-assessment--intro").evaluate(el=>getComputedStyle(el).backgroundImage);
+      assert.ok(cinematic.includes("/experience/assessment-clarity.webp"),"Approved assessment image not applied");
       await page.getByRole("button",{name:"Begin assessment"}).click();
       const next=page.getByRole("button",{name:/Continue/});
       assert.ok(await next.isDisabled());
