@@ -203,7 +203,7 @@ try {
         assert.ok(await page.locator("main#content").evaluate(el=>document.activeElement===el),"Mobile route selection must focus the destination content");
       } else {
         await page.getByRole("button",{name:"Platform",exact:true}).click();
-        await page.locator(".marketing-nav").getByRole("link",{name:/Understand demand/}).click();
+        await page.locator(".marketing-nav a[href=\"/discover\"]").first().click();
         assert.equal(new URL(page.url()).pathname,"/discover");
         await page.getByRole("button",{name:"Search",exact:true}).click();
         await page.locator("#site-search").fill("Edge");
