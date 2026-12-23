@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { resolveUnscopedWorkspace } from "@/lib/workspace-selection";
 
 export async function getCurrentWorkspace() {
   const supabase = await createClient();
@@ -14,8 +15,9 @@ export async function getCurrentWorkspace() {
 
   // Never silently grant an unscoped request the context of one of several
   // businesses. The caller must first select an authorized workspace.
-  if (membershipError || memberships?.length !== 1) return null;
-  const membership = memberships[0];
+  if (membershipError) return null;
+  const membership = resolveUnscopedWorkspace(memberships);
+  if (!membership) return null;
 
   const { data: workspace, error: workspaceError } = await supabase
     .from("workspaces")
