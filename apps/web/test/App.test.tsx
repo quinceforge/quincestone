@@ -121,7 +121,7 @@ describe("Quincestone application", () => {
 
   it("hands individual identity to the canonical Account surface", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getAllByRole("link", { name: "Sign in" }).some((link) => link.getAttribute("href") === "https://app.quincestone.com/sign-in")).toBe(true);
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(document.querySelector('a[href*="account.quincestone.com"]')).toBeNull();
     expect(document.querySelector(".qds-mobile-account")).toBeNull();
     expect(document.querySelector(".qds-mobile-signup")?.getAttribute("href")).toBe("/assessment");
