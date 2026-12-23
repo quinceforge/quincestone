@@ -5,15 +5,17 @@ export async function getCurrentWorkspace() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: membership, error: membershipError } = await supabase
+  const { data: memberships, error: membershipError } = await supabase
     .from("workspace_members")
     .select("workspace_id, role")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .limit(2);
 
-  if (membershipError || !membership) return null;
+  // Never silently grant an unscoped request the context of one of several
+  // businesses. The caller must first select an authorized workspace.
+  if (membershipError || memberships?.length !== 1) return null;
+  const membership = memberships[0];
 
   const { data: workspace, error: workspaceError } = await supabase
     .from("workspaces")
