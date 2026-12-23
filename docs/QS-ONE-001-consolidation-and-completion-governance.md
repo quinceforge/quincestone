@@ -74,6 +74,7 @@ Dependencies can overlap only when independently safe. No global big-bang migrat
 - Shop fixed-price commerce, Deals negotiated commerce, Admin platform controls and Business workspace operations are separate.
 - Stripe webhook verification, server-authoritative pricing, idempotency, supplier/product publication approval, refund permission and audit are mandatory.
 - Edge can recommend and prepare; human/policy authorization controls consequential execution.
+- Human Review is the explicit, auditable decision boundary for consequential actions: only authorized workspace actors may approve or reject proposals, and approval alone does not bypass execution-time authorization, policy checks, tenant isolation or idempotency.
 - QVS black/titanium/platinum remains master; Forest is opt-in commercial; no global palette migration.
 - Retired Blacksmith must not be reactivated.
 - Do not execute destructive operations, production migrations, payments or live product changes without separate approval.
