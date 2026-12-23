@@ -245,6 +245,12 @@ These are enduring readiness gates, not a replacement roadmap or a claim that st
 | I — Enterprise and global | Regional commerce, localization, partnerships and approved integrations |
 | J — Advanced ecosystem | Only after validated demand, approved specifications, sustainable economics, security, legal and operational readiness |
 
+## QS-ONE-001 — One Quincestone build and completion governance
+
+Quincestone's consolidation target is one institution with distinct Corporate, Shop, App (Personal and authorized Business), Deals, API and Admin surfaces, governed Core and one canonical backend. Preserve existing source and data; progressively consolidate overlapping identity, navigation, contracts and UI without restarting the estate.
+
+Every assigned unit must deliver its complete customer outcome, not merely a commit. Engineering must repair quality, accessibility, security, usability and operational defects within authorized scope and verify the exact final source, independent acceptance and intended runtime before reporting PASS. See the [canonical complete-work contract](docs/QS-ONE-001-consolidation-and-completion-governance.md) and [application dependency register](docs/QS-ONE-001-dependency-register.md). Neither document authorizes a broad production merge or live financial operations.
+
 ## Definition of done and production readiness
 
 A capability is complete only with approved behavior, complete journeys, correct commercial logic, server authorization, validated contracts, security, accessibility, responsive interfaces, reliable integrations, transaction integrity, automated tests, verified errors, monitoring, documentation, independent review and required approvals. Placeholders, mocks and demonstrations do not establish production functionality.
