@@ -106,8 +106,10 @@ describe("Quincestone application", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
     expect(screen.getAllByRole("link", { name: "Sign in" }).some((link) => link.getAttribute("href") === "https://app.quincestone.com/sign-in")).toBe(true);
     expect(document.querySelector('a[href*="account.quincestone.com"]')).toBeNull();
-    expect(document.querySelector('.qds-mobile-account')?.getAttribute("href")).toBe("https://app.quincestone.com/account");
-    expect(document.querySelector('.qds-mobile-signup')?.getAttribute("href")).toBe("https://app.quincestone.com/sign-up");
+    expect(document.querySelector(".qds-mobile-account")).toBeNull();
+    expect(document.querySelector(".qds-mobile-signup")?.getAttribute("href")).toBe("/assessment");
+    expect(screen.getAllByRole("link", { name: "Get started" }).some((link) => link.getAttribute("href") === "/assessment")).toBe(true);
+    expect(document.querySelectorAll(".marketing-nav .nav-group")).toHaveLength(4);
   });
 
   it.each([
