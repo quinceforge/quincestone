@@ -28,6 +28,12 @@ These rules apply repository-wide. More specific application instructions may ad
 - Enforce price, payment, agreement, workspace, review and action state at server/database boundaries.
 - Consequential workflows require explicit policy, sufficient authority, idempotency, audit evidence and Human Review where required.
 
+## QS-ONE-001 — Complete-work engineering governance
+
+Follow [the canonical complete-work contract](docs/QS-ONE-001-consolidation-and-completion-governance.md) and [dependency register](docs/QS-ONE-001-dependency-register.md). Define the assigned end-to-end outcome, scope, environment, dependencies and acceptance gates before editing. Improve inadequate implementation within authorized scope instead of shipping a literal but poor result.
+
+Never declare PASS before exact-final-SHA build, lint, typecheck and applicable database, security, responsive and runtime checks; independent Artemis evidence and human acceptance; and verified production deployment where authorized. A queued, failed or missing check is not a pass. Report PARTIAL PASS or BLOCKED with evidence rather than fabricating completion. Preserve existing product, tenant, payment, publication and production authorization boundaries.
+
 ## Engineering workflow
 
 Follow: **inspect reality → define authority → model state → implement vertically → verify evidence → document truth → release safely → learn from outcomes**.
