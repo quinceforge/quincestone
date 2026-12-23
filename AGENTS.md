@@ -34,6 +34,10 @@ Follow [the canonical complete-work contract](docs/QS-ONE-001-consolidation-and-
 
 Never declare PASS before exact-final-SHA build, lint, typecheck and applicable database, security, responsive and runtime checks; independent Artemis evidence and human acceptance; and verified production deployment where authorized. A queued, failed or missing check is not a pass. Report PARTIAL PASS or BLOCKED with evidence rather than fabricating completion. Preserve existing product, tenant, payment, publication and production authorization boundaries.
 
+## QS-ADS-001 commercial discovery guardrails
+
+The [intent-driven commerce specification](docs/QS-ADS-001-intent-commerce-governance.md) is approved strategic direction, not authorization to launch advertising. Organic discovery and product suitability must not be manipulated by sponsorship. Do not serve sponsored placements, create advertiser campaigns, charge fees, target sensitive attributes or share private conversations with advertisers without separately approved implementation, privacy and legal review. Preserve Shop, Business, Edge, Admin and Core ownership and all existing publication/payment gates. Treat future capability claims as PROPOSED until independently verified.
+
 ## Engineering workflow
 
 Follow: **inspect reality → define authority → model state → implement vertically → verify evidence → document truth → release safely → learn from outcomes**.

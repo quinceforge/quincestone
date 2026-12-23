@@ -117,6 +117,12 @@ Trust is a shared capability, not a badge without evidence. Identity, business a
 
 Public experiences communicate institutional purpose, products, business solutions and trust information. Customer experiences prioritize discovery, saved items, checkout, order transparency and support. Merchant experiences prioritize authorized operations, relationships and actionable analytics. Administrative experiences prioritize safe decisions and evidence. All must use coherent design foundations and accessible interactions.
 
+## Future intent-driven commercial discovery
+
+Quincestone's approved long-term research direction includes organic intent-driven product discovery, trustworthy product suitability, merchant demand intelligence and potentially clearly labeled sponsored commerce. Organic eligibility and recommendation truth must remain independent of payment. Advertising campaigns, targeting, billing and attribution are not live or authorized by this architecture decision.
+
+See [QS-ADS-001](docs/QS-ADS-001-intent-commerce-governance.md) for product ownership, privacy, disclosure, consent, fraud controls and dependency-ordered release gates. The immediate priority remains completion of Shop, Business, Core and Admin operating journeys.
+
 ## Intelligence and responsible AI
 
 Intelligence supports demand understanding, semantic discovery, recommendations, market research, supplier and sourcing intelligence, pricing analysis, customer assistance, inventory forecasting, fraud indicators, workflow automation and business decision support where approved.
