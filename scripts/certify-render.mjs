@@ -221,7 +221,7 @@ try {
     });
     await record(width+" decision states",async()=>{
       await page.goto("http://127.0.0.1:4173/");
-      assert.equal(await page.locator(".hero .actions").getByRole("link",{name:"Explore the Shop",exact:true}).getAttribute("href"),"https://shop.quincestone.com");
+      assert.equal(await page.locator(".qs-hero .actions").getByRole("link",{name:"Explore the Shop",exact:true}).getAttribute("href"),"https://shop.quincestone.com");
       for(const name of ["System stages","Business outcomes"]){
         const tabs=page.getByRole("tablist",{name,exact:true}).getByRole("tab");
         assert.equal(await tabs.count(),4);
