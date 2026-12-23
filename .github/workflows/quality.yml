@@ -26,6 +26,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Executor authorization regression tests
         run: node --test supabase/functions/execute-action/handler.test.mjs
+      - name: Institutional completion governance regression
+        run: node --test scripts/qs-one-governance.test.mjs
       - run: pnpm check
 
   edge-discovery-fixture:
