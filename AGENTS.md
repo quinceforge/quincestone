@@ -17,6 +17,17 @@ These rules apply repository-wide. More specific application instructions may ad
 - Artemis verifies Layers 2–6 through automated evidence and separate independent acceptance; it is not runtime product authority. Never self-certify.
 - Colibrì and Ever Gauzy are replaceable providers below governed interfaces. Neither owns Quincestone UX, policy or authorization.
 
+## Approved Business OS product and marketing governance — QS-BUSINESS-001
+
+- Use [the approved Business product architecture](docs/QS-BUSINESS-001-approved-product-architecture.md) as the product direction for Business within the unified App. It does not supersede server authority, schema ownership or existing production contracts.
+- Prioritize one complete Account → authorized Business → intake → qualification → work → human decision → authorized execution → persisted outcome → return loop before expanding speculative modules.
+- Present six user-facing areas: Overview, Customers, Work, Commerce & Finance, Intelligence and Settings. Preserve deep links and do not conflate navigation with tenant or platform authorization.
+- Treat multi-workspace context as explicit. Never silently select the first membership when authority is ambiguous. Fail closed and offer authorized workspace selection.
+- Reuse transactional Edge intake, idempotency, existing execution infrastructure, Supabase authorization and Stripe payment boundaries. Do not create duplicate business records, ledgers, payment processors or AI action authority.
+- Mark every capability PROPOSED, SOURCE IMPLEMENTED, DEV VERIFIED, PRODUCTION VERIFIED or PAID PILOT VERIFIED based on evidence. Corporate marketing must not claim roadmap features as live.
+- Business OS subscriptions, managed services and sourcing fees are business-model hypotheses until separately approved and verified. Do not publish pricing, create subscriptions, charge, lend or provide escrow under this direction.
+- Require independent Artemis exact-source acceptance, hosted Dev evidence and explicit release approval before production migration, payment, product publication or consequential action.
+
 ## Authority and truth
 
 - Enforce the [One Quincestone Backend](docs/03_ONE_QUINCESTONE_BACKEND.md) boundary: one canonical Supabase project named `quincestone`, one Auth authority, one migration history, and one canonical record per real-world entity.
