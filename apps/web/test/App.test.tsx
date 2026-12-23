@@ -96,6 +96,14 @@ describe("Quincestone application", () => {
     }
   });
 
+  it("exposes the opportunities journey through corporate commerce navigation", () => {
+    render(<MemoryRouter initialEntries={["/opportunities"]}><App /></MemoryRouter>);
+    expect(screen.getByRole("heading", { level: 1, name: "Find the next opportunity worth building." })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Commerce", exact: true }));
+    expect(within(document.querySelector(".marketing-nav") as HTMLElement).getByRole("link", { name: /Opportunities/ }).getAttribute("href")).toBe("/opportunities");
+    expect(screen.getByRole("link", { name: "Start with an assessment" }).getAttribute("href")).toBe("/assessment");
+  });
+
   it("renders a functional not-found route", () => {
     render(<MemoryRouter initialEntries={["/outside-the-map"]}><App /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: "This route is outside the map." })).toBeTruthy();
