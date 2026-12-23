@@ -39,12 +39,10 @@ const products:Item[]=[
  {label:"Deals",to:"/deal",description:"Negotiated commerce."}
 ];
 const navigation:{label:string;items:Item[]}[]=[
- {label:"Platform",items:[{label:"Overview",to:"/platform",description:"The operating model."},...platform]},
- {label:"Products",items:products},
+ {label:"Platform",items:[{label:"Overview",to:"/platform",description:"The operating model."},...platform,{label:"Discover",to:"/discover",description:"Understand demand."}]},
  {label:"Solutions",items:solutions},
- {label:"Explore",items:[{label:"Discover",to:"/discover",description:"Understand demand."},{label:"Build",to:"/build",description:"Build useful experiences."}]},
- {label:"Resources",items:[{label:"Research",to:"/research",description:"Ideas behind better systems."},{label:"Security",to:"/security",description:"Operating boundaries."}]},
- {label:"Company",items:[{label:"About us",to:"/about",description:"Why Quincestone exists."},{label:"Careers",to:"/careers",description:"Career information."},{label:"Contact",to:"/contact",description:"Contact Quincestone."}]}
+ {label:"Commerce",items:products},
+ {label:"Company",items:[{label:"About us",to:"/about",description:"Why Quincestone exists."},{label:"Research",to:"/research",description:"Ideas behind better systems."},{label:"Security",to:"/security",description:"Operating boundaries."},{label:"Careers",to:"/careers",description:"Career information."},{label:"Contact",to:"/contact",description:"Contact Quincestone."}]}
 ];
 function ProductIcon({label}:{label:string}){const paths:Record<string,string>={Commerce:"M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18",Shop:"M5 8h14l1 13H4L5 8ZM9 8V6a3 3 0 0 1 6 0v2",Business:"M3 7h18v14H3zM8 7V3h8v4M3 13h18",Edge:"M7 7h10v10H7zM9 3v4m6-4v4M9 17v4m6-4v4M3 9h4m-4 6h4m10-6h4m-4 6h4",Deals:"M3 12l8-8h9v9l-8 8zM16 8h.01"};return <svg className="qds-product-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={paths[label]}/></svg>}
 function SearchIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>}
@@ -101,10 +99,10 @@ export function Layout(){
       </nav>
       <div className="marketing-actions header-utilities">
         <div className="header-search"><button ref={searchButtonRef} className="header-icon" type="button" aria-label="Search" aria-expanded={open==="search"} aria-controls="corporate-search" onClick={()=>setOpen(open==="search"?null:"search")}><SearchIcon/></button>{open==="search"&&<div id="corporate-search" className="search-popover"><label htmlFor="site-search">Search Quincestone</label><input id="site-search" autoFocus value={searchQuery} onChange={(event)=>setSearchQuery(event.target.value)} placeholder="Platform, Edge, Business…" /> <div>{searchResults.map(item=><NavLink key={item.label} to={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></NavLink>)}</div>{searchResults.length===0&&<p role="status">No destinations found. Try Platform, Edge, or Business.</p>}</div>}</div>
-        <a className="header-icon" href="https://app.quincestone.com/account" aria-label="Account"><AccountIcon/></a>
-        <a className="header-signup" href="https://app.quincestone.com/sign-up">Create account</a>
+        
+        <NavLink className="header-signup" to="/assessment">Get started</NavLink>
       </div>
-      <a className="qds-mobile-account" href="https://app.quincestone.com/account" aria-label="Account"><AccountIcon/></a>
+      
       <button ref={mobileButtonRef} className="marketing-menu" aria-label={mobile?"Close menu":"Open menu"} aria-expanded={mobile} aria-controls="mobile-panel" onClick={()=>setMobile(v=>!v)}><span/></button>
       <div ref={mobilePanelRef} id="mobile-panel" className="mobile-panel" data-open={mobile} aria-hidden={!mobile}>
         
@@ -112,7 +110,7 @@ export function Layout(){
           <button type="button" className="qds-mobile-disclosure" aria-expanded={mobileGroup===group.label} aria-controls={`mobile-group-${group.label}`} onClick={()=>setMobileGroup(mobileGroup===group.label?null:group.label)}>{group.label}<span aria-hidden="true">{mobileGroup===group.label?"⌃":"⌄"}</span></button>
           <div id={`mobile-group-${group.label}`} className="qds-mobile-solutions" hidden={mobileGroup!==group.label}>{mobileGroup===group.label&&group.items.map(item=>item.external?<a key={item.label} href={item.to} onClick={close}>{group.label==="Products"&&<ProductIcon label={item.label}/>}<span><strong>{item.label}</strong><small>{item.description}</small></span></a>:<NavLink key={item.label} to={item.to} onClick={close}>{group.label==="Products"&&<ProductIcon label={item.label}/>}<span><strong>{item.label}</strong><small>{item.description}</small></span></NavLink>)}</div>
         </div>)}
-        <div className="qds-mobile-utilities"><a className="qds-mobile-signup" href="https://app.quincestone.com/sign-up">Create account</a><div className="qds-mobile-search"><label htmlFor="mobile-search">Search Quincestone</label><input id="mobile-search" type="search" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} placeholder="Search"/>{searchQuery.trim()&&<div>{searchResults.map(item=><NavLink key={item.label} to={item.to} onClick={close}>{item.label}</NavLink>)}{!searchResults.length&&<p role="status">No destinations found.</p>}</div>}</div></div>
+        <div className="qds-mobile-utilities"><NavLink className="qds-mobile-signup" to="/assessment" onClick={close}>Get started</NavLink><div className="qds-mobile-search"><label htmlFor="mobile-search">Search Quincestone</label><input id="mobile-search" type="search" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} placeholder="Search"/>{searchQuery.trim()&&<div>{searchResults.map(item=><NavLink key={item.label} to={item.to} onClick={close}>{item.label}</NavLink>)}{!searchResults.length&&<p role="status">No destinations found.</p>}</div>}</div></div>
       </div>
     </header>
     <main ref={contentRef} id="content" tabIndex={-1} onKeyDown={(event)=>{const tab=(event.target as HTMLElement).closest<ComponentRef<"button">>('button[role="tab"]');if(!tab||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key))return;const tabs=Array.from(tab.parentElement?.querySelectorAll<ComponentRef<"button">>('button[role="tab"]')??[]);const index=tabs.indexOf(tab);const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(index+(["ArrowLeft","ArrowUp"].includes(event.key)?-1:1)+tabs.length)%tabs.length;event.preventDefault();tabs[next]?.focus();tabs[next]?.click();}}><Outlet/></main>
