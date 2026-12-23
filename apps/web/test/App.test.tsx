@@ -42,7 +42,7 @@ describe("Quincestone application", () => {
     expect(screen.getByText("INTENT", { exact: true })).toBeTruthy();
     expect(screen.getAllByText("OUTCOME", { exact: true }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: "Start an assessment" }).some(link => link.getAttribute("href") === "/assessment")).toBe(true);
-    expect(screen.getByRole("link", { name: /^Explore the Shop$/ }).getAttribute("href")).toBe("https://shop.quincestone.com");
+    expect(screen.getAllByRole("link", { name: /^Explore the Shop$/ }).every(link => link.getAttribute("href") === "https://shop.quincestone.com")).toBe(true);
     expect(screen.getAllByRole("link", { name: "Explore the Shop" }).some(link => link.getAttribute("href") === "https://shop.quincestone.com")).toBe(true);
     for (const stage of document.querySelectorAll(".qs-commerce-rail > div, .qs-model-step, .qs-live-stages button, .qs-outcome-options button, .qs-show-me-nav button, .qs-map-stage")) {
       expect(stage.textContent).not.toMatch(/^\s*\d{2}\b/);
