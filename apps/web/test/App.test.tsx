@@ -104,6 +104,14 @@ describe("Quincestone application", () => {
     expect(screen.getByRole("link", { name: "Start with an assessment" }).getAttribute("href")).toBe("/assessment");
   });
 
+  it("keeps corporate footer focused on four public groups and excludes account utilities", () => {
+    render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
+    const footer = screen.getByRole("contentinfo", { name: "Quincestone corporate footer" });
+    expect(within(footer).getByRole("link", { name: "Opportunities" }).getAttribute("href")).toBe("/opportunities");
+    expect(footer.querySelectorAll(".corporate-footer__group")).toHaveLength(4);
+    expect(footer.querySelector(".corporate-footer__account")).toBeNull();
+  });
+
   it("renders a functional not-found route", () => {
     render(<MemoryRouter initialEntries={["/outside-the-map"]}><App /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: "This route is outside the map." })).toBeTruthy();
