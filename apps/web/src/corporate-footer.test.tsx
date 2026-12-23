@@ -6,33 +6,27 @@ import { describe, expect, it } from "vitest";
 import { CorporateFooter } from "./components/CorporateFooter";
 
 describe("Corporate institutional directory", () => {
-  it("maps the One Quincestone ecosystem by customer purpose", () => {
+  it("presents four public navigation groups with preserved commerce and legal routes", () => {
     render(<MemoryRouter><CorporateFooter /></MemoryRouter>);
-
     expect(screen.getByRole("link", { name: "Quincestone home" })).toBeTruthy();
-    expect(screen.getByRole("navigation", { name: "Account" })).toBeTruthy();
-
-    for (const label of ["Platform", "Products", "Solutions", "Explore", "Resources", "Company"]) {
+    for (const label of ["Platform", "Solutions", "Commerce", "Company"]) {
       expect(screen.getByRole("heading", { name: label })).toBeTruthy();
     }
-
-    expect(screen.getAllByRole("link", { name: "Business" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "Shop" }).some((link) => link.getAttribute("href") === "https://shop.quincestone.com")).toBe(true);
-    expect(screen.getAllByRole("link", { name: "Sign in" })[0].getAttribute("href")).toBe("https://app.quincestone.com/sign-in");
-    expect(screen.getByRole("link", { name: "Create account" }).getAttribute("href")).toBe("https://app.quincestone.com/sign-up");
-    expect(screen.getByRole("link", { name: "Orders" }).getAttribute("href")).toBe("https://app.quincestone.com/account/orders");
-    expect(screen.getByRole("link", { name: "Saved" }).getAttribute("href")).toBe("https://app.quincestone.com/account/saved");
-    expect(document.querySelector('a[href*="account.quincestone.com"]')).toBeNull();
-    expect(screen.getAllByRole("link", { name: "About us" }).length).toBeGreaterThan(0);
-
+    expect(document.querySelectorAll(".corporate-footer__group")).toHaveLength(4);
+    expect(screen.getByRole("link", { name: "Opportunities" }).getAttribute("href")).toBe("/opportunities");
+    expect(screen.getByRole("link", { name: "Business" }).getAttribute("href")).toBe("/business");
+    expect(screen.getByRole("link", { name: "Shop" }).getAttribute("href")).toBe("https://shop.quincestone.com");
     expect(screen.getByRole("link", { name: "Privacy" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Terms" })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Security" }).length).toBeGreaterThan(0);
   });
 
-  it("links Business separately from individual Account", () => {
+  it("keeps personal account and shopping utilities outside corporate navigation", () => {
     render(<MemoryRouter><CorporateFooter /></MemoryRouter>);
-    expect(screen.getAllByRole("link", { name: "Business" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "Sign in" })[0].getAttribute("href")).toContain("app.quincestone.com");
+    expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
+    for (const label of ["Sign in", "Create account", "Orders", "Saved"]) {
+      expect(screen.queryByRole("link", { name: label })).toBeNull();
+    }
+    expect(document.querySelector('a[href*="account.quincestone.com"]')).toBeNull();
   });
 });
