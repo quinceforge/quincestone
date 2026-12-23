@@ -17,6 +17,13 @@ export default async function BusinessHome({ params }: { params: Promise<{ works
   return (
     <div className="page-stack business-dashboard">
       <h1>Overview</h1>
+      <p className="muted">Your business at a glance. Review customer requests, decisions and the next step.</p>
+      <nav aria-label="Business quick actions" className="business-quick-actions">
+        <Link className="business-row-link" href={`${root}/interactions`}>Customers and enquiries</Link>
+        <Link className="business-row-link" href={`${root}/inbox`}>Work inbox</Link>
+        <Link className="business-row-link" href={`${root}/reviews`}>Human review</Link>
+        <Link className="business-row-link" href={`${root}/tools`}>All business tools</Link>
+      </nav>
       {overview.profile === "missing" && (
         <section className="panel business-attention" aria-labelledby="business-setup-heading">
           <h2 id="business-setup-heading">Finish setting up your business</h2>
@@ -34,6 +41,27 @@ export default async function BusinessHome({ params }: { params: Promise<{ works
         </dl>
         {overview.openEnquiries === 0 && overview.pendingReviews === 0 && <p className="muted">No open enquiries or pending reviews.</p>}
         <Link className={overview.profile === "missing" ? "business-row-link" : "personal-primary"} href={`${root}/inbox`}>Open inbox</Link>
+      </section>
+      <section className="panel" aria-labelledby="business-next-step-heading">
+        <h2 id="business-next-step-heading">Your next step</h2>
+        {overview.profile === "missing" ? (
+          <p className="muted">{canManage ? "Complete your business profile before connecting customer channels." : "Ask a workspace owner or admin to finish business setup."}</p>
+        ) : overview.profile === "unavailable" ? (
+          <p className="muted">Business setup status is temporarily unavailable. Try again before taking further action.</p>
+        ) : overview.pendingReviews !== null && overview.pendingReviews > 0 ? (
+          <p className="muted">A customer request needs an authorized human decision.</p>
+        ) : overview.openEnquiries !== null && overview.openEnquiries > 0 ? (
+          <p className="muted">Review incoming enquiries and decide what work should happen next.</p>
+        ) : overview.activeInstallations === 0 ? (
+          <p className="muted">Connect an approved customer channel to begin receiving enquiries.</p>
+        ) : (
+          <p className="muted">Review your recent activity and check for new customer requests.</p>
+        )}
+        {overview.profile === "missing" && canManage ? <Link className="business-row-link" href={`${root}/setup`}>Complete setup</Link>
+          : overview.pendingReviews !== null && overview.pendingReviews > 0 ? <Link className="business-row-link" href={`${root}/reviews`}>Open human review</Link>
+          : overview.openEnquiries !== null && overview.openEnquiries > 0 ? <Link className="business-row-link" href={`${root}/inbox`}>Review enquiries</Link>
+          : overview.profile === "ready" && overview.activeInstallations === 0 ? <Link className="business-row-link" href={`${root}/integrations`}>Connect Edge</Link>
+          : <Link className="business-row-link" href={`${root}/inbox`}>Open work inbox</Link>}
       </section>
       <section aria-labelledby="business-activity-heading">
         <h2 className="business-heading" id="business-activity-heading">Recent activity</h2>
