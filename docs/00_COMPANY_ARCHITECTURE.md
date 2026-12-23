@@ -66,6 +66,16 @@ Edge business installations are workspace-bound intake channels on approved busi
 
 Shop and Deals are peers. Shop owns fixed-price commerce; Deals owns negotiated commerce. QDE owns the deal experience; Quincestone Core owns governed execution.
 
+## Approved Business operating architecture — QS-BUSINESS-001
+
+Business within the unified App is the operating environment for small and growing businesses. It prioritizes reliable customer demand capture, assigned work, service outcomes and commercial visibility over a collection of disconnected technical dashboards.
+
+The customer-facing navigation contract is **Overview, Customers, Work, Commerce & Finance, Intelligence and Settings**. This is a presentation hierarchy, not a grant of new permissions or a change in canonical backend ownership. Edge and Core remain responsible for qualification, policy, Human Review, authorized execution, events, outcomes and trace. Shop owns fixed-price checkout; Deals owns negotiated commerce; Admin owns platform-only controls.
+
+The first proof must be one repeatable industry-independent operating loop configured initially for vehicle services: Personal identity → explicit workspace selection → setup → Edge intake → customer record → qualification → assigned work → human authorization → provider action → persisted outcome → returning session. Preserve idempotency, tenant isolation, approval authority, audit and error recovery at each step.
+
+Business priorities and commercial models are governed by [QS-BUSINESS-001](QS-BUSINESS-001-approved-product-architecture.md). Proposed subscription, managed-service and sourcing revenue models do not authorize pricing publication, charges or regulated financial services. Corporate claims must reflect verified runtime evidence, not roadmap intentions.
+
 ## Six-layer map (transitional snapshot)
 
 | Layer | Components |
