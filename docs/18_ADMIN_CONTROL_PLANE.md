@@ -11,10 +11,17 @@ Establish a distinct Quincestone platform-administration application. The contro
 - Customer workspace roles remain `owner`, `admin`, and `member`.
 - A workspace role is never sufficient for platform administration or commerce operations.
 - Platform authority is represented independently by `platform_admins`.
+- The caller-bound public role RPCs delegate to the existing private helpers, using only the verified caller identity. They return false for another identity, inactive operators and ordinary users. Only authenticated clients can execute them; browser roles have no direct platform authority/audit table privileges. The audit RPC independently requires active administrator authority. No role is seeded by the RPC migration; deployment and authorized administrator provisioning remain separate release gates.
 - `admin` may govern the platform; `operator` is reserved for operational workflows.
 - Platform membership is checked server-side through private authority functions.
 - No service-role key, administrator seed identity, supplier credential or client-side authorization flag belongs in the browser.
 - When platform authority is unavailable, the admin surface fails closed and exposes no privileged tenant or commerce data.
+
+## Platform audit API write boundary
+
+The forward audit ACL migration denies direct audit-event writes to browser roles and the service role, including table and independent column grants. Existing service-role read access is preserved, not newly granted. The caller-bound administrator audit command and fixed-action discovery invitation/review commands continue to append through their existing authorized database functions.
+
+This is an application/API permission boundary, not owner-level immutable retention: the existing actor foreign key and its identity-deletion behavior remain unchanged. MFA enforcement, governed role changes, historical actor preservation, and any tighter audit retention policy require independent enrollment, recovery, and identity-lifecycle acceptance.
 
 ## Commerce operations
 

@@ -4,7 +4,7 @@ import { getCurrentWorkspace } from "@/lib/workspace-context";
 import { canManageEdge, normalizeAllowedOrigins } from "@/lib/edge-installations";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const context = await getCurrentWorkspace();
+  const context = await getCurrentWorkspace(new URL(request.url).searchParams.get("workspace") ?? undefined);
   if (!context) return NextResponse.json({ error: { code: "unauthorized", message: "Authentication is required." } }, { status: 401 });
   if (!canManageEdge(context.role)) return NextResponse.json({ error: { code: "forbidden", message: "Only workspace owners and admins may change installations." } }, { status: 403 });
   const { id } = await params;

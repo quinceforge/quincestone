@@ -1,0 +1,21 @@
+.discovery-readiness{max-width:1050px;margin:auto;padding:clamp(24px,5vw,72px) 20px 64px;color:var(--qs-text-primary)}
+.discovery-readiness h1{font-size:clamp(34px,5vw,64px);line-height:1.08;letter-spacing:-.045em;max-width:760px}
+.discovery-readiness fieldset{min-width:0;margin:24px 0;padding:20px;border:1px solid var(--qs-border-default);border-radius:var(--qs-radius-sm);background:var(--qs-bg-surface)}
+.discovery-readiness legend{font-size:1.2rem;font-weight:600;padding:0 8px}
+.discovery-readiness p{overflow-wrap:anywhere;color:var(--qs-text-secondary)}
+.discovery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.discovery-readiness label{display:block;font-size:14px;font-weight:500}
+.discovery-readiness input:not([type=checkbox]),.discovery-readiness select,.discovery-readiness textarea{font:inherit;display:block;width:100%;min-width:0;margin-top:6px;padding:12px;min-height:48px;border:1px solid var(--qs-border-strong);border-radius:var(--qs-radius-sm);background:var(--qs-bg-raised);color:var(--qs-text-primary)}
+.discovery-readiness textarea{resize:vertical;white-space:pre-wrap}
+.discovery-check{padding:14px 0;border-bottom:1px solid var(--qs-border-default);display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.7fr) minmax(0,1fr);gap:16px;align-items:start}
+.discovery-check p{font-size:13px;margin:4px 0}
+.discovery-issues{max-height:260px;overflow:auto;overflow-wrap:anywhere}
+.discovery-readiness :is(input,select,textarea,button,a):focus-visible{outline:2px solid var(--qs-focus-color);outline-offset:3px}
+.discovery-readiness .discovery-consent{display:flex;align-items:flex-start;gap:10px}
+.discovery-readiness button:disabled{opacity:.55;cursor:not-allowed}
+.discovery-readiness .discovery-error{color:var(--qs-error-text);background:var(--qs-error-bg);padding:12px}
+@media(max-width:720px){.discovery-grid,.discovery-check{grid-template-columns:1fr}.discovery-readiness fieldset{padding:14px}.discovery-check{gap:8px}}
+
+.discovery-summary{margin:24px 0;padding:20px;border:1px solid var(--qs-border-default);border-radius:var(--qs-radius-sm)}
+.discovery-summary h2{font-size:1.2rem;line-height:1.3;margin:0 0 8px}
+.discovery-summary [id=discovery-summary-output]{margin-top:16px}

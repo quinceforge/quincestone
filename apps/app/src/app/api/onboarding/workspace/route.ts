@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createWorkspace } from "@/lib/workspaces";
+import { createWorkspace, WorkspaceUnavailableError } from "@/lib/workspaces";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -17,6 +17,9 @@ export async function POST(request: Request) {
     const workspaceId = await createWorkspace(name);
     return NextResponse.json({ workspaceId }, { status: 201 });
   } catch (error) {
+    if (error instanceof WorkspaceUnavailableError) {
+      return NextResponse.json({ error: { code: "workspace_unavailable", message: error.message } }, { status: 503 });
+    }
     const message = error instanceof Error ? error.message : "The workspace could not be created.";
     const status = message === "Authentication required." ? 401 : message.includes("not authorized") ? 403 : 400;
     return NextResponse.json({ error: { code: "workspace_creation_failed", message } }, { status });

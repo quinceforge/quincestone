@@ -29,9 +29,14 @@ export async function saveAddress(id: string | null, input: AddressInput) {
   const customer = await resolveCommerceCustomer();
   if (!customer.data) return { error: customer.error };
   const supabase = await createClient();
-  if (input.is_default) await supabase.from("commerce_addresses").update({ is_default: false }).eq("customer_id", customer.data.id);
+  const { is_default, ...details } = input;
+  if (!id && is_default) {
+    const cleared = await supabase.from("commerce_addresses").update({ is_default: false })
+      .eq("customer_id", customer.data.id).eq("is_default", true);
+    if (cleared.error) return { error: "The default address could not be changed." };
+  }
   const query = id
-    ? supabase.from("commerce_addresses").update(input).eq("id", id).eq("customer_id", customer.data.id)
+    ? supabase.from("commerce_addresses").update(details).eq("id", id).eq("customer_id", customer.data.id)
     : supabase.from("commerce_addresses").insert({ ...input, customer_id: customer.data.id });
   const result = await query.select("id").single();
   return { error: result.error ? "The address could not be saved." : null };
@@ -41,6 +46,6 @@ export async function removeAddress(id: string) {
   const customer = await resolveCommerceCustomer();
   if (!customer.data) return { error: customer.error };
   const supabase = await createClient();
-  const result = await supabase.from("commerce_addresses").delete().eq("id", id).eq("customer_id", customer.data.id);
-  return { error: result.error ? "The address could not be removed." : null };
+  const result = await supabase.from("commerce_addresses").delete().eq("id", id).eq("customer_id", customer.data.id).select("id").maybeSingle();
+  return { error: result.error || !result.data ? "The address could not be removed." : null };
 }

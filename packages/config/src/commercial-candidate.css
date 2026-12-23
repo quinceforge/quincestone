@@ -1,0 +1,27 @@
+/* QS-GLOBAL-001.5 — approved design direction, opt-in candidate roles.
+   QVS black/titanium/platinum remains master institutional identity.
+   Forest is a secondary commercial environment. Do NOT import globally.
+   No production theme migration is authorized by this file. */
+:root[data-qs-experience="commercial-candidate"] {
+  --qs-commerce-forest: #146B5A;
+  --qs-commerce-charcoal: #18221E;
+  --qs-commerce-chalk: #F5F2E9;
+  --qs-commerce-white: #FFFFFF;
+  --qs-commerce-mineral: #DFE8E1;
+  --qs-commerce-deep-forest: #10231D;
+  --qs-commerce-quince: #D9AA47;
+  --qs-commerce-mint: #83CBB2;
+
+  --qs-commerce-bg-canvas: var(--qs-commerce-chalk);
+  --qs-commerce-bg-surface: var(--qs-commerce-white);
+  --qs-commerce-bg-subtle: var(--qs-commerce-mineral);
+  --qs-commerce-text-primary: var(--qs-commerce-charcoal);
+  --qs-commerce-text-secondary: #395047;
+  --qs-commerce-border: #A9BDB1;
+  --qs-commerce-action-primary: var(--qs-commerce-forest);
+  --qs-commerce-action-primary-text: var(--qs-commerce-white);
+  --qs-commerce-focus: var(--qs-commerce-forest);
+}
+/* No default semantic token overrides: candidates are mapped only by explicitly
+   opted-in preview components. Avoid Mint on Forest for normal-sized text (3.40:1).
+   Functional success, warning and error tokens remain distinct from brand colors. */

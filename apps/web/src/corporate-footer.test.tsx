@@ -5,31 +5,28 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { CorporateFooter } from "./components/CorporateFooter";
 
-describe("QCF 2.0 corporate footer", () => {
-  it("maps the One Quincestone ecosystem by customer purpose", () => {
+describe("Corporate institutional directory", () => {
+  it("presents four public navigation groups with preserved commerce and legal routes", () => {
     render(<MemoryRouter><CorporateFooter /></MemoryRouter>);
-
-    expect(screen.getByText("Intent into outcomes.")).toBeTruthy();
-    expect(screen.getByText("Quincestone turns intent into coordinated action and measurable outcomes.")).toBeTruthy();
-
-    for (const label of ["Platform", "Products", "Account", "Company"]) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Quincestone home" })).toBeTruthy();
+    for (const label of ["Platform", "Solutions", "Commerce", "Company"]) {
+      expect(screen.getByRole("heading", { name: label })).toBeTruthy();
     }
-
-    expect(screen.getAllByRole("link", { name: "Business" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "Shop" }).some((link) => link.getAttribute("href") === "https://shop.quincestone.com")).toBe(true);
-    expect(screen.getAllByRole("link", { name: "Sign in" })[0].getAttribute("href")).toBe("https://account.quincestone.com/sign-in");
-    expect(screen.getAllByRole("link", { name: "Create account" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "About" }).length).toBeGreaterThan(0);
-
+    expect(document.querySelectorAll(".corporate-footer__group")).toHaveLength(4);
+    expect(screen.getByRole("link", { name: "Opportunities" }).getAttribute("href")).toBe("/opportunities");
+    expect(screen.getByRole("link", { name: "Business" }).getAttribute("href")).toBe("/business");
+    expect(screen.getByRole("link", { name: "Shop" }).getAttribute("href")).toBe("https://shop.quincestone.com");
     expect(screen.getByRole("link", { name: "Privacy" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Terms" })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Security" }).length).toBeGreaterThan(0);
   });
 
-  it("links Business separately from individual Account", () => {
+  it("keeps personal account and shopping utilities outside corporate navigation", () => {
     render(<MemoryRouter><CorporateFooter /></MemoryRouter>);
-    expect(screen.getAllByRole("link", { name: "Business" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "Sign in" })[0].getAttribute("href")).toContain("account.quincestone.com");
+    expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
+    for (const label of ["Sign in", "Create account", "Orders", "Saved"]) {
+      expect(screen.queryByRole("link", { name: label })).toBeNull();
+    }
+    expect(document.querySelector('a[href*="account.quincestone.com"]')).toBeNull();
   });
 });

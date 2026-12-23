@@ -12,7 +12,6 @@ export const brand = {
   businessesUrl: "https://app.quincestone.com/account/businesses",
   dealsUrl: "https://quincestonedeals.app",
   adminUrl: "https://admin.quincestone.com",
-  legacyAccountUrl: "https://account.quincestone.com",
   apiUrl: "https://api.quincestone.com",
   publicEmail: "hello@quincestone.com",
   products: { business: "Quincestone for Business", edge: "Quincestone Edge", commerce: "Quincestone Commerce" },

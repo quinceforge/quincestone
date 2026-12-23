@@ -1,0 +1,48 @@
+name: database
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  migrations:
+    # Replays the full tracked migration history into a disposable local Supabase
+    # Postgres and runs every SQL regression and concurrency test. No hosted project,
+    # credential or secret is used.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # GitHub release asset downloads intermittently return HTTP 403 in setup-cli.
+      # Install the same pinned CLI from npm into an isolated runner directory.
+      - name: Install pinned Supabase CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qs-supabase-cli" --no-audit --no-fund supabase@3.5.0
+          echo "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin/supabase" --version
+      - name: Start empty local Supabase database
+        run: |
+          mkdir -p "$RUNNER_TEMP/sb" && cd "$RUNNER_TEMP/sb"
+          supabase init --force
+          sed -i 's/"project_id": "[^"]*"/"project_id": "quincestone-ci"/' supabase/config.jsonc
+          supabase db start
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Replay migrations
+        run: scripts/db/replay-migrations.sh migrations
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: SQL regression tests
+        run: scripts/db/replay-migrations.sh tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: Concurrency tests
+        run: scripts/db/replay-migrations.sh concurrency
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres

@@ -6,7 +6,7 @@ type Line = { variantId: string; sku: string; productName: string; quantity: num
 type Variant = { id: string; sku: string; price_amount: number | null; currency: string; status: string; inventory_policy: string; commerce_products: unknown };
 type Order = { id: string; order_number: number; total_amount: number; currency: string; status: string; checkout_fingerprint: string };
 type Payment = { id: string; provider_checkout_session_id: string | null };
-type StripeSession = { id: string; url: string; status?: string };
+type StripeSession = { id: string; url: string | null; status: string | null; object: string; mode: string; amount_total: number | null; currency: string | null; client_reference_id: string | null; metadata: Record<string, string> | null };
 
 export class PersistenceError extends Error {}
 export class DuplicateError extends PersistenceError {}
@@ -26,8 +26,9 @@ export type CheckoutDependencies = {
 };
 
 function parseBody(body: unknown): Record<string, unknown> {
-  if (typeof body === "string") return JSON.parse(body) as Record<string, unknown>;
-  return body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const parsed: unknown = typeof body === "string" ? JSON.parse(body) : body;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid checkout body");
+  return parsed as Record<string, unknown>;
 }
 
 export function checkoutPublicOrigin(environment: Record<string, string | undefined> = process.env) {
@@ -62,6 +63,31 @@ function productFor(variant: Variant) {
   return Array.isArray(variant.commerce_products) ? variant.commerce_products[0] as Record<string, unknown> : variant.commerce_products as Record<string, unknown> | null;
 }
 
+// An opaque provider response is not checkout authority until it matches the
+// trusted order identity and amount. Never bind or redirect an unrelated session.
+function verifyStripeSession(session: StripeSession, order: Order, attemptId: string, expectedSessionId?: string) {
+  if (!session || session.object !== "checkout.session" || session.mode !== "payment"
+      || typeof session.id !== "string" || !/^cs_[A-Za-z0-9_]+$/.test(session.id)
+      || (expectedSessionId !== undefined && session.id !== expectedSessionId)
+      || session.client_reference_id !== order.id || session.metadata?.order_id !== order.id
+      || session.metadata?.checkout_attempt_id !== attemptId
+      || session.amount_total !== order.total_amount || session.currency !== order.currency.toLowerCase()
+      || !["open", "complete", "expired"].includes(session.status ?? "")) {
+    throw new StripeError("Checkout session identity or state did not match");
+  }
+  // A closed session may legitimately have no URL. Preserve its binding and
+  // return a conflict; only an open, HTTPS, credential-free redirect is usable.
+  if (session.status === "open") {
+    if (typeof session.url !== "string" || !session.url.startsWith("https://") || session.url.trim() !== session.url) throw new StripeError("Checkout session URL missing");
+    try {
+      const url = new URL(session.url);
+      if (url.protocol !== "https:" || url.username || url.password) throw new Error("Invalid checkout URL");
+    } catch {
+      throw new StripeError("Checkout session URL invalid");
+    }
+  }
+}
+
 export async function processCheckout(rawBody: unknown, baseUrl: string, deps: CheckoutDependencies): Promise<ApiResult> {
   let body: Record<string, unknown>;
   try { body = parseBody(rawBody); } catch { return { status: 400, body: { error: "Checkout request could not be processed." } }; }
@@ -90,7 +116,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     for (const variantId of ids) {
       const variant = variants.find((candidate) => candidate.id === variantId);
       const product = variant ? productFor(variant) : null;
-      if (!variant || variant.status !== "active" || !Number.isInteger(variant.price_amount) || (variant.price_amount || 0) <= 0 || product?.lifecycle_status !== "active" || product?.merchandising_status !== "published" || product?.publication_state !== "published") return { status: 409, body: { error: "A product is not currently sellable." } };
+      if (!variant || variant.status !== "active" || !Number.isSafeInteger(variant.price_amount) || (variant.price_amount || 0) <= 0 || product?.lifecycle_status !== "active" || product?.merchandising_status !== "published" || product?.publication_state !== "published") return { status: 409, body: { error: "A product is not currently sellable." } };
       const quantity = quantities.get(variantId)!;
       if (variant.inventory_policy !== "supplier") {
         const available = await deps.loadInventory(variantId);
@@ -102,6 +128,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     const currency = lines[0].currency;
     if (lines.some((line) => line.currency !== currency)) return { status: 409, body: { error: "Mixed currencies are not supported in one checkout." } };
     const subtotal = lines.reduce((sum, line) => sum + line.unitAmount * line.quantity, 0);
+    if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || !/^[A-Z]{3}$/.test(currency)) return { status: 409, body: { error: "Invalid catalogue monetary state." } };
     const address = normalizeAddress(body.shippingAddress);
     const checkoutFingerprint = fingerprint(email, address, lines);
     let order: Order;
@@ -128,6 +155,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     let stripeSession: StripeSession;
     if (payment.provider_checkout_session_id) {
       stripeSession = await deps.retrieveStripeSession(payment.provider_checkout_session_id);
+      verifyStripeSession(stripeSession, order, attemptId, payment.provider_checkout_session_id);
     } else {
       const params = new URLSearchParams();
       params.set("mode", "payment");
@@ -137,6 +165,8 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
       params.set("client_reference_id", order.id);
       params.set("metadata[order_id]", order.id);
       params.set("metadata[checkout_attempt_id]", attemptId);
+      params.set("payment_intent_data[metadata][order_id]", order.id);
+      params.set("payment_intent_data[metadata][checkout_attempt_id]", attemptId);
       lines.forEach((line, index) => {
         params.set(`line_items[${index}][price_data][currency]`, line.currency.toLowerCase());
         params.set(`line_items[${index}][price_data][product_data][name]`, line.productName);
@@ -145,13 +175,14 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
         params.set(`line_items[${index}][quantity]`, String(line.quantity));
       });
       stripeSession = await deps.createStripeSession(params, `qs_checkout_${attemptId}_${checkoutFingerprint}`);
+      verifyStripeSession(stripeSession, order, attemptId);
       await deps.recordSession(payment.id, stripeSession.id);
     }
 
-    if (!stripeSession.id || !stripeSession.url || (stripeSession.status && stripeSession.status !== "open")) return { status: 409, body: { error: "This checkout session is no longer available." } };
+    if (stripeSession.status !== "open" || !stripeSession.url) return { status: 409, body: { error: "This checkout session is no longer available." } };
     return { status: 200, body: { checkoutUrl: stripeSession.url, orderNumber: order.order_number } };
   } catch (error) {
-    if (error instanceof StripeError) return { status: 502, body: { error: "Stripe could not create checkout." } };
+    if (error instanceof StripeError) return { status: 502, body: { error: "Stripe could not confirm checkout." } };
     if (error instanceof PersistenceError) return { status: 503, body: { error: "Checkout could not be persisted. Retry the same checkout attempt." } };
     return { status: 500, body: { error: "Checkout could not be completed." } };
   }
@@ -165,10 +196,13 @@ export function realDependencies(supabase: any, stripeSecret: string): CheckoutD
     return data;
   };
   const stripeRequest = async (url: string, init: { method: string; headers: Record<string, string>; body?: URLSearchParams }): Promise<StripeSession> => {
-    const response = await fetch(url, init);
-    const session = await response.json() as StripeSession;
-    if (!response.ok || !session.id || !session.url) throw new StripeError("Stripe request failed");
-    return session;
+    try {
+      const response = await fetch(url, init);
+      if (!response.ok) throw new StripeError("Stripe request failed");
+      return await response.json() as StripeSession;
+    } catch {
+      throw new StripeError("Stripe request failed");
+    }
   };
   return {
     async loadVariants(ids) { const { data, error } = await supabase.from("commerce_variants").select("id,sku,price_amount,currency,status,inventory_policy,product_id,commerce_products!inner(id,name,slug,lifecycle_status,merchandising_status,publication_state)").in("id", ids); return required(data as Variant[] | null, error, "Variant read failed"); },
@@ -178,7 +212,26 @@ export function realDependencies(supabase: any, stripeSecret: string): CheckoutD
     async upsertItems(values) { const { error } = await supabase.from("commerce_order_items").upsert(values, { onConflict: "order_id,variant_id" }); if (error) throw new PersistenceError("Order item persistence failed"); },
     async insertPayment(value) { const { data, error } = await supabase.from("commerce_payments").insert(value).select("id,provider_checkout_session_id").single(); return required(data as Payment | null, error, "Payment insert failed"); },
     async findPayment(orderId) { const { data, error } = await supabase.from("commerce_payments").select("id,provider_checkout_session_id").eq("order_id", orderId).eq("provider", "stripe").maybeSingle(); if (error) throw new PersistenceError("Payment lookup failed"); return data as Payment | null; },
-    async recordSession(paymentId, sessionId) { const { data, error } = await supabase.from("commerce_payments").update({ provider_checkout_session_id: sessionId }).eq("id", paymentId).select("id").single(); required(data, error, "Payment session persistence failed"); },
+    async recordSession(paymentId, sessionId) {
+      // Write-once compare-and-set. A webhook or another retry might already
+      // have linked this row; never overwrite a different durable session ID.
+      const { data, error } = await supabase.from("commerce_payments")
+        .update({ provider_checkout_session_id: sessionId })
+        .eq("id", paymentId).eq("provider", "stripe").is("provider_checkout_session_id", null)
+        .select("id,provider_checkout_session_id").maybeSingle();
+      if (error) throw new PersistenceError("Payment session persistence failed");
+      if (data) {
+        if (data.id !== paymentId || data.provider_checkout_session_id !== sessionId) {
+          throw new PersistenceError("Payment session persistence failed");
+        }
+        return;
+      }
+      const current = await supabase.from("commerce_payments").select("id,provider_checkout_session_id")
+        .eq("id", paymentId).eq("provider", "stripe").maybeSingle();
+      if (current.error || current.data?.id !== paymentId || current.data?.provider_checkout_session_id !== sessionId) {
+        throw new PersistenceError("Payment session persistence failed");
+      }
+    },
     async createStripeSession(params, idempotencyKey) { return stripeRequest("https://api.stripe.com/v1/checkout/sessions", { method: "POST", headers: { Authorization: `Bearer ${stripeSecret}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": idempotencyKey }, body: params }); },
     async retrieveStripeSession(sessionId) { return stripeRequest(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, { method: "GET", headers: { Authorization: `Bearer ${stripeSecret}` } }); },
   };

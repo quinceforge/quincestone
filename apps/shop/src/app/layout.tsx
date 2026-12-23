@@ -9,6 +9,7 @@ import "../shop-elite.css";
 import "../shop-elite-experience.css";
 import "../shop-navigation.css";
 import "../footer-commerce-premium.css";
+import "../shop-experience-v2.css";
 import { ShopLayout } from "../components/ShopLayout";
 
 export const metadata: Metadata = {
@@ -32,9 +33,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#F3F0E9",
+  themeColor: "#FAFAFA",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <html lang="en"><body><ShopLayout>{children}</ShopLayout></body></html>;
+  return <html lang="en" data-qs-palette="approved"><body><ShopLayout>{children}</ShopLayout></body></html>;
 }

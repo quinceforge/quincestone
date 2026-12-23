@@ -1,5 +1,15 @@
 :root {
   /* QVS 3.0 — Premium Design System Family · canonical lock */
+  --qs-absolute-black: #080808;
+  --qs-architectural-white: #FAFAFA;
+  --qs-brand-graphite: #25272B;
+  --qs-deep-oxide: #263A35;
+  --qs-titanium: #8D9196;
+  --qs-platinum: #DCE0E4;
+  --qs-deep-navy: #101C2C;
+  --qs-chalk: #F5F2E9;
+  --qs-pure-white: #FFFFFF;
+  --qs-mineral: #DFE8E1;
   --qs-stone-0: #ffffff;
   --qs-stone-25: #fcfbf8;
   --qs-stone-50: #f7f5f0;
@@ -284,6 +294,50 @@
   --qs-focus-color: #163A24;
 }
 
+:root[data-qs-palette="approved"] {
+  color-scheme: dark;
+  --qs-absolute-black: #080808;
+  --qs-architectural-white: #FAFAFA;
+  --qs-titanium: #8D9196;
+  --qs-platinum: #DCE0E4;
+  --qs-graphite: #25272B;
+  --qs-deep-oxide: #263A35;
+
+  --qs-dark-canvas: var(--qs-absolute-black);
+  --qs-dark-surface: var(--qs-graphite);
+  --qs-dark-text-primary: var(--qs-architectural-white);
+  --qs-dark-text-secondary: var(--qs-platinum);
+  --qs-dark-text-muted: var(--qs-titanium);
+  --qs-bg-canvas: var(--qs-dark-canvas);
+  --qs-bg-subtle: var(--qs-dark-canvas);
+  --qs-bg-surface: var(--qs-dark-surface);
+  --qs-bg-raised: var(--qs-graphite);
+  --qs-bg-elevated: var(--qs-graphite);
+  --qs-bg-inverse: var(--qs-architectural-white);
+  --qs-text-primary: var(--qs-dark-text-primary);
+  --qs-text-secondary: var(--qs-dark-text-secondary);
+  --qs-text-tertiary: var(--qs-dark-text-muted);
+  --qs-text-muted: var(--qs-dark-text-muted);
+  --qs-text-disabled: var(--qs-titanium);
+  --qs-text-inverse: var(--qs-absolute-black);
+  --qs-border-subtle: var(--qs-graphite);
+  --qs-border-default: var(--qs-graphite);
+  --qs-border-strong: var(--qs-titanium);
+  --qs-border-inverse: var(--qs-titanium);
+  --qs-accent: var(--qs-platinum);
+  --qs-accent-text: var(--qs-platinum);
+  --qs-accent-hover: var(--qs-architectural-white);
+  --qs-accent-active: var(--qs-titanium);
+  --qs-accent-subtle: var(--qs-deep-oxide);
+  --qs-surface-interactive: var(--qs-deep-oxide);
+  --qs-action-primary: var(--qs-architectural-white);
+  --qs-action-primary-hover: var(--qs-platinum);
+  --qs-action-primary-active: var(--qs-platinum);
+  --qs-action-primary-text: var(--qs-absolute-black);
+  --qs-action-disabled: var(--qs-graphite);
+  --qs-focus-color: var(--qs-platinum);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --qs-motion-fast: 0ms;
@@ -294,4 +348,29 @@
     --qs-motion-confirm: 0ms;
     --qs-motion-reconcile: 0ms;
   }
+}
+
+/* App account surfaces opt in together so foregrounds and backgrounds travel as a pair. */
+[data-theme="quincestone-app"] {
+  color-scheme: dark;
+  --qs-bg-canvas: var(--qs-absolute-black);
+  --qs-bg-subtle: var(--qs-brand-graphite);
+  --qs-bg-surface: var(--qs-brand-graphite);
+  --qs-bg-raised: var(--qs-brand-graphite);
+  --qs-bg-elevated: var(--qs-brand-graphite);
+  --qs-text-primary: var(--qs-architectural-white);
+  --qs-text-secondary: var(--qs-platinum);
+  --qs-text-muted: var(--qs-titanium);
+  --qs-text-inverse: var(--qs-absolute-black);
+  --qs-brand-background: var(--qs-bg-canvas);
+  --qs-brand-surface: var(--qs-bg-surface);
+  --qs-brand-text-primary: var(--qs-text-primary);
+  --qs-brand-text-secondary: var(--qs-text-secondary);
+  --qs-brand-text-muted: var(--qs-text-muted);
+  --qs-brand-text-inverse: var(--qs-text-inverse);
+  --qs-border-default: var(--qs-brand-graphite);
+  --qs-border-strong: var(--qs-titanium);
+  --qs-brand-border: var(--qs-border-default);
+  --qs-brand-border-strong: var(--qs-border-strong);
+  --qs-brand-focus: var(--qs-platinum);
 }

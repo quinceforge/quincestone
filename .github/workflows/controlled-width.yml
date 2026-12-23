@@ -8,6 +8,7 @@ on:
     paths:
       - 'apps/web/**'
       - 'apps/app/**'
+      - 'apps/shop/**'
       - 'packages/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -25,6 +26,7 @@ jobs:
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://certification.invalid
       NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_certification_fixture
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_certification_fixture
       PLAYWRIGHT_MODULE: /tmp/qs-browser/node_modules/playwright/index.mjs
       CERTIFIED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -45,6 +47,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @quincestone/web build
       - run: pnpm --filter @quincestone/app build
+      - run: pnpm --filter @quincestone/shop build
       - name: Install isolated browser tooling
         run: |
           npm install --prefix /tmp/qs-browser --no-package-lock playwright@1.56.1 axe-core@4.10.3

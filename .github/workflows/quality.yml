@@ -24,4 +24,14 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Executor authorization regression tests
+        run: node --test supabase/functions/execute-action/handler.test.mjs
+      - name: Institutional completion governance regression
+        run: node --test scripts/qs-one-governance.test.mjs
       - run: pnpm check
+
+  edge-discovery-fixture:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/edge-discovery-candidate.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha }}

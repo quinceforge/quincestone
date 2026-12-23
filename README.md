@@ -49,7 +49,7 @@ Edge is the governed operating layer between interaction and business action, wi
 
 Demand enters through interactions; Edge structures context, understands intent, qualifies needs, consults approved knowledge, evaluates policy and routes work. Consequential action requires sufficient authorization and Human Review where required. Provider outcomes are reconciled and recorded before learning from results.
 
-Approved business-owned websites may host workspace-bound Edge intake installations. Public installation keys identify channels, not identities or permissions. Public intake and authorized member operations use distinct governed interfaces. Origin checks are defense in depth; disabled or revoked installations fail closed. Businesses retain customer relationships and consequential authority. See the [Edge operating model](docs/EDGE_OPERATING_MODEL.md).
+Approved business-owned websites may host workspace-bound Edge intake installations. Public installation keys identify channels, not identities or permissions. Public intake and authorized member operations use distinct governed interfaces. Origin checks are defense in depth; disabled or revoked installations fail closed. Businesses retain customer relationships and consequential authority. See the [Edge operating model](docs/EDGE_OPERATING_MODEL.md). Public traffic enters through `edge-channel-gateway`; authenticated workspace requests use `edge-workspace`. Both use the same governed operating pipeline and canonical backend. See [Edge architecture](docs/06_EDGE_ARCHITECTURE.md) and [Security and trust](docs/08_SECURITY.md) for intake and authorization contracts. Source implementation does not establish deployment or runtime verification.
 
 Future commercial discovery, supplier intelligence, service inquiries and opportunity matching may use these primitives under approved product ownership; they do not transfer transaction or marketplace authority to Edge.
 
@@ -57,13 +57,23 @@ Future commercial discovery, supplier intelligence, service inquiries and opport
 
 One identity provides a default Personal experience and an authorized Business experience. A simple Personal / Business switch changes navigation and context, not identity or authority. Workspace and tenant concepts remain internal; show business selection only when multiple authorized businesses exist. Business onboarding is optional and progressive. Personal purchases, saved items, profile, settings and relationships remain private; business records require independently verified membership, role and resource ownership. Merchant and enterprise capabilities are business entitlements, not separate identity systems. The top-left menu opens contextual navigation containing the Personal / Business switch; the top-right profile opens the single identity experience. Mobile uses a dismissible drawer that closes after selection; tablet uses a collapsible drawer; desktop uses an expandable sidebar. Default to Personal and remember the last authorized context, falling back safely when access is revoked. Personal navigation prioritizes Overview, Discover, Orders, Saved items and My deals; Business prioritizes Overview, Edge, Customers, Products, Orders, Deals and Analytics, subject to approved functionality and permissions. Shop, support and settings remain accessible without duplicate menus. Provide keyboard access, focus restoration and screen-reader support. Avoid mandatory workspace creation, unnecessary cards and technical terminology.
 
-The existing [apps/account](apps/account/README.md) and account.quincestone.com are transitional compatibility surfaces. Migrate every supported personal journey, authentication callback and safe return route before retirement; preserve records, verify isolation, redirects and rollback, and obtain separate retirement authorization. No account data deletion is implied. Dashboard is a feature, not a separate domain.
+The standalone Account project is being retired in favor of App; see the [retirement candidate](docs/QS-ALIGN-001-account-retirement-candidate.md). Personal account records remain intact. Independent migration, legacy redirects and rollback remain release gates. Dashboard is a feature, not a separate domain.
 
 ### Business OS and merchant infrastructure
 
 The Business experience within Quincestone App owns authorized business operations: customers, demand, interactions, opportunities, knowledge, policies, workflows, review, actions, outcomes, calendar, analytics and integrations. Membership and resource permissions are server-authoritative.
 
 Merchant onboarding, business verification, catalogue and inventory management, order operations, customer management, supplier relationships, business profiles, team permissions, reporting, agreements, analytics and automation are intended capability areas subject to product approval. Independent sellers, professional merchants and business teams must not inherit platform-operator authority. Entitlements and commercial eligibility are distinct from identity and membership.
+
+#### Approved Business OS product direction — QS-BUSINESS-001
+
+Quincestone Business is being developed to help small and growing businesses capture customer demand, organize accountable work, connect their operational information, understand commercial outcomes and act through governed human decisions. Its first repeatable pilot is a vehicle-service business; the operating architecture remains industry-independent.
+
+The intended Business experience has six customer-oriented areas: **Overview**, **Customers**, **Work**, **Commerce & Finance**, **Intelligence** and **Settings**. Edge and Core provide intake, knowledge, policy, qualification, Human Review, authorized execution and durable trace beneath these experiences. Existing technical routes remain available during migration, and workspace selection must be explicit when multiple memberships exist.
+
+The approved opportunity priorities are lost enquiries, work accountability, guided setup, customer history, financial visibility, software integration, supplier trust and customer-facing service progress. Subsequent capabilities include reusable industry templates and verified-record exports. The commercial model to validate combines recurring Business OS access, managed setup and integration services, and separately authorized commercial coordination.
+
+**Product truth:** these are approved direction and capability targets, not claims of production availability, successful payments, automated execution or validated customer revenue. The first release must demonstrate the full Account → authorized Business → intake → qualification → assigned work → human decision → execution → persisted outcome → return loop in Dev with independent acceptance. See [QS-BUSINESS-001](docs/QS-BUSINESS-001-approved-product-architecture.md) for the canonical ownership, prioritization, release gates and marketing truth requirements.
 
 ### Deals and negotiated commerce
 
@@ -244,6 +254,14 @@ These are enduring readiness gates, not a replacement roadmap or a claim that st
 | H — Intelligent commerce | Demand, product, supplier and business intelligence; governed automation |
 | I — Enterprise and global | Regional commerce, localization, partnerships and approved integrations |
 | J — Advanced ecosystem | Only after validated demand, approved specifications, sustainable economics, security, legal and operational readiness |
+
+## QS-ONE-001 — One Quincestone consolidation programme
+
+The approved target is one institution with distinct Corporate, Shop, App (Personal and authorized Business), Deals, API and Admin surfaces, shared governed Core and one canonical backend. Preserve working source and data; consolidate duplicated identity, navigation, contracts and design primitives without restarting the estate.
+
+The dependency order is identity and authorization → shared Core/API → Shop purchase-to-service → Business enquiry-to-outcome → Deals/Admin → unified experience → truthful Corporate. Each release unit must deliver its **complete assigned customer outcome**, not only source changes, and must be improved when testing reveals quality, accessibility or operational deficiencies. No unfinished or independently unverified unit may be reported as fully complete.
+
+The [QS-ONE-001 governance and reconciliation contract](docs/QS-ONE-001-consolidation-and-completion-governance.md) specifies KEEP / CONSOLIDATE / COMPLETE / RETIRE / DEFER decisions, evidence requirements, release boundaries and PASS / PARTIAL PASS / BLOCKED reporting. It does not authorize a global merge, production migration or payment operation.
 
 ## Definition of done and production readiness
 

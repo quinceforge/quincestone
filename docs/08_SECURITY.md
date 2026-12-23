@@ -2,7 +2,7 @@
 
 ## Public Edge channels
 
-The public gateway requires an active installation, an exact allowed Origin, bounded input, a client-generated idempotency key and durable rate-limit capacity. OPTIONS performs the same installation/origin validation and grants no authority. Responses exclude workspace IDs, policies, knowledge content, traces, operator notes and credentials. Raw client addresses are not persisted; only a one-way request-window fingerprint is stored. Origin is defense in depth, not authentication.
+The public gateway requires an active installation, an exact allowed Origin, bounded input, a client-generated idempotency key and durable rate-limit capacity. OPTIONS performs the same installation/origin validation and grants no authority. Responses exclude workspace IDs, policies, knowledge content, traces, operator notes and credentials. Raw client addresses are not persisted; only a one-way request-window fingerprint is stored. Origin is defense in depth, not authentication. The public key and opaque session/idempotency identifiers confer no authority. Replays must match the originating channel and request, including after a uniqueness race; a conflicting key returns 409 without disclosing record details. Public receipts use fixed text rather than persisted outcome content. Intake processing is a database state machine whose side effects commit in one transaction, so a crash leaves no partial trace or review and a retry resumes it; installation revocation is re-checked under a row lock at receive, claim and completion. Rate limits are per client and installation-wide, enforced atomically in the database. The client address comes only from `CF-Connecting-IP`, never `X-Forwarded-For`. Intake state, claim tokens and rate-limit counters live in `private` tables with no grant to `anon`, `authenticated` or `service_role`; the Edge functions reach them only through service-role-executable functions, and SQL tests run as the real API roles prove browser roles cannot read, write or execute any of it. See [Edge architecture](06_EDGE_ARCHITECTURE.md). Hosted delivery of `CF-Connecting-IP` to Edge Functions, deployment and runtime verification remain release gates.
 
 ## Purpose
 
@@ -22,11 +22,11 @@ Browser-supplied workspace IDs, roles, customer identifiers, status fields, and 
 
 ## Human-review boundary
 
-`public.decide_human_review` is a `SECURITY INVOKER` transaction function. It requires an authenticated principal, validates the decision payload, locks the review row, requires workspace owner/admin authority through the database authorization helper, and mutates the review plus linked interaction/trace state atomically.
+The draft governed decision migration keeps `public.decide_human_review` as a `SECURITY INVOKER` wrapper. A narrowly granted `SECURITY DEFINER` implementation in the non-exposed `private` schema validates the authenticated identity, the decision and reason, locks the review and owner/admin membership, and validates and locks the linked workspace interaction and trace before mutation.
 
-The function is executable by `authenticated` only; `anon` and `public` execution are revoked. Because it runs as the invoker, the caller's RLS context remains active and the existing workspace-scoped RLS policies remain a final database boundary.
+The helper and wrapper are executable only by `authenticated` among API roles. The private helper's explicit checks are essential because it runs with its owner's privileges, not the caller's RLS context. Browser roles receive no direct review or action-execution write grants. The review, linked outcome, trace, canonical event and any authorized action are recorded within one database transaction. Authorization does not dispatch an external action.
 
-The application exposes human-review decisions through the authenticated server route. Direct RPC access cannot bypass authentication, workspace-admin checks, or table RLS.
+The authenticated App route additionally checks selected-workspace scope. A separate runtime acceptance gate is required before enabling provider execution or promoting the draft migration. The committed SQL fixture tests member/outsider denial, invalid inputs, terminal review conflict and actor-bound authorization without dispatch.
 
 ## RLS doctrine
 
@@ -51,6 +51,8 @@ The shared backend does not flatten authorization: Shop, Account, Business OS, D
 ## Payment trust
 
 Stripe is authoritative for payment state. The browser may request checkout and return from hosted checkout, but successful payment must be confirmed server-side against Stripe before paid onboarding or fulfillment is unlocked.
+
+The Corporate assessment checkout return is a guest status lookup, not proof of customer identity or permission to access a workspace. Its payment-status API must return only payment state, reject unrelated Checkout Sessions, and prevent caching. Customer details and assessment references must not be returned from this unauthenticated endpoint. Any future access or onboarding mutation requires independent identity and ownership verification. The assessment price identifier used for lookup must match the checkout creation contract.
 
 ## Demo trust
 

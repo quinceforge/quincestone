@@ -2,7 +2,7 @@ import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 import { redirect } from "next/navigation";
 import OnboardingForm from "./OnboardingForm";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentWorkspaceMembership } from "@/lib/workspaces";
+import { getCurrentWorkspaceMembership, WorkspaceUnavailableError } from "@/lib/workspaces";
 
 export default async function OnboardingPage() {
   const supabase = await createClient();
@@ -12,7 +12,10 @@ export default async function OnboardingPage() {
 
   if (!user) redirect("/sign-in");
 
-  const membership = await getCurrentWorkspaceMembership();
+  const membership = await getCurrentWorkspaceMembership().catch((error: unknown) => {
+    if (error instanceof WorkspaceUnavailableError) redirect("/account/businesses");
+    throw error;
+  });
   if (membership) redirect("/dashboard");
 
   return (
