@@ -65,6 +65,16 @@ The Business experience within Quincestone App owns authorized business operatio
 
 Merchant onboarding, business verification, catalogue and inventory management, order operations, customer management, supplier relationships, business profiles, team permissions, reporting, agreements, analytics and automation are intended capability areas subject to product approval. Independent sellers, professional merchants and business teams must not inherit platform-operator authority. Entitlements and commercial eligibility are distinct from identity and membership.
 
+#### Approved Business OS product direction — QS-BUSINESS-001
+
+Quincestone Business is being developed to help small and growing businesses capture customer demand, organize accountable work, connect their operational information, understand commercial outcomes and act through governed human decisions. Its first repeatable pilot is a vehicle-service business; the operating architecture remains industry-independent.
+
+The intended Business experience has six customer-oriented areas: **Overview**, **Customers**, **Work**, **Commerce & Finance**, **Intelligence** and **Settings**. Edge and Core provide intake, knowledge, policy, qualification, Human Review, authorized execution and durable trace beneath these experiences. Existing technical routes remain available during migration, and workspace selection must be explicit when multiple memberships exist.
+
+The approved opportunity priorities are lost enquiries, work accountability, guided setup, customer history, financial visibility, software integration, supplier trust and customer-facing service progress. Subsequent capabilities include reusable industry templates and verified-record exports. The commercial model to validate combines recurring Business OS access, managed setup and integration services, and separately authorized commercial coordination.
+
+**Product truth:** these are approved direction and capability targets, not claims of production availability, successful payments, automated execution or validated customer revenue. The first release must demonstrate the full Account → authorized Business → intake → qualification → assigned work → human decision → execution → persisted outcome → return loop in Dev with independent acceptance. See [QS-BUSINESS-001](docs/QS-BUSINESS-001-approved-product-architecture.md) for the canonical ownership, prioritization, release gates and marketing truth requirements.
+
 ### Deals and negotiated commerce
 
 Deals owns discovery, buyer intent, seller offers, qualification, terms, counteroffers, negotiation, agreement, transaction, fulfillment and outcome for negotiated commerce. Core owns governed execution. Fixed-price purchases remain Shop's responsibility.
