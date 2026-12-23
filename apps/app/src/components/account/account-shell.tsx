@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { signOut } from "@/app/account/actions";
-import { isBusinessToolPath } from "@/lib/business-navigation";
+import { businessPrimaryNavigation, isBusinessToolPath } from "@/lib/business-navigation";
 
 const shopUrl = "https://shop.quincestone.com";
 const personalLinks = [
@@ -47,12 +47,7 @@ export function AccountShell({
   const home = workspace ? businessRoot : "/account";
   const contextName = workspace?.name ?? "Personal";
   const navLinks = workspace
-    ? [
-      { label: "Overview", href: businessRoot },
-      { label: "Inbox", href: `${businessRoot}/inbox` },
-      { label: "Business tools", href: `${businessRoot}/tools` },
-      { label: "Business profile", href: `${businessRoot}/setup` },
-    ]
+    ? businessPrimaryNavigation(workspace.slug)
     : personalLinks;
 
   function closeMenus() {
