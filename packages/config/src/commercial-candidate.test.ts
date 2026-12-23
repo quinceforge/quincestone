@@ -30,6 +30,14 @@ describe("QS-GLOBAL-001.5 palette governance", () => {
       expect(candidate).toContain(`--qs-commerce-${name}: ${color}`);
     }
   });
+  it("preserves the institutional repository README rather than replacing it with asset instructions", () => {
+    const readme = readFileSync(fileURLToPath(new URL("../../../README.md", root)), "utf8");
+    expect(readme).toContain("# Quincestone");
+    expect(readme).toContain("Understand demand. Operate what happens next. Scale what works.");
+    expect(readme).toContain("## Product and application authority");
+    expect(readme.length).toBeGreaterThan(10000);
+    expect(readme.startsWith("# Quincestone approved cinematic assets")).toBe(false);
+  });
   it("does not override global semantic, font or authority tokens", () => {
     const declarations = [...candidate.matchAll(/(?:^|\n)\s*(--[\w-]+)\s*:/g)].map(match => match[1]);
     expect(declarations.length).toBeGreaterThan(8);
