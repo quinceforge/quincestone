@@ -41,7 +41,7 @@ const products:Item[]=[
 const navigation:{label:string;items:Item[]}[]=[
  {label:"Platform",items:[{label:"Overview",to:"/platform",description:"The operating model."},...platform,{label:"Discover",to:"/discover",description:"Understand demand."}]},
  {label:"Solutions",items:solutions},
- {label:"Commerce",items:products},
+ {label:"Commerce",items:[{label:"Opportunities",to:"/opportunities",description:"Discover sourcing, distribution and business opportunities."},...products]},
  {label:"Company",items:[{label:"About us",to:"/about",description:"Why Quincestone exists."},{label:"Research",to:"/research",description:"Ideas behind better systems."},{label:"Security",to:"/security",description:"Operating boundaries."},{label:"Careers",to:"/careers",description:"Career information."},{label:"Contact",to:"/contact",description:"Contact Quincestone."}]}
 ];
 function ProductIcon({label}:{label:string}){const paths:Record<string,string>={Commerce:"M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18",Shop:"M5 8h14l1 13H4L5 8ZM9 8V6a3 3 0 0 1 6 0v2",Business:"M3 7h18v14H3zM8 7V3h8v4M3 13h18",Edge:"M7 7h10v10H7zM9 3v4m6-4v4M9 17v4m6-4v4M3 9h4m-4 6h4m10-6h4m-4 6h4",Deals:"M3 12l8-8h9v9l-8 8zM16 8h.01"};return <svg className="qds-product-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={paths[label]}/></svg>}
