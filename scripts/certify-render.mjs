@@ -157,7 +157,8 @@ try {
         assert.deepEqual(targets,[],"Small button targets: "+JSON.stringify(targets));
         const links=await page.locator("a[href]").evaluateAll(nodes=>nodes.map(n=>({text:n.textContent.trim(),href:n.getAttribute("href")})));
         for(const link of links) {
-          if(/^(Get started|Create account)$/.test(link.text)) assert.ok(link.href.startsWith("https://app.quincestone.com/sign-up"),"Invalid signup CTA "+JSON.stringify(link));
+          if(link.text==="Get started") assert.equal(link.href,"/assessment","Invalid corporate conversion CTA "+JSON.stringify(link));
+          if(link.text==="Create account") assert.ok(link.href.startsWith("https://app.quincestone.com/sign-up"),"Invalid signup CTA "+JSON.stringify(link));
           if(link.text==="Sign in") assert.ok(link.href.startsWith("https://app.quincestone.com/sign-in"),"Invalid sign-in CTA");
           if(/Start.*assessment/i.test(link.text)) assert.equal(link.href,"/assessment","Invalid assessment CTA");
           assert.ok(!/^javascript:/i.test(link.href),"Unsafe link");
@@ -194,7 +195,7 @@ try {
         assert.equal(await page.locator(".corporate-shell > :not(header)[inert]").count(),0);
         await menu.click();
         const panel=page.locator("#mobile-panel");
-        await panel.getByRole("button",{name:"Products",exact:true}).click();
+        await panel.getByRole("button",{name:"Commerce",exact:true}).click();
         await panel.getByRole("link",{name:/Edge/}).click();
         assert.equal(new URL(page.url()).pathname,"/edge");
         assert.equal(await page.locator(".marketing-menu").getAttribute("aria-expanded"),"false");
@@ -202,7 +203,7 @@ try {
         assert.ok(await page.locator("main#content").evaluate(el=>document.activeElement===el),"Mobile route selection must focus the destination content");
       } else {
         await page.getByRole("button",{name:"Platform",exact:true}).click();
-        await page.getByRole("link",{name:/Understand demand/}).click();
+        await page.locator(".marketing-nav").getByRole("link",{name:/Understand demand/}).click();
         assert.equal(new URL(page.url()).pathname,"/discover");
         await page.getByRole("button",{name:"Search",exact:true}).click();
         await page.locator("#site-search").fill("Edge");
