@@ -1,0 +1,41 @@
+/* QS-DESIGN-016 — approved user images, applied as page atmospheres (not cards). */
+/* Copy images into apps/web/public/experience and import this stylesheet from apps/web/src/App.tsx. */
+.detail-page--edge > .detail-hero,
+.detail-page--deal > .detail-hero,
+.detail-page--opportunities > .detail-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(34rem, 72svh, 55rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+}
+.detail-page--edge > .detail-hero::before,
+.detail-page--deal > .detail-hero::before,
+.detail-page--opportunities > .detail-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(0,0,0,.84), rgba(0,0,0,.54) 65%, rgba(0,0,0,.2));
+  pointer-events: none;
+}
+.detail-page--edge > .detail-hero { background-image: url('/experience/edge-precision.webp'); color: #fff; }
+.detail-page--deal > .detail-hero { background-image: url('/experience/deals-structured.webp'); color: #fff; }
+.detail-page--opportunities > .detail-hero { background-image: url('/experience/opportunities-horizon.webp'); color: #fff; }
+.detail-page--edge > .detail-hero :is(h1,p),
+.detail-page--deal > .detail-hero :is(h1,p),
+.detail-page--opportunities > .detail-hero :is(h1,p) { color: #fff; }
+.edge-assessment--intro { position: relative; isolation: isolate; background: #f3f4f5 url('/experience/assessment-clarity.webp') center/cover no-repeat; }
+.edge-assessment--intro::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(255,255,255,.82); pointer-events: none; }
+@media (max-width: 700px) {
+  .detail-page--edge > .detail-hero,
+  .detail-page--deal > .detail-hero,
+  .detail-page--opportunities > .detail-hero { min-height: 70svh; background-position: 58% center; }
+  .detail-page--edge > .detail-hero::before,
+  .detail-page--deal > .detail-hero::before,
+  .detail-page--opportunities > .detail-hero::before { background: linear-gradient(180deg, rgba(0,0,0,.82), rgba(0,0,0,.48)); }
+}
