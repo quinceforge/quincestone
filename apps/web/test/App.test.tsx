@@ -101,7 +101,8 @@ describe("Quincestone application", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Find the next opportunity worth building." })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Commerce" }));
     expect(within(document.querySelector(".marketing-nav") as HTMLElement).getByRole("link", { name: /Opportunities/ }).getAttribute("href")).toBe("/opportunities");
-    expect(screen.getByRole("link", { name: "Start with an assessment" }).getAttribute("href")).toBe("/assessment");
+    expect(screen.getAllByRole("link", { name: "Start an assessment" }).some(link => link.getAttribute("href") === "/assessment")).toBe(true);
+    expect(screen.getByRole("heading", { name: "Four ways to move forward." })).toBeTruthy();
   });
 
   it("keeps corporate footer focused on four public groups and excludes account utilities", () => {
