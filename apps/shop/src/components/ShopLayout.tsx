@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ShopLink as Link, ShopNavLink as NavLink } from "../lib/navigation";
 
 const account = "https://app.quincestone.com";
-const worlds = [["Drive", "/drive"], ["Home", "/home-outdoor"], ["Pet", "/companion"], ["Travel", "/travel"], ["Work", "/products"]] as const;
+const worlds = [["Drive", "/drive"], ["Home", "/home"], ["Pet", "/pet"], ["Travel", "/travel"], ["Work", "/work"]] as const;
 
 function Lockup() {
   return <span className="qs-lockup"><QuincestoneWordmark className="shop-wordmark" /><i>SHOP</i></span>;
