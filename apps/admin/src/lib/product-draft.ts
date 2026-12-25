@@ -27,6 +27,7 @@ export function parseProductDraft(form: FormData) {
   if (!name || name.length > 160 || !headline || headline.length > 160 || !description || description.length > 2000)
     throw new Error("Enter a name, headline and description within their length limits.");
   if (!department) throw new Error("Select a supported department.");
+  if (department.value === "work") throw new Error("Work department is pending canonical database migration; draft creation is unavailable.");
   if (!sku && (currency || price)) throw new Error("Enter an SKU before adding currency or price.");
   if (sku && (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(sku) || !draftCurrencies.some(c => c === currency)))
     throw new Error("Enter a valid SKU and currency for the draft variant.");
