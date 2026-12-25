@@ -11,6 +11,6 @@ describe("Corporate generic page content depth", () => {
     const end = app.indexOf("\n", start);
     const entry = app.slice(start, end);
     expect(entry).toContain("sections:");
-    expect((entry.match(/"title":/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect((entry.match(/(?:"title":|\btitle:)/g) ?? []).length).toBeGreaterThanOrEqual(2);
   });
 });
