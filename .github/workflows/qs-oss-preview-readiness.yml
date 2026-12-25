@@ -1,0 +1,44 @@
+name: QS Admin Shop production candidate preflight
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/qs-oss-preview-readiness.yml"
+      - "apps/admin/**"
+      - "apps/shop/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-candidate-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify exact recovery branch and required source
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != "pull_request" || "$HEAD_REF" != "audit/qs-oss-004-admin-shop-reconciliation" ]]; then
+            echo "::error::Production candidate preflight only applies to PR #213's recovery branch."
+            exit 1
+          fi
+          test -f apps/admin/package.json
+          test -f apps/shop/package.json
+          test -f apps/shop/test/commerce-webhook.test.ts
+          test -f supabase/migrations/20261207011000_payment_reconciliation_rpc.sql
+          test -f supabase/tests/commerce_publication_authority.sql
+          test -f supabase/tests/concurrency/payment_same_event_eight_sessions/assert.sql
+          echo "Required source and regression fixtures are present."
+      - name: Enforce no deployment in audit pipeline
+        run: |
+          echo "::notice::This is a source-only preflight. A passing check does not authorize production."
+          echo "::notice::Human approval, verified production schema compatibility, exact-source release evidence and controlled deployment remain separate mandatory gates."
