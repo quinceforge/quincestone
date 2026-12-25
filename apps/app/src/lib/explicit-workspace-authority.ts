@@ -3,8 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 /** Explicitly scope a Business API request to an authorized workspace slug.
  * The slug is a locator, never authority; membership is checked on the server.
  */
+export function validWorkspaceSlug(slug: string): boolean {
+  return slug.length <= 100 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+}
+
 export async function getAuthorizedWorkspaceBySlug(slug: string) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 100) return null;
+  if (!validWorkspaceSlug(slug)) return null;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return null;
