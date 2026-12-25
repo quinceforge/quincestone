@@ -34,7 +34,7 @@ export function parseProductDraft(form: FormData) {
   if (price && (!/^\d+$/.test(price) || !Number.isSafeInteger(Number(price)) || Number(price) < 1 || Number(price) > 2147483647))
     throw new Error("Enter a positive integer minor-unit price, or leave it blank.");
   return {
-    target_slug: slug, target_name: name, target_collection: department.value,
+    target_slug: slug, target_name: name, target_collection: ({ drive: "drive", home: "home-outdoor", pet: "companion", travel: "travel" } as Record<string, string>)[department.value] ?? department.value,
     target_description: description, target_headline: headline,
     target_sku: sku || null, target_currency: currency || null,
     target_price_amount: price ? Number(price) : null,
