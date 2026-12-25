@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentWorkspace } from "@/lib/workspace-context";
+import { getAuthorizedWorkspaceBySlug } from "@/lib/explicit-workspace-authority";
+
+async function authorizedContext(request: Request) {
+  const slug = new URL(request.url).searchParams.get("workspace");
+  return slug ? getAuthorizedWorkspaceBySlug(slug) : null;
+}
 import { canManageEdge, normalizeAllowedOrigins } from "@/lib/edge-installations";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const context = await getCurrentWorkspace();
+  const context = await authorizedContext(request);
   if (!context) return NextResponse.json({ error: { code: "unauthorized", message: "Authentication is required." } }, { status: 401 });
   if (!canManageEdge(context.role)) return NextResponse.json({ error: { code: "forbidden", message: "Only workspace owners and admins may change installations." } }, { status: 403 });
   const { id } = await params;
