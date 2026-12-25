@@ -35,14 +35,14 @@ jobs:
       - name: Install psql
         run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - name: Replay migrations
-        run: scripts/db/replay-migrations.sh migrations
+        run: bash scripts/db/replay-migrations.sh migrations
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       - name: SQL regression tests
-        run: scripts/db/replay-migrations.sh tests
+        run: bash scripts/db/replay-migrations.sh tests
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       - name: Concurrency tests
-        run: scripts/db/replay-migrations.sh concurrency
+        run: bash scripts/db/replay-migrations.sh concurrency
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
