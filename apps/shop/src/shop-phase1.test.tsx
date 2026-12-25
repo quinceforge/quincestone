@@ -4,7 +4,10 @@ import { render, screen } from "@testing-library/react";
 import React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Isolate Phase 1 rendering from live catalogue requests and teardown races.
+vi.mock("./lib/supabase", () => ({ supabase: null }));
 import { ShopEliteHome, ShopEliteProduct } from "./views/ShopElite";
 
 const repoRoot = resolve(process.cwd(), "../..");
