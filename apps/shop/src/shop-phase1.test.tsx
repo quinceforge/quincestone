@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShopEliteHome, ShopEliteProduct } from "./views/ShopElite";
+
+// These tests cover publication boundaries, not Next router prefetch or a hosted catalog.
+vi.mock("./lib/navigation", () => ({
+  ShopLink: ({ to, children, ...props }: Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & { to: string }) =>
+    <a href={to} {...props}>{children}</a>,
+}));
+vi.mock("./lib/supabase", () => ({ supabase: null }));
+afterEach(() => cleanup());
 
 const repoRoot = resolve(process.cwd(), "../..");
 const readRepo = (path: string) => readFileSync(resolve(repoRoot, path), "utf8");
