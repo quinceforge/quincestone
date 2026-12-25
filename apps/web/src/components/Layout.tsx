@@ -5,6 +5,7 @@ import "../p2-interaction.css";
 import "../web-reconciliation.css";
 import "../footer-mobile-architecture.css";
 import { CorporateFooter } from "./CorporateFooter";
+import { activateMobileNavigation } from "../lib/mobile-navigation";
 import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 type Item={label:string;to:string;description:string;external?:boolean};
@@ -40,22 +41,17 @@ export function Layout(){
   const searchButtonRef=useRef<ComponentRef<"button">>(null);
   const searchResults=searchItems.filter(item=>!searchQuery.trim()||`${item.label} ${item.description}`.toLowerCase().includes(searchQuery.toLowerCase()));
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(open==="search")searchButtonRef.current?.focus();if(open==="platform")platformButtonRef.current?.focus();if(mobile)mobileButtonRef.current?.focus();setOpen(null);setMobile(false)}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[open,mobile]);
-  useEffect(()=>{
-    if(!mobile)return;
-    const previousOverflow=document.body.style.overflow;
-    document.body.style.overflow="hidden";
-    mobilePanelRef.current?.querySelector<ComponentRef<"a">>("a")?.focus();
-    const key=(event:KeyboardEvent)=>{
-      if(event.key!=="Tab")return;
-      const controls=[mobileButtonRef.current,...Array.from(mobilePanelRef.current?.querySelectorAll<ComponentRef<"a">>("a")??[])].filter((node):node is ComponentRef<"button">|ComponentRef<"a">=>!!node);
-      const first=controls[0],last=controls[controls.length-1];
-      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
-      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
-    };
-    const resize=()=>{if(window.innerWidth>1100)setMobile(false);};
-    window.addEventListener("keydown",key);window.addEventListener("resize",resize);
-    return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener("keydown",key);window.removeEventListener("resize",resize);};
-  },[mobile]);
+  useEffect(() => {
+    if (!mobile) return;
+    const shell = mobilePanelRef.current?.closest<HTMLElement>(".site-shell");
+    const header = mobilePanelRef.current?.closest<HTMLElement>("header");
+    const panel = mobilePanelRef.current;
+    if (!shell || !header || !panel) return;
+    const release = activateMobileNavigation(shell, header, panel);
+    const resize = () => { if (window.innerWidth > 1100) setMobile(false); };
+    window.addEventListener("resize", resize);
+    return () => { release(); window.removeEventListener("resize", resize); };
+  }, [mobile]);
   const close=()=>{setOpen(null);setMobile(false)};
   return <div className="site-shell corporate-shell">
     <a className="skip-link" href="#content">Skip to content</a>
