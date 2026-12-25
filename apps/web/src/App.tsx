@@ -54,7 +54,7 @@ function PublicRoot() {
   useEffect(() => {
     const title = "Quincestone — Technology, commerce and business infrastructure.";
     const description = "Quincestone builds digital experiences, commerce products and business infrastructure through Commerce, Edge, Business and Deal.";
-    const url = "https://quincestone.com/";
+    const url = "https://www.quincestone.com/";
     document.title = title;
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]'); if (canonical) canonical.href = url;
     setMeta("description", description); setProperty("og:title", title); setProperty("og:description", description); setProperty("og:url", url); setProperty("og:image", `${url}og/quincestone.png`); setProperty("og:image:alt", title); setMeta("twitter:title", title); setMeta("twitter:description", description); setMeta("twitter:image", `${url}og/quincestone.png`);
