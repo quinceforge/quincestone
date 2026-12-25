@@ -1,0 +1,39 @@
+name: QS OSS preview readiness
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/qs-oss-preview-readiness.yml"
+      - "apps/admin/**"
+      - "apps/shop/**"
+      - "docs/audit/QS-OSS-021-runtime-acceptance.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-readiness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify recovery branch and project boundaries
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != "pull_request" || "$HEAD_REF" != "audit/qs-oss-004-admin-shop-reconciliation" ]]; then
+            echo "Not an authorized QS-OSS PR preview; no deployment attempted."
+            exit 0
+          fi
+          test -f apps/admin/package.json
+          test -f apps/shop/package.json
+          test -f docs/audit/QS-OSS-021-runtime-acceptance.md
+          echo "Source structure present. Git connection, Dev-only credentials and protected preview must be verified externally."
+      - name: Explicitly hold deployment until external gates are proven
+        run: |
+          echo "::notice::This workflow performs no deployment. Vercel Git app access to quinceforge, exact-commit preview protection, branch-scoped Dev environment and human review remain required."
