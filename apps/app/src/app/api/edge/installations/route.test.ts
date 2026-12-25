@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/explicit-workspace-authority", () => ({ getAuthorizedWorkspaceBySlug: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/edge-installations", () => ({
+  canManageEdge: (role: string) => role === "owner" || role === "admin",
+  normalizeAllowedOrigins: (input: unknown) => Array.isArray(input) && input.every(x => typeof x === "string" && x.startsWith("https://")) ? input : null,
+}));
 import { GET, POST } from "./route";
 import { getAuthorizedWorkspaceBySlug } from "@/lib/explicit-workspace-authority";
 import { createClient } from "@/lib/supabase/server";
