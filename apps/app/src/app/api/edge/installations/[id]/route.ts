@@ -6,7 +6,7 @@ async function authorizedContext(request: Request) {
   const slug = new URL(request.url).searchParams.get("workspace");
   return slug ? getAuthorizedWorkspaceBySlug(slug) : null;
 }
-import { canManageEdge, normalizeAllowedOrigins } from "@/lib/edge-installations";
+import { canManageEdge, normalizeAllowedOrigins } from "../../../../../lib/edge-installations";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const context = await authorizedContext(request);
