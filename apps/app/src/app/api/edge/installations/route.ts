@@ -1,15 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getAuthorizedWorkspaceBySlug } from "@/lib/explicit-workspace-authority";
-
-async function authorizedContext(request: Request) {
-  const slug = new URL(request.url).searchParams.get("workspace");
-  return slug ? getAuthorizedWorkspaceBySlug(slug) : null;
-}
+import { getCurrentWorkspace } from "@/lib/workspace-context";
 import { canManageEdge, normalizeAllowedOrigins } from "@/lib/edge-installations";
 
-export async function GET(request: Request) {
-  const context = await authorizedContext(request);
+export async function GET() {
+  const context = await getCurrentWorkspace();
   if (!context) return NextResponse.json({ error: { code: "unauthorized", message: "Authentication is required." } }, { status: 401 });
   const supabase = await createClient();
   const result = await supabase.from("edge_installations")
@@ -20,7 +15,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const context = await authorizedContext(request);
+  const context = await getCurrentWorkspace();
   if (!context) return NextResponse.json({ error: { code: "unauthorized", message: "Authentication is required." } }, { status: 401 });
   if (!canManageEdge(context.role)) return NextResponse.json({ error: { code: "forbidden", message: "Only workspace owners and admins may create installations." } }, { status: 403 });
   const input = await request.json().catch(() => null) as Record<string, unknown> | null;
