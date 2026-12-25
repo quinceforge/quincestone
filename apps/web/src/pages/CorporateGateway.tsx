@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import "./corporate-gateway.css";
 
-const destinations = [
+type Destination = { title: string; description: string; href: string; external?: boolean };
+const destinations: Destination[] = [
   { title: "Shop", description: "Explore carefully selected products through Quincestone Shop.", href: "https://shop.quincestone.com", external: true },
   { title: "Business", description: "Build your digital foundation and improve how customer work gets done.", href: "/business" },
   { title: "Edge", description: "Understand customer demand and route work with clear human oversight.", href: "/edge" },
   { title: "Deals", description: "Explore structured sourcing and commercial engagement opportunities.", href: "/deal" },
-] as const;
+];
 
 export function CorporateGateway() {
   return <div className="qs-gateway">
