@@ -19,6 +19,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Detect overlapping migration function authority
+        run: python3 scripts/release/check-migration-function-collisions.py
       - name: Compare exact migration blob identities
         env:
           HISTORICAL_SHA: e1e5d7308622034b2516d872e65ac88f34fa555b
