@@ -11,7 +11,7 @@ function draft(overrides: Record<string, string> = {}) {
   return form;
 }
 
-describe("private Admin product draft — pre-taxonomy-migration contract", () => {
+describe("private Admin product draft — canonical five-department contract", () => {
   it("creates an unpriced private draft", () => {
     expect(parseProductDraft(draft())).toMatchObject({
       target_collection: "drive", target_sku: null,
@@ -20,15 +20,15 @@ describe("private Admin product draft — pre-taxonomy-migration contract", () =
   });
 
   it.each([
-    ["drive", "drive"], ["home", "home-outdoor"],
-    ["pet", "companion"], ["travel", "travel"],
-    ["home-outdoor", "home-outdoor"], ["companion", "companion"],
+    ["drive", "drive"], ["home", "home"],
+    ["pet", "pet"], ["travel", "travel"],
+    ["home-outdoor", "home"], ["companion", "pet"],
   ])("maps %s to existing database collection %s", (input, expected) => {
     expect(parseProductDraft(draft({ collection: input })).target_collection).toBe(expected);
   });
 
-  it("fails closed for Work until the canonical taxonomy migration is certified", () => {
-    expect(() => parseProductDraft(draft({ collection: "work" }))).toThrow(/pending canonical database migration/);
+  it("accepts Work as a canonical draft department", () => {
+    expect(parseProductDraft(draft({ collection: "work" })).target_collection).toBe("work");
   });
 
   it("preserves integer minor units", () => {
