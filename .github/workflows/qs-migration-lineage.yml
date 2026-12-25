@@ -1,0 +1,50 @@
+name: QS migration lineage comparison
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/qs-migration-lineage.yml"
+      - "supabase/migrations/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lineage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Compare exact migration blob identities
+        env:
+          HISTORICAL_SHA: e1e5d7308622034b2516d872e65ac88f34fa555b
+        run: |
+          set -euo pipefail
+          git cat-file -e "$HISTORICAL_SHA^{commit}"
+          candidate="$(git rev-parse HEAD)"
+          echo "historical=$HISTORICAL_SHA candidate=$candidate"
+          git ls-tree -r "$HISTORICAL_SHA" -- supabase/migrations/ | awk '$2=="blob" {print $5 " " $3}' | LC_ALL=C sort > /tmp/qs-old-manifest
+          git ls-tree -r "$candidate" -- supabase/migrations/ | awk '$2=="blob" {print $5 " " $3}' | LC_ALL=C sort > /tmp/qs-new-manifest
+          python3 - <<'PY'
+          from pathlib import Path
+          def read(path):
+              return dict(line.strip().split(" ", 1) for line in Path(path).read_text().splitlines() if line.strip())
+          old = read("/tmp/qs-old-manifest")
+          new = read("/tmp/qs-new-manifest")
+          added = sorted(new.keys() - old.keys())
+          missing = sorted(old.keys() - new.keys())
+          changed = sorted(k for k in old.keys() & new.keys() if old[k] != new[k])
+          identical = sorted(k for k in old.keys() & new.keys() if old[k] == new[k])
+          print(f"historical={len(old)} candidate={len(new)} identical={len(identical)} added={len(added)} missing={len(missing)} changed={len(changed)}")
+          for label, paths in (("ADDED", added), ("MISSING", missing), ("CHANGED", changed)):
+              for path in paths:
+                  print(f"{label}: {path}")
+          # Divergent history is acceptable for investigation but not for release approval.
+          # A missing or changed historical migration is a hard compatibility blocker.
+          if missing or changed:
+              raise SystemExit("BLOCKED: historical migration files missing or changed; independent reconciliation required")
+          PY
