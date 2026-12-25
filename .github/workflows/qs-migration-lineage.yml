@@ -27,8 +27,8 @@ jobs:
           git cat-file -e "$HISTORICAL_SHA^{commit}"
           candidate="$(git rev-parse HEAD)"
           echo "historical=$HISTORICAL_SHA candidate=$candidate"
-          git ls-tree -r "$HISTORICAL_SHA" -- supabase/migrations/ | awk '$2=="blob" {print $5 " " $3}' | LC_ALL=C sort > /tmp/qs-old-manifest
-          git ls-tree -r "$candidate" -- supabase/migrations/ | awk '$2=="blob" {print $5 " " $3}' | LC_ALL=C sort > /tmp/qs-new-manifest
+          git ls-tree -r "$HISTORICAL_SHA" -- supabase/migrations/ | awk '$2=="blob" {print $4 " " $3}' | LC_ALL=C sort > /tmp/qs-old-manifest
+          git ls-tree -r "$candidate" -- supabase/migrations/ | awk '$2=="blob" {print $4 " " $3}' | LC_ALL=C sort > /tmp/qs-new-manifest
           python3 - <<'PY'
           from pathlib import Path
           def read(path):
