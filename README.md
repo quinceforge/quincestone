@@ -117,6 +117,12 @@ Trust is a shared capability, not a badge without evidence. Identity, business a
 
 Public experiences communicate institutional purpose, products, business solutions and trust information. Customer experiences prioritize discovery, saved items, checkout, order transparency and support. Merchant experiences prioritize authorized operations, relationships and actionable analytics. Administrative experiences prioritize safe decisions and evidence. All must use coherent design foundations and accessible interactions.
 
+## Future intent-driven commercial discovery
+
+Quincestone's approved long-term research direction includes organic intent-driven product discovery, trustworthy product suitability, merchant demand intelligence and potentially clearly labeled sponsored commerce. Organic eligibility and recommendation truth must remain independent of payment. Advertising campaigns, targeting, billing and attribution are not live or authorized by this architecture decision.
+
+See [QS-ADS-001](docs/QS-ADS-001-intent-commerce-governance.md) for product ownership, privacy, disclosure, consent, fraud controls and dependency-ordered release gates. The immediate priority remains completion of Shop, Business, Core and Admin operating journeys.
+
 ## Intelligence and responsible AI
 
 Intelligence supports demand understanding, semantic discovery, recommendations, market research, supplier and sourcing intelligence, pricing analysis, customer assistance, inventory forecasting, fraud indicators, workflow automation and business decision support where approved.
@@ -244,6 +250,12 @@ These are enduring readiness gates, not a replacement roadmap or a claim that st
 | H — Intelligent commerce | Demand, product, supplier and business intelligence; governed automation |
 | I — Enterprise and global | Regional commerce, localization, partnerships and approved integrations |
 | J — Advanced ecosystem | Only after validated demand, approved specifications, sustainable economics, security, legal and operational readiness |
+
+## QS-ONE-001 — One Quincestone build and completion governance
+
+Quincestone's consolidation target is one institution with distinct Corporate, Shop, App (Personal and authorized Business), Deals, API and Admin surfaces, governed Core and one canonical backend. Preserve existing source and data; progressively consolidate overlapping identity, navigation, contracts and UI without restarting the estate.
+
+Every assigned unit must deliver its complete customer outcome, not merely a commit. Engineering must repair quality, accessibility, security, usability and operational defects within authorized scope and verify the exact final source, independent acceptance and intended runtime before reporting PASS. See the [canonical complete-work contract](docs/QS-ONE-001-consolidation-and-completion-governance.md) and [application dependency register](docs/QS-ONE-001-dependency-register.md). Neither document authorizes a broad production merge or live financial operations.
 
 ## Definition of done and production readiness
 

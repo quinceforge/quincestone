@@ -116,6 +116,14 @@ flowchart TB
 
 Agreement, transaction and payment states are server-authoritative. A checkout redirect is not payment proof.
 
+## Future commercial discovery and intent intelligence — QS-ADS-001
+
+Quincestone may develop organic intent-driven product discovery across Shop, Business and Edge. Its first obligation is useful, eligible recommendations based on actual customer needs, verified catalogue records and authorized operational context. Advertising monetization is deferred until Shop purchase, Business customer-to-outcome and Admin merchant governance are independently accepted.
+
+A future sponsored-commerce capability must separate organic ranking from paid selection; require clear disclosure, merchant/product eligibility, consent-aware measurement, idempotent delivery receipts and platform-only policy review. No advertiser may receive private conversations or customer identity without appropriate lawful authorization. This approved architecture is not a live Ads product or authority to charge advertisers.
+
+See [QS-ADS-001 governance](QS-ADS-001-intent-commerce-governance.md). Keep Neptlium and Pectran data and product authority separate.
+
 ## Provider boundary
 
 ```mermaid

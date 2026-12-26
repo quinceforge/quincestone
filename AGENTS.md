@@ -29,6 +29,16 @@ These rules apply repository-wide. More specific application instructions may ad
 - Enforce price, payment, agreement, workspace, review and action state at server/database boundaries.
 - Consequential workflows require explicit policy, sufficient authority, idempotency, audit evidence and Human Review where required.
 
+## QS-ONE-001 — Complete-work engineering governance
+
+Follow [the canonical complete-work contract](docs/QS-ONE-001-consolidation-and-completion-governance.md) and [dependency register](docs/QS-ONE-001-dependency-register.md). Define the assigned end-to-end outcome, scope, environment, dependencies and acceptance gates before editing. Improve inadequate implementation within authorized scope instead of shipping a literal but poor result.
+
+Never declare PASS before exact-final-SHA build, lint, typecheck and applicable database, security, responsive and runtime checks; independent Artemis evidence and human acceptance; and verified production deployment where authorized. A queued, failed or missing check is not a pass. Report PARTIAL PASS or BLOCKED with evidence rather than fabricating completion. Preserve existing product, tenant, payment, publication and production authorization boundaries.
+
+## QS-ADS-001 commercial discovery guardrails
+
+The [intent-driven commerce specification](docs/QS-ADS-001-intent-commerce-governance.md) is approved strategic direction, not authorization to launch advertising. Organic discovery and product suitability must not be manipulated by sponsorship. Do not serve sponsored placements, create advertiser campaigns, charge fees, target sensitive attributes or share private conversations with advertisers without separately approved implementation, privacy and legal review. Preserve Shop, Business, Edge, Admin and Core ownership and all existing publication/payment gates. Treat future capability claims as PROPOSED until independently verified.
+
 ## Engineering workflow
 
 Follow: **inspect reality → define authority → model state → implement vertically → verify evidence → document truth → release safely → learn from outcomes**.
