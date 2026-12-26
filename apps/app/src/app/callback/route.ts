@@ -1,5 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
-import { authEntryHref, safeAuthenticatedNext } from "@/lib/auth-return";
+import { createClient } from "../../lib/supabase/server";
+import { authEntryHref, safeAuthenticatedNext } from "../../lib/auth-return";
 
 function redirectWithinApp(location: string) {
   return new Response(null, {
@@ -21,7 +21,11 @@ export async function GET(request: Request) {
 
   if (!code) return failed("missing_callback_code");
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) return failed("callback_failed");
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  // The caller-controlled purpose only selects navigation; it cannot establish a session.
+  // Require a complete, identity-consistent receipt from the provider before success.
+  if (error || !data?.session || !data.user || data.session.user?.id !== data.user.id) {
+    return failed("callback_failed");
+  }
   return redirectWithinApp(recovery ? authEntryHref("/update-password", next) : next);
 }
