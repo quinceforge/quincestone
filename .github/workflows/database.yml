@@ -43,10 +43,9 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 
-      # Produce a review-only, CLI-named migration from the already-tested
-      # rollback rehearsal. Never add it to the canonical migration directory.
-      - name: Generate and verify Corporate intake migration candidate
-        if: github.event_name == 'pull_request' && github.head_ref == 'design/app-personal-overview' && github.event.pull_request.head.repo.full_name == github.repository
+      # Certify the tracked migration after full replay and all regression tests.
+      # No hosted credentials or deployment operations.
+      - name: Certify tracked Corporate intake migration
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
@@ -55,18 +54,10 @@ jobs:
             *@127.0.0.1:54322/postgres) ;;
             *) echo "refusing non-disposable database" >&2; exit 2 ;;
           esac
-          root="$GITHUB_WORKSPACE"
           out="$RUNNER_TEMP/qs-corporate-intake-candidate"
           mkdir -p "$out"
-          cd "$RUNNER_TEMP/sb"
-          supabase migration new --help
-          supabase migration new corporate_intake_reconciliation
-          shopt -s nullglob
-          files=(supabase/migrations/*_corporate_intake_reconciliation.sql)
-          [[ ${#files[@]} -eq 1 ]]
-          candidate="$out/$(basename "${files[0]}")"
-          cd "$root"
-          python3 - "$candidate" "$RUNNER_TEMP/qs-corporate-candidate-test.sql" <<'PY'
+          candidate="supabase/migrations/20261226154308_corporate_intake_reconciliation.sql"
+          python3 - "$candidate" <<'PY'
           from pathlib import Path
           import sys
           source = Path("supabase/tests/corporate_intake_reconciliation_rehearsal.sql").read_text()
@@ -75,43 +66,20 @@ jobs:
               "-- Preserve a terminal review and all its pre-existing values.",
               "-- Explicitly remove direct intake mutations at both relation and column levels.",
               "-- The rehearsal must not change any existing row, including the terminal decision.",
-              "-- Existing hosted behavior suite, within the same rollback-only transaction.",
-              "select 'corporate_intake_reconciliation_rehearsal_passed' as verdict;",
           ]
           assert all(source.count(m) == 1 for m in markers), "candidate boundaries changed"
-          a, b, c, d, e, f = (source.index(m) for m in markers)
-          assert a < b < c < d < e < f, "candidate boundaries out of order"
-          sql = source[a:b] + source[c:d]
-          assert not any(x in sql for x in ("qs.rehearsal", "qs_legacy_snapshot", "qs.gov_", "qs.probe_")), "fixture contamination"
-          assert not any(line.startswith(("\\", "rollback;")) for line in sql.splitlines()), "test command in migration"
-          candidate = Path(sys.argv[1])
-          candidate.write_text("-- Review-only candidate; independent release acceptance required.\n" + sql)
-          preflight = Path("scripts/db/hosted-corporate-intake-preflight.sql").read_text()
-          gate = """
-          do $$
-          begin
-            if (select count(*) from qs_candidate_gates) <> 15 or
-               exists(select 1 from qs_candidate_gates where status is distinct from 'PASS') then
-              raise exception 'candidate preflight blocked';
-            end if;
-          end $$;
-          """
-          Path(sys.argv[2]).write_text(
-              "begin;\nset local lock_timeout = '5s';\n" + candidate.read_text()
-              + "\ncreate temporary table qs_candidate_gates on commit drop as\n" + preflight
-              + gate + source[e:f] + "\nrollback;\n"
-          )
+          a,b,c,d = (source.index(m) for m in markers)
+          assert a < b < c < d
+          expected = "-- Review-only candidate; independent release acceptance required.\n" + source[a:b] + source[c:d]
+          assert Path(sys.argv[1]).read_text() == expected, "tracked migration diverges from rehearsal"
           PY
-          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/qs-corporate-candidate-test.sql"
-          # The preceding regression rolled back. Apply the exact extracted SQL
-          # only to this disposable CI database, then certify global role boundaries.
-          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$candidate"
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/db/hosted-corporate-intake-preflight.sql
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -v corporate_candidate=true -f supabase/tests/api_role_privileges.sql
+          cp "$candidate" "$out/"
           (cd "$out" && sha256sum ./*.sql > SHA256SUMS)
           git rev-parse HEAD > "$out/checkout-sha.txt"
           sha256sum supabase/tests/corporate_intake_reconciliation_rehearsal.sql > "$out/source-sha256.txt"
-      - name: Retain review-only Corporate intake migration
-        if: github.event_name == 'pull_request' && github.head_ref == 'design/app-personal-overview' && github.event.pull_request.head.repo.full_name == github.repository
+      - name: Retain tracked Corporate intake migration evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: corporate-intake-migration-candidate

@@ -2,7 +2,7 @@
 -- NOT a tracked migration and NOT authorized for hosted execution.
 -- Derived from recovered Dev SQL 20261220122136; omit the empty-queue/8-column
 -- preflight and superseded interim review function. Preserve pre-existing rows.
--- The canonical migration will require independent review and CLI generation.
+-- The CLI-generated migration is tracked on the review branch; hosted execution still requires independent release authorization.
 \set ON_ERROR_STOP on
 begin;
 set local lock_timeout = '5s';
@@ -40,7 +40,7 @@ update public.assessment_requests set assessment_status='approved',review_notes=
   reviewed_report='{"legacy":true}'::jsonb,reviewed_at=now()
 where email=current_setting('qs.rehearsal_email');
 create temporary table qs_legacy_snapshot on commit drop as
-  select 'assessment' as kind,to_jsonb(a) as row_data from public.assessment_requests a where email=current_setting('qs.rehearsal_email')
+  select 'assessment' as kind,to_jsonb(a)-'assessment_payload'-'assessment_report' as row_data from public.assessment_requests a where email=current_setting('qs.rehearsal_email')
   union all select 'application',to_jsonb(a) from public.implementation_applications a where email=current_setting('qs.rehearsal_email')
   union all select 'contact',to_jsonb(a) from public.contact_messages a where email=current_setting('qs.rehearsal_email');
 

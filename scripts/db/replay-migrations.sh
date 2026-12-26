@@ -37,6 +37,11 @@ if [[ "$phase" == all || "$phase" == migrations ]]; then
   done
   count=0
   for f in "$root"/supabase/migrations/*.sql; do
+    if [[ "$(basename "$f")" == "20261226154308_corporate_intake_reconciliation.sql" ]]; then
+      # Prove preservation and behavior against the actual pre-migration schema.
+      echo "pre-migration Corporate intake rehearsal"
+      psql_run -f "$root/supabase/tests/corporate_intake_reconciliation_rehearsal.sql"
+    fi
     echo "migration  $(basename "$f")"
     psql_run --single-transaction -f "$f"
     count=$((count + 1))

@@ -5,7 +5,7 @@
 begin;
 \if :{?corporate_candidate}
 \else
-\set corporate_candidate false
+\set corporate_candidate true
 \endif
 select set_config('qs.test.corporate_candidate', :'corporate_candidate', true);
 
@@ -45,9 +45,9 @@ begin
   if v is not null then raise exception 'SECURITY DEFINER without search_path: %', v; end if;
 end $$;
 
--- 4. Default: no callable anonymous SECURITY DEFINER RPCs.
--- Only the explicit post-candidate CI mode permits two exact Corporate intake
--- signatures. Require both, with empty search_path and no PUBLIC EXECUTE.
+-- 4. The tracked Corporate migration permits only two exact anonymous SECURITY
+-- DEFINER signatures. Require both, with empty search_path and no PUBLIC EXECUTE.
+-- Explicit false mode is retained for pre-migration baseline checks.
 -- Trigger functions cannot be called directly.
 do $$
 declare v text;
