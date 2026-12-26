@@ -1,5 +1,15 @@
 :root {
   /* QVS 3.0 — Premium Design System Family · canonical lock */
+  --qs-absolute-black: #080808;
+  --qs-architectural-white: #FAFAFA;
+  --qs-brand-graphite: #25272B;
+  --qs-deep-oxide: #263A35;
+  --qs-titanium: #8D9196;
+  --qs-platinum: #DCE0E4;
+  --qs-deep-navy: #101C2C;
+  --qs-chalk: #F5F2E9;
+  --qs-pure-white: #FFFFFF;
+  --qs-mineral: #DFE8E1;
   --qs-stone-0: #ffffff;
   --qs-stone-25: #fcfbf8;
   --qs-stone-50: #f7f5f0;
@@ -294,4 +304,29 @@
     --qs-motion-confirm: 0ms;
     --qs-motion-reconcile: 0ms;
   }
+}
+
+/* App account surfaces opt in together so foregrounds and backgrounds travel as a pair. */
+[data-theme="quincestone-app"] {
+  color-scheme: dark;
+  --qs-bg-canvas: var(--qs-absolute-black);
+  --qs-bg-subtle: var(--qs-brand-graphite);
+  --qs-bg-surface: var(--qs-brand-graphite);
+  --qs-bg-raised: var(--qs-brand-graphite);
+  --qs-bg-elevated: var(--qs-brand-graphite);
+  --qs-text-primary: var(--qs-architectural-white);
+  --qs-text-secondary: var(--qs-platinum);
+  --qs-text-muted: var(--qs-titanium);
+  --qs-text-inverse: var(--qs-absolute-black);
+  --qs-brand-background: var(--qs-bg-canvas);
+  --qs-brand-surface: var(--qs-bg-surface);
+  --qs-brand-text-primary: var(--qs-text-primary);
+  --qs-brand-text-secondary: var(--qs-text-secondary);
+  --qs-brand-text-muted: var(--qs-text-muted);
+  --qs-brand-text-inverse: var(--qs-text-inverse);
+  --qs-border-default: var(--qs-brand-graphite);
+  --qs-border-strong: var(--qs-titanium);
+  --qs-brand-border: var(--qs-border-default);
+  --qs-brand-border-strong: var(--qs-border-strong);
+  --qs-brand-focus: var(--qs-platinum);
 }

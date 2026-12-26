@@ -1,8 +1,8 @@
-# Quincestone Visual System 2.0
+# Quincestone Visual System — canonical token authority
 
 ## Status
 
-QVS 2.0 is the canonical visual architecture for Quincestone.
+The runtime visual architecture is the single token authority in `brand.css` (QVS 3.0 compatibility roles). The owner-approved [QDS 1.0 creative master](QDS_1_MASTER.md#locked-palette--latest-owner-correction) supplies the latest identity and palette direction. QS-BUILD-007.1 introduces its approved neutral primitives and an explicit App account/Business/Auth theme; it does not retire legacy roles or certify migration of other surfaces.
 
 `packages/config/src/brand.css` is the single visual token authority. Applications may define surface-specific composition, but they must not create competing palettes, typography scales, motion systems, spacing scales, or control geometry.
 
@@ -27,7 +27,7 @@ QVS communicates intelligence, precision, trust, calm, authority, commerce, infr
 
 The signature is:
 
-**Warm ivory. Deep carbon. Mineral teal. Editorial scale. Operational precision. Thin structural lines. Restrained geometry. Clear hierarchy. Intelligent motion. Calm authority.**
+**Absolute Black #080808. Architectural White #FAFAFA. Titanium #8D9196. Platinum #DCE0E4. Graphite #25272B. Deep Oxide #263A35. Editorial scale. Operational precision. Thin structural lines. Restrained geometry. Clear hierarchy. Intelligent motion. Calm authority.** Existing warm/teal functional and compatibility roles remain for unmigrated consumers; they are not the new primary corporate palette.
 
 Do not introduce crypto aesthetics, neon, glassmorphism, decorative dashboards, generic SaaS feature-card grids, rainbow/AI gradients, fake metrics, fabricated reviews/urgency, or animation without communicative purpose.
 
@@ -55,7 +55,7 @@ Semantic categories:
 - `--qs-motion-*`
 - `--qs-control-*`
 
-Legacy aliases remain mapped to QVS 2.0 during migration. They are compatibility shims, not a second system.
+Legacy aliases remain mapped to the existing compatibility roles during migration. They are compatibility shims, not a second system.
 
 ### Do
 
@@ -471,7 +471,7 @@ Visual variant does not dictate semantic HTML. `Heading as="h1" variant="display
 
 ## Migration policy
 
-Legacy tokens such as `--qs-ivory`, `--qs-carbon`, `--qs-teal`, `--qs-graphite`, `--qs-stone`, `--qs-mist`, `--qs-amber`, `--qs-ink`, `--qs-muted`, `--qs-paper`, `--qs-line`, `--qs-green`, and `--qs-deep` remain mapped to QVS 2.0 while consumers migrate.
+Legacy tokens such as `--qs-ivory`, `--qs-carbon`, `--qs-teal`, `--qs-graphite`, `--qs-stone`, `--qs-mist`, `--qs-amber`, `--qs-ink`, `--qs-muted`, `--qs-paper`, `--qs-line`, `--qs-green`, and `--qs-deep` remain mapped to the existing compatibility roles while consumers migrate.
 
 Migration order:
 
@@ -489,3 +489,8 @@ Never break production for token purity.
 Use the approved Quincestone interlock and the existing custom Quincestone lettering. The production source is [brand-geometry.json](../packages/ui/src/brand-geometry.json), consumed by [the shared wordmark and emblem components](../packages/ui/src/brand-signature.tsx). Use Architectural White (`#FAFAFA`) on Absolute Black (`#080808`) for fixed-background icons. Use the white or black transparent asset on backgrounds with sufficient contrast.
 
 The [brand asset folder](../packages/ui/brand-assets/) contains emblem and wordmark SVGs and transparent PNGs, a multi-size ICO, Apple touch and web app icons, a maskable icon, a square profile image and a social card. Run `node scripts/build-brand-assets.mjs` with Inkscape and ImageMagick 7 to regenerate the exports and app copies. Verify the Corporate web manifest and each interactive app's favicon and Apple icon in its own preview. Check that App and compatibility Account serve icon routes to signed-out visitors. The legacy Account remains a compatibility surface.
+
+
+## QS-BUILD-007.1 App activation candidate
+
+The opt-in `[data-theme="quincestone-app"]` maps canvas, surface, text, border and focus roles to the locked neutral primitives. No global semantic role is overwritten for other products. Existing approved production identity assets from PR #201 are retained; candidate review-only assets and Corporate navigation changes from PR #192 remain outside this App release. The QDS creative typography direction is retained in its master; the existing runtime font loaders and fallback stack are not globally replaced until font delivery, licensing, and rendered parity are verified. Independent exact-head checks and hosted Dev journeys must pass before release.

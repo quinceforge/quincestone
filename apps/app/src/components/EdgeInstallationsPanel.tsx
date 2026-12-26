@@ -1,10 +1,11 @@
 "use client";
 
+import { workspaceApiPath } from "@/lib/business-navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Installation = { id:string; name:string; public_installation_key:string; channel_type:string; status:"active"|"disabled"|"revoked"; allowed_origins:string[]; created_at:string; updated_at:string; revoked_at:string|null; last_activity_at:string|null };
 
-export function EdgeInstallationsPanel({ assetUrl, gatewayUrl }: { assetUrl: string; gatewayUrl: string }) {
+export function EdgeInstallationsPanel({ assetUrl, gatewayUrl, workspace }: { assetUrl: string; gatewayUrl: string; workspace?: string }) {
   const [items, setItems] = useState<Installation[]>([]);
   const [canManage, setCanManage] = useState(false);
   const [name, setName] = useState("");
@@ -13,9 +14,9 @@ export function EdgeInstallationsPanel({ assetUrl, gatewayUrl }: { assetUrl: str
   const [busy, setBusy] = useState(false);
   const ready = Boolean(assetUrl && gatewayUrl);
 
-  useEffect(() => { void (async () => { const response = await fetch("/api/edge/installations", { cache:"no-store" }); const body = await response.json(); if(response.ok){ setItems(body.installations); setCanManage(body.canManage); } else setNotice(body?.error?.message ?? "Installations could not be loaded."); })(); }, []);
-  async function create(event: FormEvent) { event.preventDefault(); setBusy(true); setNotice(""); try { const response=await fetch("/api/edge/installations",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name,channel_type:"website",allowed_origins:origins.split(/\s+/).filter(Boolean)})}); const body=await response.json(); if(!response.ok) throw new Error(body?.error?.message ?? "Creation failed."); setItems((current)=>[body.installation,...current]); setName(""); setOrigins(""); setNotice("Installation created."); } catch(error){setNotice(error instanceof Error?error.message:"Creation failed.");} finally{setBusy(false);} }
-  async function status(item: Installation, next:"active"|"disabled"|"revoked") { if(next==="revoked"&&!window.confirm("Revoke this installation permanently? New public submissions will stop.")) return; setBusy(true); setNotice(""); try{const response=await fetch(`/api/edge/installations/${item.id}`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:next})}); const body=await response.json(); if(!response.ok) throw new Error(body?.error?.message??"Update failed."); setItems((current)=>current.map((value)=>value.id===item.id?body.installation:value)); setNotice(`Installation ${next}.`);}catch(error){setNotice(error instanceof Error?error.message:"Update failed.");}finally{setBusy(false);} }
+  useEffect(() => { void (async () => { const response = await fetch(workspaceApiPath("/api/edge/installations", workspace), { cache:"no-store" }); const body = await response.json(); if(response.ok){ setItems(body.installations); setCanManage(body.canManage); } else setNotice(body?.error?.message ?? "Installations could not be loaded."); })(); }, [workspace]);
+  async function create(event: FormEvent) { event.preventDefault(); setBusy(true); setNotice(""); try { const response=await fetch(workspaceApiPath("/api/edge/installations", workspace),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name,channel_type:"website",allowed_origins:origins.split(/\s+/).filter(Boolean)})}); const body=await response.json(); if(!response.ok) throw new Error(body?.error?.message ?? "Creation failed."); setItems((current)=>[body.installation,...current]); setName(""); setOrigins(""); setNotice("Installation created."); } catch(error){setNotice(error instanceof Error?error.message:"Creation failed.");} finally{setBusy(false);} }
+  async function status(item: Installation, next:"active"|"disabled"|"revoked") { if(next==="revoked"&&!window.confirm("Revoke this installation permanently? New public submissions will stop.")) return; setBusy(true); setNotice(""); try{const response=await fetch(workspaceApiPath(`/api/edge/installations/${item.id}`, workspace),{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:next})}); const body=await response.json(); if(!response.ok) throw new Error(body?.error?.message??"Update failed."); setItems((current)=>current.map((value)=>value.id===item.id?body.installation:value)); setNotice(`Installation ${next}.`);}catch(error){setNotice(error instanceof Error?error.message:"Update failed.");}finally{setBusy(false);} }
   const configured = useMemo(()=>ready?"Installation code is ready to copy.":"Set NEXT_PUBLIC_EDGE_ASSET_URL and NEXT_PUBLIC_EDGE_GATEWAY_URL before publishing installation code.",[ready]);
   function snippet(item: Installation){return `<script src="${assetUrl}" data-endpoint="${gatewayUrl}" data-installation="${item.public_installation_key}" data-business-name="YOUR BUSINESS NAME" defer></script>`;}
   return <div className="edge-installations">
