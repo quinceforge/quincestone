@@ -103,6 +103,10 @@ jobs:
           )
           PY
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/qs-corporate-candidate-test.sql"
+          # The preceding regression rolled back. Apply the exact extracted SQL
+          # only to this disposable CI database, then certify global role boundaries.
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$candidate"
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -v corporate_candidate=true -f supabase/tests/api_role_privileges.sql
           (cd "$out" && sha256sum ./*.sql > SHA256SUMS)
           git rev-parse HEAD > "$out/checkout-sha.txt"
           sha256sum supabase/tests/corporate_intake_reconciliation_rehearsal.sql > "$out/source-sha256.txt"
