@@ -617,5 +617,122 @@ begin
   if (select count(*) from public.assessment_requests where email=e and assessment_status='human_review')<>1 then raise exception 'assessment count/status mismatch'; end if;
 end $$;
 select 'corporate_intake_behavior_passed' as verdict;
+
+-- Governed pilot intake: exercise actual API roles, invitation binding and
+-- terminal decisions. All identities and receipts are synthetic and rolled back.
+do $
+declare a uuid:=gen_random_uuid(); u uuid:=gen_random_uuid(); r uuid:=gen_random_uuid();
+begin
+  perform set_config('qs.gov_actor',a::text,true);
+  perform set_config('qs.gov_user',u::text,true);
+  perform set_config('qs.gov_request',r::text,true);
+  perform set_config('qs.gov_email','qs-governed-'||r::text||'@example.invalid',true);
+  insert into auth.users(id,email,aud,role) values
+    (a,'qs-governed-actor-'||a::text||'@example.invalid','authenticated','authenticated'),
+    (u,'qs-governed-user-'||u::text||'@example.invalid','authenticated','authenticated');
+  insert into public.platform_admins(user_id,role,active) values(a,'admin',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+end $;
+set local role authenticated;
+do $
+begin
+  begin
+    perform public.issue_discovery_pilot_invite(current_setting('qs.gov_email'),true,false);
+    raise exception 'ordinary user issued invitation';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.decide_assessment_review(current_setting('qs.gov_request')::uuid,'approved',null,null);
+    raise exception 'ordinary user decided assessment';
+  exception when insufficient_privilege then null; end;
+end $;
+reset role;
+do $ begin
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('qs.gov_actor'),'role','authenticated')::text,true);
+end $;
+set local role authenticated;
+do $
+declare token text;
+begin
+  token:=public.issue_discovery_pilot_invite(current_setting('qs.gov_email'),true,false);
+  if token is null or length(token)<>64 then raise exception 'missing invitation'; end if;
+  perform set_config('qs.gov_token',token,true);
+  begin
+    perform public.issue_discovery_pilot_invite(current_setting('qs.gov_email'),true,false);
+    raise exception 'duplicate active invitation issued';
+  exception when sqlstate 'PT409' then null; end;
+end $;
+reset role;
+do $ begin
+  perform set_config('request.jwt.claims','{}',true);
+end $;
+set local role anon;
+do $
+declare r uuid:=current_setting('qs.gov_request')::uuid; token text:=current_setting('qs.gov_token');
+  p jsonb; receipt uuid;
+begin
+  p:=jsonb_build_object('consent',true,'name','Synthetic QA','email',current_setting('qs.gov_email'),
+    'company','Synthetic QA Business','website','',
+    'review',jsonb_build_object('kind','discovery_readiness_v1','observations',
+      (select jsonb_agg(jsonb_build_object('key',k,'state','not_assessed','evidence','') order by k)
+       from unnest(array['identity','products','policies','offers','access','market','visibility']) k),
+      'feed',jsonb_build_object('status','not_assessed','rows',0,'validRows',0)));
+  begin
+    perform public.submit_discovery_readiness(r,p||jsonb_build_object('email','wrong@example.invalid'),token);
+    raise exception 'invitation accepted different email';
+  exception when sqlstate 'PT403' then null; end;
+  receipt:=public.submit_discovery_readiness(r,p,token);
+  if receipt is distinct from r then raise exception 'wrong pilot receipt'; end if;
+  if public.submit_discovery_readiness(r,p,token) is distinct from r then raise exception 'retry receipt mismatch'; end if;
+  begin
+    perform public.submit_discovery_readiness(gen_random_uuid(),p,token);
+    raise exception 'invitation accepted second request';
+  exception when sqlstate 'PT403' then null; end;
+  begin
+    perform public.submit_discovery_readiness(r,p||jsonb_build_object('name','Changed QA'),token);
+    raise exception 'changed replay accepted';
+  exception when sqlstate '22023' then null; end;
+end $;
+reset role;
+do $ begin
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('qs.gov_user'),'role','authenticated')::text,true);
+end $;
+set local role authenticated;
+do $
+declare r uuid:=current_setting('qs.gov_request')::uuid;
+begin
+  if exists(select 1 from public.assessment_requests where id=r) then raise exception 'ordinary user saw review'; end if;
+  begin
+    perform public.decide_assessment_review(r,'approved','QA',null);
+    raise exception 'ordinary user decided existing assessment';
+  exception when insufficient_privilege then null; end;
+end $;
+reset role;
+do $ begin
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('qs.gov_actor'),'role','authenticated')::text,true);
+end $;
+set local role authenticated;
+do $
+declare r uuid:=current_setting('qs.gov_request')::uuid; first_result public.assessment_requests; replay public.assessment_requests;
+begin
+  if not exists(select 1 from public.assessment_requests where id=r and assessment_status='human_review') then raise exception 'operator cannot see pending assessment'; end if;
+  first_result:=public.decide_assessment_review(r,'approved','Synthetic decision','{"qa":true}'::jsonb);
+  replay:=public.decide_assessment_review(r,'approved','Synthetic decision','{"qa":true}'::jsonb);
+  if first_result.assessment_status is distinct from 'approved' or first_result.reviewed_by is distinct from current_setting('qs.gov_actor')::uuid
+    or to_jsonb(first_result) is distinct from to_jsonb(replay) then raise exception 'decision replay mismatch'; end if;
+  begin
+    perform public.decide_assessment_review(r,'rejected','Different decision',null);
+    raise exception 'terminal review changed';
+  exception when sqlstate '55000' then null; end;
+end $;
+reset role;
+do $
+declare r uuid:=current_setting('qs.gov_request')::uuid; a uuid:=current_setting('qs.gov_actor')::uuid;
+begin
+  if (select count(*) from public.assessment_requests where id=r and assessment_status='approved' and reviewed_by=a)<>1 then raise exception 'decision persistence mismatch'; end if;
+  if (select count(*) from public.platform_audit_events where actor_user_id=a and resource_id=r::text and action='assessment.review.approved')<>1 then raise exception 'duplicate or missing decision audit'; end if;
+  if (select count(*) from private.discovery_pilot_invites where bound_request_id=r and used_at is not null)<>1 then raise exception 'invitation consumption mismatch'; end if;
+end $;
+select 'corporate_governed_intake_passed' as verdict;
+
 select 'corporate_intake_reconciliation_rehearsal_passed' as verdict;
 rollback;
