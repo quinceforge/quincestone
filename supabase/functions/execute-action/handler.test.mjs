@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyExecutionFailure, createExecutorHandler } from "./handler.mjs";
+import { calendarEventId, classifyExecutionFailure, createExecutorHandler } from "./handler.mjs";
 
 const key = "test-only-service-role-credential";
 const id = "01234567-89ab-4cde-8fab-0123456789ab";
@@ -78,7 +78,7 @@ test("ambiguous provider request errors require reconciliation", () => {
 });
 test("definitive auth and quota errors retain the retryable contract", () => {
   for (const code of ["GOOGLE_AUTH_FAILED", "GOOGLE_RATE_LIMITED"]) {
-    assert.deepEqual(classifyExecutionFailure(code, true, null), { status: "retryable", retryable: true, reconciliation: true });
+    assert.deepEqual(classifyExecutionFailure(code, true, null), { status: "retryable", retryable: true, reconciliation: false });
   }
 });
 test("pre-dispatch invalid parameters remain failed", () => {
@@ -119,4 +119,25 @@ test("original failure is preserved and deadline cleared", async () => {
   }, 10), err => err === failure);
   await new Promise(resolve => setTimeout(resolve, 30));
   assert.equal(observed.aborted, false);
+});
+
+test("stable provider ID matches Calendar constraints and execution identity", () => {
+  const expected = "qs0123456789ab4cde8fab0123456789ab";
+  assert.equal(calendarEventId(id), expected);
+  assert.equal(calendarEventId(id.toUpperCase()), expected);
+  assert.match(expected, /^[0-9a-v]{5,1024}$/);
+  assert.notEqual(calendarEventId("01234567-89ab-4cde-8fab-0123456789ac"), expected);
+  for (const invalid of [null, "", "not-a-uuid", "-".repeat(36)]) {
+    assert.throws(() => calendarEventId(invalid), /INVALID_EXECUTION_ID/);
+  }
+});
+
+test("provider reference mismatch and ambiguous dispatch are never retried", () => {
+  for (const code of ["PROVIDER_REFERENCE_MISMATCH", "GOOGLE_UNAVAILABLE", "AbortError"]) {
+    assert.deepEqual(classifyExecutionFailure(code, true, null), { status: "unknown", retryable: false, reconciliation: true });
+  }
+  assert.deepEqual(classifyExecutionFailure("PROVIDER_REFERENCE_MISMATCH", true, "unexpected-id"), { status: "unknown", retryable: false, reconciliation: true });
+});
+test("pre-dispatch auth failure is retryable without reconciliation", () => {
+  assert.deepEqual(classifyExecutionFailure("GOOGLE_AUTH_FAILED", false, null), { status: "retryable", retryable: true, reconciliation: false });
 });

@@ -55,5 +55,14 @@ export function classifyExecutionFailure(code, providerAttempted, providerRefere
     return { status: "unknown", retryable: false, reconciliation: true };
   }
   const retryable = ["GOOGLE_AUTH_FAILED", "GOOGLE_RATE_LIMITED"].includes(code);
-  return { status: retryable ? "retryable" : "failed", retryable, reconciliation: retryable };
+  return { status: retryable ? "retryable" : "failed", retryable, reconciliation: false };
+}
+
+// A stable provider event identifier is derived from the already-authorized
+// execution UUID. It is not a claim that Google has created the event.
+export function calendarEventId(executionId) {
+  if (typeof executionId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(executionId)) {
+    throw new Error("INVALID_EXECUTION_ID");
+  }
+  return "qs" + executionId.replaceAll("-", "").toLowerCase();
 }
