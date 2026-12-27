@@ -15,7 +15,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: { code: "forbidden", message: "Only workspace owners and admins can make human-review decisions." } }, { status: 403 });
   }
 
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = rawId.toLowerCase();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return NextResponse.json({ error: { code: "review_required", message: "A valid review id is required." } }, { status: 400 });
   }
