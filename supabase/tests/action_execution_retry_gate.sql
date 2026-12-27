@@ -1,6 +1,12 @@
 -- Verify the hosted retry gate without dispatching a provider request.
 \set ON_ERROR_STOP on
 begin;
+-- Also certify the service failure/retry path under the proposed least-privilege
+-- event-helper boundary. The transaction restores the original grant on rollback.
+revoke execute on function private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb) from authenticated;
+do $$ begin
+ if has_function_privilege('authenticated','private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb)','EXECUTE') or has_function_privilege('anon','private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb)','EXECUTE') or not has_function_privilege('service_role','private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb)','EXECUTE') then raise exception 'event helper privilege boundary failed'; end if;
+end $$;
 insert into auth.users (id,email) values ('e7100000-0000-4000-8000-000000000001','retry-gate-owner@example.invalid');
 insert into public.workspaces (id,name,slug,created_by) values ('e7100000-0000-4000-8000-0000000000a1','Retry Gate Test','qs-retry-gate-test','e7100000-0000-4000-8000-000000000001');
 insert into public.action_executions (id,workspace_id,action_type,provider,status,idempotency_key,parameters_hash,attempt_count) values
