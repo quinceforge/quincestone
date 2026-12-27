@@ -46,6 +46,26 @@ with rpc(signature, public_intake) as (
   from (values ('assessment_intake_quota'),('discovery_pilot_invites')) n(name)
   left join pg_class c on c.oid=to_regclass('private.'||n.name)
   union all
+  -- RLS does not govern TRUNCATE or REFERENCES. Check effective relation and
+  -- column privileges, including inherited grants, on all intake/authority tables.
+  select 'exact client boundary: '||t.relation_name,
+    coalesce(c.relrowsecurity and not exists (
+      select 1 from (values ('anon'),('authenticated')) r(role_name)
+      where has_any_column_privilege(r.role_name,c.oid,'INSERT')
+         or has_any_column_privilege(r.role_name,c.oid,'UPDATE')
+         or has_any_column_privilege(r.role_name,c.oid,'REFERENCES')
+         or has_table_privilege(r.role_name,c.oid,'DELETE')
+         or has_table_privilege(r.role_name,c.oid,'TRUNCATE')
+         or has_table_privilege(r.role_name,c.oid,'TRIGGER')
+         or case when t.relation_name='public.assessment_requests' and r.role_name='authenticated'
+                 then not has_table_privilege(r.role_name,c.oid,'SELECT')
+                 else has_any_column_privilege(r.role_name,c.oid,'SELECT') end
+    ),false)
+  from (values ('public.assessment_requests'),('public.implementation_applications'),
+    ('public.contact_messages'),('public.platform_admins'),('public.platform_audit_events'),
+    ('private.assessment_intake_quota'),('private.discovery_pilot_invites')) t(relation_name)
+  left join pg_class c on c.oid=to_regclass(t.relation_name)
+  union all
   select 'assessment column: '||n.name, exists (select 1 from pg_attribute a
     where a.attrelid=to_regclass('public.assessment_requests') and a.attname=n.name and a.attnum>0 and not a.attisdropped)
   from (values ('assessment_payload'),('assessment_report'),('reviewed_report')) n(name)

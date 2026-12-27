@@ -85,6 +85,20 @@ if [[ "$phase" == all || "$phase" == tests ]]; then
     printf '%s\n' "${parity:-}" >&2
     failed=$((failed + 1))
   fi
+  # Preflight includes effective privilege checks that RLS/policy checks alone
+  # cannot establish (for example TRUNCATE, REFERENCES, and operator SELECT).
+  if preflight="$(psql_run --single-transaction -A -t -F '|' -f "$root/scripts/db/hosted-corporate-intake-preflight.sql")" &&
+    printf '%s\n' "$preflight" | awk -F '|' '
+      NF != 2 || $1 == "" || $2 != "PASS" || seen[$1]++ { bad=1 }
+      END { exit (bad || NR != 22) }
+    '; then
+    echo "pass       corporate intake release preflight (22 gates)"
+    passed=$((passed + 1))
+  else
+    echo "FAIL       corporate intake release preflight"
+    printf '%s\n' "${preflight:-}" >&2
+    failed=$((failed + 1))
+  fi
   echo "sql tests: $passed passed, $failed failed"
   [[ $failed -eq 0 ]]
 fi
