@@ -19,6 +19,47 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Verify disposable replay guard without database access
+        run: |
+          set -euo pipefail
+          sandbox="$(mktemp -d)"
+          trap 'rm -rf -- "$sandbox"' EXIT
+          mkdir -p "$sandbox/scripts/db" "$sandbox/supabase/tests/bootstrap" "$sandbox/bin"
+          cp scripts/db/replay-migrations.sh "$sandbox/scripts/db/"
+          touch "$sandbox/supabase/tests/bootstrap/probe.sql"
+          cat > "$sandbox/bin/psql" <<'STUB'
+          #!/usr/bin/env bash
+          set -eu
+          printf '%s|%s|%s\n' "$PGHOSTADDR" "${PGSERVICE-unset}" "${PGSERVICEFILE-unset}" >> "$PROBE_LOG"
+          STUB
+          chmod +x "$sandbox/bin/psql"
+          export PATH="$sandbox/bin:$PATH" PROBE_LOG="$sandbox/probe.log"
+          export PGHOSTADDR=192.0.2.1 PGSERVICE=unexpected PGSERVICEFILE=/nonexistent
+          runner="$sandbox/scripts/db/replay-migrations.sh"
+          accept() {
+            : > "$PROBE_LOG"
+            DATABASE_URL="$1" bash "$runner" migrations >/dev/null
+            [[ "$(cat "$PROBE_LOG")" == "$2|unset|unset" ]]
+            echo 'pass accepted local URI and pinned address'
+          }
+          reject() {
+            : > "$PROBE_LOG"
+            local rc=0
+            DATABASE_URL="$1" bash "$runner" "$2" >/dev/null 2>&1 || rc=$?
+            [[ "$rc" == 2 && ! -s "$PROBE_LOG" ]]
+            echo 'pass refused before any database invocation'
+          }
+          accept 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' '127.0.0.1'
+          accept 'postgres://postgres@localhost:54322/postgres' '127.0.0.1'
+          accept 'postgresql://postgres@[::1]:54322/postgres' '::1'
+          reject 'postgresql://postgres@db.example.invalid:54322/postgres' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322,db.example.invalid:5432/postgres' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322/postgres?host=remote' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322/postgres?hostaddr=192.0.2.1' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322/postgres?service=remote' migrations
+          reject 'postgresql://postgres@127.0.0.1.evil.invalid:54322/postgres' migrations
+          reject 'host=127.0.0.1 dbname=postgres' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322/postgres' typo
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 3.5.0
