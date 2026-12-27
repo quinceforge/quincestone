@@ -61,12 +61,12 @@ exception when insufficient_privilege then null; end $$;
 select set_config('request.jwt.claims','{"sub":"e7000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 \if :{?rehearse_event_helper_revoke}
 -- A real workspace owner must not be able to bypass the governed RPC.
-do $ begin
+do $$ begin
   perform private.emit_event(current_setting('t.review_ws')::uuid,'fixture',
     current_setting('t.review_ws')::uuid,'fixture.direct_event','system',null,
     'event-helper-denial-fixture',null,'event-helper-denial-fixture','{}'::jsonb);
   raise exception 'direct authenticated event emission unexpectedly succeeded';
-exception when insufficient_privilege then null; end $;
+exception when insufficient_privilege then null; end $$;
 \endif
 do $$ begin
  perform public.decide_human_review(current_setting('t.review_one')::uuid,null,'Missing decision');
@@ -92,14 +92,14 @@ do $$ begin
 exception when check_violation then null; end $$;
 reset role;
 \if :{?rehearse_event_helper_revoke}
-do $ begin
+do $$ begin
   if exists(select 1 from public.events where workspace_id=current_setting('t.review_ws')::uuid
     and idempotency_key='event-helper-denial-fixture') then
     raise exception 'denied direct call persisted an event';
   end if;
-end $;
+end $$;
 \endif
-do $ declare
+do $$ declare
  r1 uuid := current_setting('t.review_one')::uuid;
  r2 uuid := current_setting('t.review_two')::uuid;
  actor uuid := 'e7000000-0000-4000-8000-000000000001';
