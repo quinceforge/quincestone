@@ -36,6 +36,10 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 psql_run() { psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 
 phase="${1:-all}"
+case "$phase" in
+  all|migrations|tests|concurrency) ;;
+  *) echo 'invalid replay phase' >&2; exit 2 ;;
+esac
 
 if [[ "$phase" == all || "$phase" == migrations ]]; then
   for f in "$root"/supabase/tests/bootstrap/*.sql; do
