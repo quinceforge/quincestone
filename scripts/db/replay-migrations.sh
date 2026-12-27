@@ -59,6 +59,20 @@ if [[ "$phase" == all || "$phase" == tests ]]; then
       echo "FAIL       $(basename "$f")"; sed 's/^/           /' /tmp/sqltest.out; failed=$((failed + 1))
     fi
   done
+  # The hosted diagnostic returns rows rather than raising on drift. Require all
+  # 42 distinct gates to pass on the freshly replayed disposable database.
+  if parity="$(psql_run --single-transaction -A -t -F '|' -f "$root/scripts/db/hosted-corporate-intake-schema-parity.sql")" &&
+    printf '%s\n' "$parity" | awk -F '|' '
+      NF != 2 || $1 == "" || $2 != "PASS" || seen[$1]++ { bad=1 }
+      END { exit (bad || NR != 42) }
+    '; then
+    echo "pass       corporate intake schema parity (42 gates)"
+    passed=$((passed + 1))
+  else
+    echo "FAIL       corporate intake schema parity"
+    printf '%s\n' "${parity:-}" >&2
+    failed=$((failed + 1))
+  fi
   echo "sql tests: $passed passed, $failed failed"
   [[ $failed -eq 0 ]]
 fi
