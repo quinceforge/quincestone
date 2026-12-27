@@ -202,14 +202,19 @@ async function decide(admin: AdminClient, workspace: EdgePipelineInput["workspac
     .eq("status", "active").order("priority", { ascending: true }).limit(20);
   if (policyRows.error) throw new Error("POLICY_READ_FAILED");
   const policies = policyRows.data ?? [];
-  const strongestEffect = policies.length === 0 ? "require_review"
-    : policies.some((p: any) => p.effect === "deny") ? "deny"
+  // A full bounded result cannot prove that all active policies were evaluated.
+  // Never treat an incomplete policy set as authorization to bypass review.
+  const policySetPossiblyIncomplete = policies.length >= 20;
+  const strongestEffect = policies.some((p: any) => p.effect === "deny") ? "deny"
     : policies.some((p: any) => p.effect === "constrain") ? "constrain"
-    : policies.some((p: any) => p.effect === "require_review") ? "require_review" : "allow";
+    : policies.length === 0 || policySetPossiblyIncomplete || policies.some((p: any) => p.effect === "require_review") ? "require_review" : "allow";
   const policy = {
     source: policies.length ? "workspace" : "system-default",
     decisions: policies.length
-      ? policies.map((p: any) => ({ id: p.id, result: p.effect, explanation: p.description, priority: p.priority }))
+      ? [
+        ...policies.map((p: any) => ({ id: p.id, result: p.effect, explanation: p.description, priority: p.priority })),
+        ...(policySetPossiblyIncomplete ? [{ id: "system-policy-read-boundary-v1", result: "require_review", explanation: "The active policy query reached its evaluation bound; unevaluated policies may require review.", priority: 100 }] : []),
+      ]
       : [{ id: "system-human-boundary-v1", result: "require_review", explanation: "No workspace policy has authorized autonomous external side effects; proposed actions remain reviewable.", priority: 100 }],
   };
   const workflowName = intent.primary === "booking_request" ? "booking-intake"
