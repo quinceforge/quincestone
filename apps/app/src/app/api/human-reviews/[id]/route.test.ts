@@ -49,6 +49,20 @@ describe("governed human review route", () => {
     expect(mocks.getCurrentWorkspace).not.toHaveBeenCalled();
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
+  it("confirms a canonical UUID receipt for an uppercase review path", async () => {
+    const uppercaseId = id.toUpperCase();
+    const upperRequest = new Request(request().url.replace(id, uppercaseId), {
+      method: "PATCH", body: JSON.stringify({ decision: "approved", reason: "Reviewed the evidence" }),
+      headers: { "content-type": "application/json", origin: "https://app.quincestone.com" },
+    });
+    const result = await PATCH(upperRequest, { params: Promise.resolve({ id: uppercaseId }) });
+    expect(result.status).toBe(200);
+    expect(mocks.eq).toHaveBeenCalledWith("id", id);
+    expect(mocks.rpc).toHaveBeenCalledWith("decide_human_review", {
+      target_review: id, target_decision: "approved", target_reason: "Reviewed the evidence",
+    });
+    expect(await result.json()).toMatchObject({ review_id: id, decision: "approved" });
+  });
   it("refuses ordinary members before any decision mutation", async () => {
     mocks.getCurrentWorkspace.mockResolvedValue({ ...authority, role: "member" });
     expect((await PATCH(request(), params)).status).toBe(403);
