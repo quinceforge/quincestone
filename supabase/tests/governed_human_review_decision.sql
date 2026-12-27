@@ -2,6 +2,18 @@
 -- state/event updates, and authorization without external execution.
 \set ON_ERROR_STOP on
 begin;
+-- Optional rollback-only rehearsal of the proposed event-helper grant tightening.
+-- The default test still exercises the unmodified migration replay.
+\if :{?rehearse_event_helper_revoke}
+revoke execute on function private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb) from authenticated;
+do $$ begin
+  if has_function_privilege('authenticated','private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb)','EXECUTE')
+     or has_function_privilege('anon','private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb)','EXECUTE')
+     or not has_function_privilege('service_role','private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb)','EXECUTE') then
+    raise exception 'event helper rehearsal privilege boundary failed';
+  end if;
+end $$;
+\endif
 insert into auth.users (id,email) values
  ('e7000000-0000-4000-8000-000000000001','review-owner@example.invalid'),
  ('e7000000-0000-4000-8000-000000000002','review-member@example.invalid'),
