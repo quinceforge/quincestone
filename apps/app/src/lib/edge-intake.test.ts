@@ -66,7 +66,7 @@ describe("Edge trusted client address", () => {
 
 type RpcResult = { data: unknown; error: { code?: string } | null };
 const interactionRow = { id: "int-1", customer_id: null, trace_id: "qn_int-1", status: "escalated", outcome: { status: "ready_for_review" } };
-function fixture(overrides: Partial<Record<"edge_intake_receive" | "edge_intake_receive_app" | "edge_intake_receive_customer" | "edge_intake_claim" | "edge_intake_complete", RpcResult>> = {}, failingRead?: string) {
+function fixture(overrides: Partial<Record<"edge_intake_receive" | "edge_intake_receive_app" | "edge_intake_receive_customer" | "edge_intake_claim" | "edge_intake_complete", RpcResult>> = {}, failingRead?: string, policies: Array<{ id: string; effect: string; description: string; priority: number }> = []) {
   const defaults: Record<string, RpcResult> = {
     edge_intake_receive: { data: [{ interaction_id: "int-1", state: "received", duplicate: false }], error: null },
     edge_intake_receive_app: { data: [{ interaction_id: "int-1", state: "received", duplicate: false }], error: null },
@@ -81,7 +81,8 @@ function fixture(overrides: Partial<Record<"edge_intake_receive" | "edge_intake_
   });
   const read = (table: string) => table === failingRead ? { data: null, error: { message: "unavailable" } }
     : table === "interactions" ? { data: interactionRow, error: null }
-    : table === "workspace_business_context" ? { data: null, error: null } : { data: [], error: null };
+    : table === "workspace_business_context" ? { data: null, error: null }
+    : table === "policies" ? { data: policies, error: null } : { data: [], error: null };
   // Read-only query builder: any write method is absent and would throw.
   const from = vi.fn((table: string) => {
     const chain: Record<string, unknown> = {};
@@ -112,6 +113,22 @@ describe("Edge recoverable intake pipeline", () => {
       target_interaction_id: "int-1", target_claim_token: "claim-1", target_interaction_status: "escalated",
       target_trace: { execution_version: "edge-workspace-5" }, target_review: { priority: "normal" },
     });
+  });
+  it("enforces the system-default review policy for otherwise qualified service requests", async () => {
+    const f = fixture();
+    await expect(runEdgePipeline({ ...f.input, message: "Please repair the equipment" })).resolves.toMatchObject({
+      duplicate: false, trace: { policy: { source: "system-default", decisions: [{ result: "require_review" }] }, escalation: { required: true }, outcome: { status: "ready_for_review" } },
+    });
+    expect(f.rpc.mock.calls[2][1]).toMatchObject({
+      target_interaction_status: "escalated", target_review: { proposed_action: { execute: false } },
+    });
+  });
+  it("preserves record-only behavior for a qualified service request with an explicit allow policy", async () => {
+    const f = fixture({}, undefined, [{ id: "allow-1", effect: "allow", description: "Record service requests", priority: 10 }]);
+    await expect(runEdgePipeline({ ...f.input, message: "Please repair the equipment" })).resolves.toMatchObject({
+      duplicate: false, trace: { policy: { source: "workspace" }, escalation: { required: false }, outcome: { status: "recorded" } },
+    });
+    expect(f.rpc.mock.calls[2][1]).toMatchObject({ target_interaction_status: "qualified", target_review: null });
   });
   it("replays a processed intake without claiming or writing", async () => {
     const f = fixture({ edge_intake_receive: { data: [{ interaction_id: "int-1", state: "processed", duplicate: true }], error: null } });
