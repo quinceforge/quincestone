@@ -202,7 +202,8 @@ async function decide(admin: AdminClient, workspace: EdgePipelineInput["workspac
     .eq("status", "active").order("priority", { ascending: true }).limit(20);
   if (policyRows.error) throw new Error("POLICY_READ_FAILED");
   const policies = policyRows.data ?? [];
-  const strongestEffect = policies.some((p: any) => p.effect === "deny") ? "deny"
+  const strongestEffect = policies.length === 0 ? "require_review"
+    : policies.some((p: any) => p.effect === "deny") ? "deny"
     : policies.some((p: any) => p.effect === "constrain") ? "constrain"
     : policies.some((p: any) => p.effect === "require_review") ? "require_review" : "allow";
   const policy = {
