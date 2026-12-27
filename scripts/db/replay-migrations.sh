@@ -19,9 +19,17 @@
 set -euo pipefail
 
 : "${DATABASE_URL:?DATABASE_URL is required}"
-case "$DATABASE_URL" in
-  *@127.0.0.1:*|*@localhost:*|*@\[::1\]:*) ;;
-  *) echo "refusing non-loopback DATABASE_URL" >&2; exit 2 ;;
+# Accept only simple single-host disposable database URIs. A substring check
+# can be fooled by query parameters, multiple hosts or libpq service defaults.
+local_url_re='^postgres(ql)?://[A-Za-z0-9_.-]+(:[A-Za-z0-9_.-]+)?@(127\.0\.0\.1|localhost|\[::1\]):[0-9]{1,5}/[A-Za-z0-9_.-]+$'
+if [[ ! "$DATABASE_URL" =~ $local_url_re ]]; then
+  echo 'refusing non-loopback or unsupported DATABASE_URL' >&2; exit 2
+fi
+# Pin the network address; libpq otherwise accepts PGHOSTADDR and service defaults.
+unset PGSERVICE PGSERVICEFILE
+case "${BASH_REMATCH[3]}" in
+  '[::1]') export PGHOSTADDR=::1 ;;
+  *) export PGHOSTADDR=127.0.0.1 ;;
 esac
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
