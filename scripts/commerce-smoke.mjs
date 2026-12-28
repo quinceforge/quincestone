@@ -58,6 +58,25 @@ try {
     await page.screenshot({ path: out + "/" + label + "-" + width + ".png", animations: "disabled" });
     assert.equal(size[0], width);
     if (size[1] > width + 1) report.errors.push(label + " overflow " + size.join(" -> "));
+    if (label !== "signed-out-admin") {
+      const contrast = await page.locator("main h1").first().evaluate(heading => {
+        function luminance(rgb) {
+          const [r, g, b] = rgb.match(/[0-9.]+/g).slice(0, 3).map(value => {
+            const v = Number(value) / 255;
+            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+          });
+          return r * 0.2126 + g * 0.7152 + b * 0.0722;
+        }
+        const ink = luminance(getComputedStyle(heading).color);
+        let el = heading;
+        while (el && getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)") el = el.parentElement;
+        if (!el) throw new Error("Missing heading background");
+        const paper = luminance(getComputedStyle(el).backgroundColor);
+        return (Math.max(ink, paper) + 0.05) / (Math.min(ink, paper) + 0.05);
+      });
+      assert.ok(contrast >= 4.5, label + " heading contrast " + contrast);
+      report.checks.push([label + " heading contrast", width, contrast]);
+    }
     report.checks.push([label, ...size]);
   }
   for (const width of [1440, 1280, 1024, 768, 430, 390]) {

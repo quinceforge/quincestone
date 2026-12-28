@@ -31,7 +31,7 @@ export function ShopLayout({ children }: { children: ReactNode }) {
 
   const closeMenu = () => setMenu(false);
 
-  return <div className="shop-shell">
+  return <div className="shop-shell" data-qs-theme="light">
     <a className="skip-link" href="#shop-content">Skip to products</a>
     <header className="qs-shop-header">
       <Link to="/" aria-label="Quincestone Shop home"><Lockup /></Link>
