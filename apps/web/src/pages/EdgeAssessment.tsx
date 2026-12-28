@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { submit } from "../lib/submissions";
 import { applySeo } from "../seo";
 import { buildInsightDraft } from "../lib/insight-report";
@@ -20,21 +20,6 @@ const steps: Step[] = [
   { id: "outcome", eyebrow: "11 / OUTCOME", title: "If this worked, what would change first?", prompt: "Describe the business outcome you want most.", type: "text" },
 ];
 
-function scoreAnswers(answers: Answers) {
-  let score = 0;
-  const flags: string[] = [];
-  if (answers.digital_state === "We do not have a website yet.") { score += 12; flags.push("No structured digital front door"); }
-  if (answers.digital_state?.includes("does not generate")) { score += 18; flags.push("Weak conversion path"); }
-  if (answers.digital_state?.includes("poorly qualified")) { score += 22; flags.push("Qualification gap"); }
-  if (answers.digital_state?.includes("follow-up")) { score += 20; flags.push("Routing / response gap"); }
-  if (answers.digital_state?.includes("cannot see")) { score += 16; flags.push("Observability gap"); }
-  if (answers.leak) score += 12;
-  if (answers.qualification?.trim()) score += 8;
-  if (answers.knowledge?.trim()) score += 6;
-  if (answers.policy?.trim()) score += 6;
-  return { score: Math.min(100, score), flags };
-}
-
 export function EdgeAssessment() {
   useEffect(() => applySeo({
     title: "Quincestone Insight — Find missed sales and growth opportunities",
@@ -49,7 +34,6 @@ export function EdgeAssessment() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const step = steps[index];
-  const result = useMemo(() => scoreAnswers(answers), [answers]);
   const progress = Math.round(((index + 1) / steps.length) * 100);
   const value = answers[step.id] ?? "";
   const setValue = (next: string) => setAnswers((current) => ({ ...current, [step.id]: next }));
