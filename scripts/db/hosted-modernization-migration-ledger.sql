@@ -12,23 +12,40 @@
 -- matched the corresponding GitHub SQL byte-for-byte. The historical governed
 -- decision and Corporate intake scripts did NOT match their canonical counterparts.
 -- Revalidate those comparisons against the exact release SHA before any repair.
-with expected(version, name, historical_version, historical_name) as (
+-- Expected SHA-256 values are of the exact UTF-8 migration files at 59241a7f9298613eb1dce02395e0eb01eee74fdf.
+-- Only a single non-null recorded statement is comparable byte-for-byte; split
+-- statements are deliberately UNVERIFIABLE rather than treated as a mismatch.
+-- A content match is not proof of application or authority to repair history.
+with expected(version, name, historical_version, historical_name, expected_sha256) as (
   values
-    ('20261206150000','revoke_unused_api_role_table_privileges','20261220030258','revoke_unused_api_role_table_privileges'),
-    ('20261207020000','edge_intake_processing_state','20261220025547','edge_intake_processing_state'),
-    ('20261207020100','edge_installation_rate_limits','20261220030212','edge_installation_rate_limits'),
-    ('20261219121751','qs_build_007_workspace_member_read_contract',null,null),
-    ('20261219130748','qs_build_007_customer_email_contract',null,null),
-    ('20261220003700','edge_atomic_customer_intake','20261220030335','edge_atomic_customer_intake'),
-    ('20261220024500','governed_human_review_decision','20261220030452','qs_governed_human_review_with_action_substrate'),
-    ('20261220030522','edge_runtime_service_column_privileges',null,null),
-    ('20261220060031','edge_actor_bound_app_receipt',null,null),
-    ('20261221013942','harden_action_execution_retry_gate',null,null),
-    ('20261226154308','corporate_intake_reconciliation','20261220122136','qs_edge_005_dev_invited_discovery_intake')
+    ('20261206150000','revoke_unused_api_role_table_privileges','20261220030258','revoke_unused_api_role_table_privileges','021f8022e9fb4addd83324b05c8fd43512fdd95adf9b0821cd5b1b8d5f83533f'),
+    ('20261207020000','edge_intake_processing_state','20261220025547','edge_intake_processing_state','d84a8d12f707e9cf9050b0f16edca9afe63e36344366bf986a8d752c7ed1f2e0'),
+    ('20261207020100','edge_installation_rate_limits','20261220030212','edge_installation_rate_limits','7f9ab1f26a719a95f0945e65be804b8f4cd9d0298b1dfdbbe85951f7ac0534e9'),
+    ('20261219121751','qs_build_007_workspace_member_read_contract',null,null,'21ecd171240428a10e94ff343707afb5f502c5bcbc59a1d652ca97660cdf7346'),
+    ('20261219130748','qs_build_007_customer_email_contract',null,null,'80285aad26782ed57b6bad6f7cd5ab6694d93bdaed50fc2f53b4e9053fef5c58'),
+    ('20261220003700','edge_atomic_customer_intake','20261220030335','edge_atomic_customer_intake','78cfd517bce9dd6822b853194c2a11eca562a371714011dccbebc3a5ed4728cb'),
+    ('20261220024500','governed_human_review_decision','20261220030452','qs_governed_human_review_with_action_substrate','a8b7dbe0d9769402b65fb22742dc9e70c5c635dca0fd0ea3b8ea364f1aaf2817'),
+    ('20261220030522','edge_runtime_service_column_privileges',null,null,'477b561e960d4399a91c487ae229ba10351498d512d4b806a6d01244e5f60f76'),
+    ('20261220060031','edge_actor_bound_app_receipt',null,null,'0f1375ff4dbf697ba70dbeb421686a145efac531d0092e531a3f80196d60ac70'),
+    ('20261221013942','harden_action_execution_retry_gate',null,null,'21adf558ec3f54f78def43333fca0741b9e51db81ae822aa28a16a1f50af81a2'),
+    ('20261226154308','corporate_intake_reconciliation','20261220122136','qs_edge_005_dev_invited_discovery_intake','3facb451414783173bfe836de4cb4c996c6468ce8004cd63c90b76a595fcff7b')
 )
 select e.version as canonical_version, e.name as canonical_name,
        c.name as recorded_canonical_name,
        h.version as recorded_historical_version, h.name as recorded_historical_name,
+       e.expected_sha256,
+       cardinality(c.statements) as canonical_statement_count,
+       cardinality(h.statements) as historical_statement_count,
+       case when cardinality(c.statements)=1 then encode(sha256(convert_to(c.statements[1],'UTF8')),'hex') end as canonical_sha256,
+       case when cardinality(h.statements)=1 then encode(sha256(convert_to(h.statements[1],'UTF8')),'hex') end as historical_sha256,
+       case when c.version is null then 'NOT_RECORDED'
+            when cardinality(c.statements) is distinct from 1 or c.statements[1] is null then 'UNVERIFIABLE'
+            when encode(sha256(convert_to(c.statements[1],'UTF8')),'hex')=e.expected_sha256 then 'BYTE_MATCH'
+            else 'BYTE_MISMATCH' end as canonical_content_status,
+       case when h.version is null then 'NOT_RECORDED'
+            when cardinality(h.statements) is distinct from 1 or h.statements[1] is null then 'UNVERIFIABLE'
+            when encode(sha256(convert_to(h.statements[1],'UTF8')),'hex')=e.expected_sha256 then 'BYTE_MATCH'
+            else 'BYTE_MISMATCH' end as historical_content_status,
        case
          when c.version is not null and c.name is distinct from e.name then 'VERSION_NAME_MISMATCH'
          when h.version is not null and h.name is distinct from e.historical_name then 'VERSION_NAME_MISMATCH'
