@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildInsightDraft } from "./insight-report";
+import { buildInsightDraft } from "./insight-review";
 
 describe("Insight preliminary report", () => {
   it("never invents revenue losses or assigns unsupported scores", () => {

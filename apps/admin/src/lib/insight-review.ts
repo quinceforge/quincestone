@@ -1,3 +1,21 @@
+type Answers = Record<string, string>;
+const fields = ["name", "email", "company", "website", "digital_state", "demand", "leak", "qualification", "knowledge", "policy", "outcome"] as const;
+
+export function readInsightAnswers(message: string): Answers {
+  try {
+    const parsed: unknown = JSON.parse(message);
+    if (!parsed || typeof parsed !== "object" || !("answers" in parsed) || !parsed.answers || typeof parsed.answers !== "object" || Array.isArray(parsed.answers)) return {};
+    const answers = parsed.answers as Record<string, unknown>;
+    return Object.fromEntries(fields.flatMap((key) => typeof answers[key] === "string" && answers[key].trim() ? [[key, answers[key].trim().slice(0, 1200)]] : []));
+  } catch { return {}; }
+}
+
+export function buildReviewReport(input: { evidence: string; recommendation: string; limitations: string }) {
+  const fields = [input.evidence, input.recommendation, input.limitations].map((value) => value.trim());
+  if (fields.some((value) => value.length < 10 || value.length > 4000)) throw new Error("Record evidence, recommendations and limitations (10–4000 characters each).");
+  return { version: 1, status: "reviewed", evidence: fields[0], recommendation: fields[1], limitations: fields[2] };
+}
+
 export type InsightAnswers = Record<string, string>;
 export type InsightFinding = { area: string; observation: string; evidence: string; recommendation: string; verification: string };
 export type InsightDraft = { version: 1; status: "human_review"; title: string; limitations: string[]; findings: InsightFinding[] };

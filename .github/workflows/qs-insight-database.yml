@@ -1,0 +1,34 @@
+name: QS Insight database
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  insight-database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install pinned local Supabase CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qs-supabase-cli" --no-audit --no-fund supabase@3.5.0
+          echo "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Start disposable database
+        run: |
+          mkdir -p "$RUNNER_TEMP/qs-insight" && cd "$RUNNER_TEMP/qs-insight"
+          supabase init --force
+          supabase db start
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Replay exact branch migration history and test review authority
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          bash scripts/db/replay-migrations.sh migrations
+          bash scripts/db/replay-migrations.sh tests
