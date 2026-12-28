@@ -85,9 +85,13 @@ def ddl(versions):
 
 def snapshot():
     tables = """
-        commerce_products commerce_product_qa commerce_variants commerce_product_media
-        commerce_suppliers commerce_supplier_products commerce_customers account_saved_products
-        commerce_orders commerce_order_items commerce_payments commerce_fulfillments
+        account_notification_preferences account_saved_products account_support_requests commerce_addresses
+        commerce_audit_events commerce_bundle_items commerce_bundles commerce_cart_items
+        commerce_carts commerce_customers commerce_discounts commerce_fulfillments
+        commerce_inventory commerce_order_items commerce_orders commerce_payments
+        commerce_product_media commerce_product_qa commerce_products commerce_refunds
+        commerce_return_items commerce_returns commerce_supplier_products commerce_suppliers
+        commerce_variants platform_admins platform_audit_events
     """.split()
     return {name: [json.loads(row) for row in sql(
         f"select to_jsonb(t) from public.{name} t;")] for name in tables}
@@ -128,8 +132,10 @@ def main():
             "Starting schema or findings differ from Dev. Check drift before continuing.")
 
     sql((HERE / "fixture.sql").read_text())
+    authority = (HERE / "authority.sql").read_text()
     before = snapshot()
-    require(sum(map(len, before.values())) == 14, "Unexpected fixture count")
+    require(len(before) == 27 and sum(map(len, before.values())) == 18, "Unexpected fixture count")
+    sql(authority)
     storage = """
       select id from storage.buckets where id='commerce-product-media-private'
       union all select policyname from pg_policies where schemaname='storage'
@@ -140,13 +146,16 @@ def main():
     sql(changes + f"do $$ begin raise exception '{ABORT}'; end $$;", abort=True)
     require(sql(manifest) == schema and sql(readiness) == gaps and not sql(storage)
             and snapshot() == before, "Abort left changes behind")
-    print("Forced rollback restored schema, findings, storage checks and 14 records")
+    sql(authority)
+    print("Forced rollback restored schema, findings, storage checks and 18 public records")
     sql(changes + "commit;")
     remaining = sql(readiness)
     require(not remaining, f"Unresolved issues: {remaining}")
     require(len(sql(storage)) == 2, "Missing storage controls")
+    sql(authority)
     verify_rows(before)
-    print("Zero outstanding readiness findings. Verified 14 records and legacy media privacy.")
+    print("Verified customer links, audit history and role deactivation before, after abort and after commit.")
+    print("Zero outstanding readiness findings. Verified 18 public records across 27 tables and legacy media privacy.")
     print("Dev baseline matched. Disposable rehearsal passed.")
 
 
