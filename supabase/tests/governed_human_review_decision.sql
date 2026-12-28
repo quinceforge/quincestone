@@ -2,6 +2,18 @@
 -- state/event updates, and authorization without external execution.
 \set ON_ERROR_STOP on
 begin;
+-- Optional rollback-only rehearsal of the proposed event-helper grant tightening.
+-- The default test still exercises the unmodified migration replay.
+\if :{?rehearse_event_helper_revoke}
+revoke execute on function private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb) from authenticated;
+do $$ begin
+  if has_function_privilege('authenticated','private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb)','EXECUTE')
+     or has_function_privilege('anon','private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb)','EXECUTE')
+     or not has_function_privilege('service_role','private.emit_event(uuid,text,uuid,text,text,uuid,text,uuid,text,jsonb)','EXECUTE') then
+    raise exception 'event helper rehearsal privilege boundary failed';
+  end if;
+end $$;
+\endif
 insert into auth.users (id,email) values
  ('e7000000-0000-4000-8000-000000000001','review-owner@example.invalid'),
  ('e7000000-0000-4000-8000-000000000002','review-member@example.invalid'),
@@ -47,6 +59,15 @@ do $$ begin
  raise exception 'expected member denial';
 exception when insufficient_privilege then null; end $$;
 select set_config('request.jwt.claims','{"sub":"e7000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+\if :{?rehearse_event_helper_revoke}
+-- A real workspace owner must not be able to bypass the governed RPC.
+do $$ begin
+  perform private.emit_event(current_setting('t.review_ws')::uuid,'fixture',
+    current_setting('t.review_ws')::uuid,'fixture.direct_event','system',null,
+    'event-helper-denial-fixture',null,'event-helper-denial-fixture','{}'::jsonb);
+  raise exception 'direct authenticated event emission unexpectedly succeeded';
+exception when insufficient_privilege then null; end $$;
+\endif
 do $$ begin
  perform public.decide_human_review(current_setting('t.review_one')::uuid,null,'Missing decision');
  raise exception 'expected invalid decision';
@@ -70,6 +91,14 @@ do $$ begin
  raise exception 'expected terminal decision conflict';
 exception when check_violation then null; end $$;
 reset role;
+\if :{?rehearse_event_helper_revoke}
+do $$ begin
+  if exists(select 1 from public.events where workspace_id=current_setting('t.review_ws')::uuid
+    and idempotency_key='event-helper-denial-fixture') then
+    raise exception 'denied direct call persisted an event';
+  end if;
+end $$;
+\endif
 do $$ declare
  r1 uuid := current_setting('t.review_one')::uuid;
  r2 uuid := current_setting('t.review_two')::uuid;
@@ -86,4 +115,52 @@ begin
    raise exception 'decision transaction, actor or action boundary failed';
  end if;
 end $$;
+-- Verify the canonical service lifecycle separately from real provider dispatch.
+-- Hosted Dev may omit the historical runtime migration; CI must exercise it.
+do $$
+declare signature text;
+begin
+  foreach signature in array array[
+    'public.claim_action_execution(uuid)',
+    'public.complete_action_execution(uuid,text,jsonb)',
+    'public.fail_action_execution(uuid,text,text,text,timestamptz,text)'
+  ] loop
+    if not has_function_privilege('service_role',signature,'EXECUTE')
+       or has_function_privilege('authenticated',signature,'EXECUTE')
+       or has_function_privilege('anon',signature,'EXECUTE') then
+      raise exception 'canonical service lifecycle grants incorrect: %', signature;
+    end if;
+  end loop;
+end $$;
+select set_config('t.action_id',(
+  select id::text from public.action_executions
+  where human_review_id=current_setting('t.review_one')::uuid
+),true);
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+do $$
+declare
+  action_id uuid := current_setting('t.action_id')::uuid;
+  claimed public.action_executions;
+  completed public.action_executions;
+begin
+  claimed := public.claim_action_execution(action_id);
+  if claimed.status is distinct from 'running' or claimed.attempt_count is distinct from 1 then
+    raise exception 'canonical service lifecycle claim failed';
+  end if;
+  completed := public.complete_action_execution(action_id,'synthetic-ci-reference','{"fixture":true}'::jsonb);
+  if completed.status is distinct from 'succeeded'
+     or completed.provider_reference is distinct from 'synthetic-ci-reference' then
+    raise exception 'canonical service lifecycle completion failed';
+  end if;
+end $$;
+reset role;
+do $$ begin
+  if (select count(*) from public.events
+      where aggregate_id=current_setting('t.action_id')::uuid
+        and event_type='action.executed' and actor_type='system' and actor_id is null)<>1 then
+    raise exception 'canonical service lifecycle completion event missing';
+  end if;
+end $$;
+-- No provider is invoked; all fixture rows are rolled back.
 rollback;
