@@ -178,7 +178,20 @@ export function realDependencies(supabase: any, stripeSecret: string): CheckoutD
     async upsertItems(values) { const { error } = await supabase.from("commerce_order_items").upsert(values, { onConflict: "order_id,variant_id" }); if (error) throw new PersistenceError("Order item persistence failed"); },
     async insertPayment(value) { const { data, error } = await supabase.from("commerce_payments").insert(value).select("id,provider_checkout_session_id").single(); return required(data as Payment | null, error, "Payment insert failed"); },
     async findPayment(orderId) { const { data, error } = await supabase.from("commerce_payments").select("id,provider_checkout_session_id").eq("order_id", orderId).eq("provider", "stripe").maybeSingle(); if (error) throw new PersistenceError("Payment lookup failed"); return data as Payment | null; },
-    async recordSession(paymentId, sessionId) { const { data, error } = await supabase.from("commerce_payments").update({ provider_checkout_session_id: sessionId }).eq("id", paymentId).select("id").single(); required(data, error, "Payment session persistence failed"); },
+    async recordSession(paymentId, sessionId) {
+      // Bind only an unbound payment: a verified webhook or concurrent checkout may have won the race.
+      const { data, error } = await supabase.from("commerce_payments")
+        .update({ provider_checkout_session_id: sessionId })
+        .eq("id", paymentId).is("provider_checkout_session_id", null).select("id").maybeSingle();
+      if (error) throw new PersistenceError("Payment session persistence failed");
+      if (data) return;
+      // An identical binding is an idempotent success; never overwrite or accept a contradictory binding.
+      const { data: existing, error: readError } = await supabase.from("commerce_payments")
+        .select("provider_checkout_session_id").eq("id", paymentId).maybeSingle();
+      if (readError || !existing || existing.provider_checkout_session_id !== sessionId) {
+        throw new PersistenceError("Payment session persistence failed");
+      }
+    },
     async createStripeSession(params, idempotencyKey) { return stripeRequest("https://api.stripe.com/v1/checkout/sessions", { method: "POST", headers: { Authorization: `Bearer ${stripeSecret}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": idempotencyKey }, body: params }); },
     async retrieveStripeSession(sessionId) { return stripeRequest(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, { method: "GET", headers: { Authorization: `Bearer ${stripeSecret}` } }); },
   };

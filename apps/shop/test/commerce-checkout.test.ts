@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DuplicateError, PersistenceError, StripeError, checkoutPublicOrigin, processCheckout, type CheckoutDependencies } from "../api/commerce-checkout";
+import { DuplicateError, PersistenceError, StripeError, checkoutPublicOrigin, processCheckout, realDependencies, type CheckoutDependencies } from "../api/commerce-checkout";
 
 const attemptId = "11111111-1111-4111-8111-111111111111";
 const variantId = "22222222-2222-4222-8222-222222222222";
@@ -145,5 +145,99 @@ describe("commerce checkout", () => {
   it("uses Vercel preview origin outside production and never trusts a request host", () => {
     expect(checkoutPublicOrigin({ VERCEL_ENV: "preview", VERCEL_URL: "preview.example.vercel.app" })).toBe("https://preview.example.vercel.app");
     expect(checkoutPublicOrigin({ VERCEL_ENV: "production", VERCEL_URL: "untrusted.example" })).toBe("https://shop.quincestone.com");
+  });
+});
+
+
+describe("checkout payment session binding", () => {
+  function paymentStore(initial: string | null | undefined, failure?: "update" | "read") {
+    let binding = initial;
+    const writes: string[] = [];
+    const read = vi.fn(async () => ({
+      data: binding === undefined ? null : { provider_checkout_session_id: binding },
+      error: failure === "read" ? { message: "read failed" } : null,
+    }));
+    const update = vi.fn((value: { provider_checkout_session_id: string }) => ({
+      eq: (column: string, id: string) => {
+        expect([column, id]).toEqual(["id", "payment-1"]);
+        return {
+          is: (field: string, condition: null) => {
+            expect([field, condition]).toEqual(["provider_checkout_session_id", null]);
+            return {
+              select: (fields: string) => {
+                expect(fields).toBe("id");
+                return { maybeSingle: async () => {
+                  if (failure === "update") return { data: null, error: { message: "update failed" } };
+                  if (binding !== null) return { data: null, error: null };
+                  binding = value.provider_checkout_session_id;
+                  writes.push(binding);
+                  return { data: { id: "payment-1" }, error: null };
+                } };
+              },
+            };
+          },
+        };
+      },
+    }));
+    const supabase = {
+      from: (table: string) => {
+        expect(table).toBe("commerce_payments");
+        return {
+          update,
+          select: (fields: string) => {
+            expect(fields).toBe("provider_checkout_session_id");
+            return { eq: (column: string, id: string) => {
+              expect([column, id]).toEqual(["id", "payment-1"]);
+              return { maybeSingle: read };
+            } };
+          },
+        };
+      },
+    };
+    return { deps: realDependencies(supabase, "unused-test-key"), writes, read, binding: () => binding };
+  }
+
+  it("binds an unbound payment exactly once and accepts an identical retry", async () => {
+    const store = paymentStore(null);
+    await store.deps.recordSession("payment-1", "cs_test_first");
+    await store.deps.recordSession("payment-1", "cs_test_first");
+    expect(store.writes).toEqual(["cs_test_first"]);
+    expect(store.binding()).toBe("cs_test_first");
+    expect(store.read).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not replace an established binding or expose the conflicting checkout URL", async () => {
+    const store = paymentStore("cs_test_webhook");
+    const deps = dependencies({ recordSession: store.deps.recordSession });
+    const result = await processCheckout(request, "https://shop.example", deps);
+    expect(result.status).toBe(503);
+    expect(result.body).not.toHaveProperty("checkoutUrl");
+    expect(store.binding()).toBe("cs_test_webhook");
+    expect(store.writes).toEqual([]);
+  });
+
+  it("allows only one binding when different sessions race", async () => {
+    const store = paymentStore(null);
+    const results = await Promise.allSettled([
+      store.deps.recordSession("payment-1", "cs_test_one"),
+      store.deps.recordSession("payment-1", "cs_test_two"),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(store.writes).toHaveLength(1);
+    expect(store.binding()).toBe(store.writes[0]);
+    const rejected = results.find((result) => result.status === "rejected");
+    expect(rejected?.status === "rejected" ? rejected.reason : undefined).toBeInstanceOf(PersistenceError);
+  });
+
+  it("rejects a missing payment instead of treating zero updated rows as success", async () => {
+    const store = paymentStore(undefined);
+    await expect(store.deps.recordSession("payment-1", "cs_test_first")).rejects.toBeInstanceOf(PersistenceError);
+    expect(store.writes).toEqual([]);
+  });
+
+  it.each(["update", "read"] as const)("fails closed after a %s error", async (failure) => {
+    const store = paymentStore("cs_test_first", failure);
+    await expect(store.deps.recordSession("payment-1", "cs_test_first")).rejects.toBeInstanceOf(PersistenceError);
+    expect(store.writes).toEqual([]);
   });
 });
