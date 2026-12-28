@@ -13,7 +13,7 @@ assert.equal(process.env.DATABASE_URL, db);
 const secret = process.env.PGRST_JWT_SECRET;
 assert.ok(secret && secret.length === 64);
 const query = sql => execFileSync("psql", [db, "-XAtq", "-v", "ON_ERROR_STOP=1"],
-  { input: sql, encoding: "utf8" }).trim();
+  { input: sql, encoding: "utf8", timeout: 10000 }).trim();
 assert.equal(query("select current_user = 'postgres' and exists(select 1 from pg_roles where rolname='qs_ci_gateway')"), "t");
 
 // Simulate local identity issuance for PostgREST only. Platform roles come from the database.
@@ -56,7 +56,7 @@ globalThis.fetch = async (input, init = {}) => {
   assert.equal(url.origin, rest);
   assert.ok(url.pathname.startsWith("/rest/v1/"));
   url.pathname = url.pathname.slice("/rest/v1".length);
-  const response = await localFetch(url, { ...init, redirect: "error" });
+  const response = await localFetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(10000) });
   if (!response.ok && response.status !== 409) {
     const error = await response.clone().json().catch(() => ({}));
     console.log("Data API response", url.pathname, response.status, error.code);
@@ -73,7 +73,7 @@ function form(fields) {
 }
 async function api(jwt, path, args, expectedError) {
   const result = await localFetch(rest + "/" + path, {
-    redirect: "error", headers: { authorization: "Bearer " + jwt, "content-type": "application/json" },
+    redirect: "error", signal: AbortSignal.timeout(10000), headers: { authorization: "Bearer " + jwt, "content-type": "application/json" },
     method: args ? "POST" : "GET", body: args ? JSON.stringify(args) : undefined,
   });
   const data = await result.json();

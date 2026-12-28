@@ -2,7 +2,6 @@
 # CI only. Local PostgREST uses ephemeral credentials with no hosted project access.
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${DATABASE_URL:-}" == postgresql://postgres:postgres@127.0.0.1:54322/postgres ]] || exit 2
-docker pull postgrest/postgrest:v12.2.3
 password="$(openssl rand -hex 24)"
 export PGRST_JWT_SECRET="$(openssl rand -hex 32)"
 export PGRST_DB_URI="postgresql://qs_ci_gateway:$password@127.0.0.1:54322/postgres"
@@ -17,4 +16,4 @@ trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
 unset password PGRST_DB_URI
 curl -fsS --retry 15 --retry-delay 2 --retry-connrefused --max-time 5 \
   'http://127.0.0.1:54180/commerce_catalog?select=slug&limit=0' >/dev/null
-node --experimental-strip-types scripts/db/commerce-lifecycle.mjs
+timeout -k 5 90 node --experimental-strip-types scripts/db/commerce-lifecycle.mjs

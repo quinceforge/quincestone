@@ -7,6 +7,21 @@ with required_table(relation) as (
     ('commerce_audit_events'), ('commerce_catalog'), ('commerce_orders'),
     ('commerce_order_items'), ('commerce_payments'), ('commerce_stripe_events'),
     ('commerce_payment_reviews'), ('commerce_fulfillments'), ('commerce_refunds'), ('commerce_returns')
+), column_sets(relation, cols) as (
+  values
+    ('commerce_product_media','verification_status publication_status sku_association aspect_ratio width height storage_path notes'),
+    ('commerce_catalog','content_eyebrow content_headline content_subheadline content_short_description content_story benefit_blocks feature_blocks specs included_items usage_steps faq content_shipping content_returns_policy content_seo_title content_seo_description source verification_status publication_status aspect_ratio width height'),
+    ('commerce_orders','checkout_attempt_id checkout_fingerprint'),
+    ('commerce_payments','provider_event_created_at provider_amount_refunded'),
+    ('commerce_refunds','provider_event_created_at'),
+    ('commerce_fulfillments','hold_reason held_at')
+), missing_columns as (
+  select relation, string_agg(col, ', ' order by col) as missing
+  from column_sets cross join lateral unnest(string_to_array(cols, ' ')) as fields(col)
+  where to_regclass('public.' || relation) is not null and not exists (
+    select 1 from pg_attribute a where a.attrelid=to_regclass('public.' || relation)
+    and a.attname=col and a.attnum>0 and not a.attisdropped
+  ) group by relation
 ), required_rpc(signature, caller) as (
   values
     ('commerce_create_product_draft(text,text,text,text,text,text,text,integer)', 'authenticated'),
@@ -30,6 +45,13 @@ with required_table(relation) as (
   union all
   select 'RLS disabled', relation from required_table t join pg_class c on c.oid=to_regclass('public.' || t.relation)
     where c.relkind in ('r','p') and not c.relrowsecurity
+  union all
+  select 'missing columns', relation || ' (' || missing || ')' from missing_columns
+  union all
+  select 'legacy department constraint', conname::text from pg_constraint
+    where conrelid=to_regclass('public.commerce_products') and contype='c'
+    and pg_get_constraintdef(oid) like '%collection%'
+    and pg_get_constraintdef(oid) ~ '(home-outdoor|companion)'
   union all
   select 'missing RPC', signature from api where oid is null
   union all

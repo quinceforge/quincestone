@@ -64,10 +64,14 @@ jobs:
             exit 1
           fi
           echo "Required commerce objects and role boundaries present."
+      - name: Install locked lifecycle dependencies
+        timeout-minutes: 3
+        run: pnpm install --frozen-lockfile
+      - name: Prepare isolated PostgREST
+        timeout-minutes: 2
+        run: docker pull postgrest/postgrest:v12.2.3
       - name: Exercise Admin through signed Shop reconciliation on loopback
+        timeout-minutes: 3
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
-        run: |
-          set -euo pipefail
-          pnpm --filter '@quincestone/shop...' install --frozen-lockfile
-          bash scripts/db/run-commerce-lifecycle.sh
+        run: bash scripts/db/run-commerce-lifecycle.sh
