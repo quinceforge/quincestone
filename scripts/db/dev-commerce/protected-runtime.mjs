@@ -114,7 +114,7 @@ export async function start(query) {
     await form.locator('[name="productId"]').selectOption(id);
     await form.locator('[name="alt"]').fill("Synthetic test image");
     await form.locator('[name="files"]').setInputFiles({ name:"sample.png",mimeType:"image/png",buffer });
-    await form.getByRole("button").click();
+    await form.getByRole("button", { name:"Upload private images", exact:true }).click();
     const image = op.locator('img[src^="/api/media-preview/"]').first();
     await image.waitFor({ state:"attached" });
     const src = await image.getAttribute("src");
@@ -125,6 +125,7 @@ export async function start(query) {
     assert.equal(preview.status(), 200);
     assert.ok((await preview.body()).equals(buffer));
     assert.equal((await user.request.get(origin + src)).status(), 404);
+    record("Admin preview returned exact bytes to operator and HTTP 404 to customer.");
     const path = "private/" + id + "/" + media + ".png";
     for (const account of [buyer, writer, manager]) {
       const response = await account.scoped.storage.from(bucket).download(path);
@@ -137,7 +138,12 @@ export async function start(query) {
     await op.getByRole("heading", { name:"CI private preview" }).waitFor();
     await op.locator('img[src="' + src + '"]').waitFor();
     await capture(op, "private-preview");
-    assert.equal((await user.request.get(previewPath)).status(), 404);
+    const denied = await user.request.get(previewPath);
+    assert.ok([200, 404].includes(denied.status()));
+    const deniedHtml = await denied.text();
+    // A streamed Next.js notFound response can have already sent HTTP 200.
+    assert.ok(denied.status() === 404 || deniedHtml.includes("NEXT_HTTP_ERROR_FALLBACK;404"));
+    assert.ok(!deniedHtml.includes("CI private preview") && !deniedHtml.includes(media));
     await visible(media, false);
     record("Verified private upload, stored bytes, authorized preview and denied direct reads.");
     return media;
