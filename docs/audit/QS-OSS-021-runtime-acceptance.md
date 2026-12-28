@@ -1,13 +1,15 @@
 # QS-OSS-021 — Admin and Shop runtime acceptance register
 
 Status: BLOCKED / NOT ACCEPTED. Draft PR #213 only.
-Source for latest completed 4/4 CI: ae01ea3955fc0409e76ea567b2023bd40b9c3625.
 No deployment or production promotion authorized.
 
-## Verified evidence
-- Quality, database, Artemis security and Artemis Proof passed on the exact source above.
-- Database run 51709023536: 72 migrations, 3 SQL fixtures, one eight-worker payment replay fixture.
-- The codebase contains Admin management/detail/preview routes and Shop checkout tests.
+## QS-ONE-017 verification scope
+
+The baseline at `76f6d196c29d5be58e8c7aec85a6786463b9df01` passed all six workflows, including [Artemis Proof](https://github.com/quinceforge/quincestone/actions/runs/52292701226). The [database job](https://github.com/quinceforge/quincestone/actions/runs/52292701234) exercised four SQL files and one concurrency scenario. That evidence applies only to the baseline.
+
+This candidate restores the missing regression fixtures from `e1e5d7308622034b2516d872e65ac88f34fa555b` without modifying the 89 migrations. Require all 21 SQL files (including the inventory query) and 12 concurrency scenarios on disposable local Supabase. Confirm that the Admin and Shop tests exercise the catalog, media, department and checkout boundaries. Recheck the exact candidate SHA and each workflow before review.
+
+The browser matrix must include the Create private draft and Manage product links, private image preview, withdrawal after publication, and five department destinations. Check that old Companion and Home + Outdoor links redirect to Pet and Home. Test operator and admin with distinct identities. Keep private object storage inaccessible from the browser.
 
 ## Runtime evidence not established
 - No exact-source Vercel preview was identified in the inspected deployment history.

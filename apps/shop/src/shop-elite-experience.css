@@ -18,3 +18,11 @@
 .qs-elite-purchase .button:disabled{cursor:not-allowed;background:var(--qs-action-disabled);border-color:var(--qs-action-disabled);color:var(--qs-text-disabled)}
 @media(max-width:900px){.qs-elite-readiness,.qs-elite-business{grid-template-columns:1fr}}
 @media(max-width:620px){.qs-elite-business{margin-inline:-1rem;padding-inline:1rem}.qs-elite-readiness dl div{grid-template-columns:1fr;gap:var(--qs-space-2)}}
+
+/* Balance the fifth department in the two-column grid. */
+@media (min-width: 621px) {
+  .qs-elite-worlds > div > a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    border-right: 0;
+  }
+}

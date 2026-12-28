@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -21,6 +21,13 @@ describe("QEU Phase 1 Shop boundaries", () => {
     expect(screen.getByText(/Recommendations, readiness scoring and lifecycle reminders are not active yet/i)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Standardize the requirement before ordering at scale." })).toBeTruthy();
     expect(screen.getByText(/does not imply bulk availability or fleet-ordering capability/i)).toBeTruthy();
+  });
+
+  it("links each department directly from the shop home", () => {
+    const { container } = render(<ShopEliteHome />);
+    const section = within(container).getByRole("heading", { name: "Five departments. One standard." }).closest("section");
+    expect(Array.from(section?.querySelectorAll("a") ?? [], a => a.getAttribute("href")))
+      .toEqual(["/drive", "/home", "/pet", "/travel", "/work"]);
   });
 
   it("fails closed when a requested product is not published", async () => {
