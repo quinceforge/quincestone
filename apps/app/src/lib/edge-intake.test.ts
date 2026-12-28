@@ -130,6 +130,30 @@ describe("Edge recoverable intake pipeline", () => {
     });
     expect(f.rpc.mock.calls[2][1]).toMatchObject({ target_interaction_status: "qualified", target_review: null });
   });
+  it("requires review when the bounded active policy result may omit restrictive policies", async () => {
+    const policies = Array.from({ length: 20 }, (_, i) => ({
+      id: `allow-${i}`, effect: "allow", description: "Record service requests", priority: i + 1,
+    }));
+    const f = fixture({}, undefined, policies);
+    await expect(runEdgePipeline({ ...f.input, message: "Please repair the equipment" })).resolves.toMatchObject({
+      duplicate: false, trace: { policy: { source: "workspace", decisions: expect.arrayContaining([
+        expect.objectContaining({ id: "system-policy-read-boundary-v1", result: "require_review" }),
+      ]) }, escalation: { required: true }, outcome: { status: "ready_for_review" } },
+    });
+    expect(f.rpc.mock.calls[2][1]).toMatchObject({
+      target_interaction_status: "escalated", target_review: { proposed_action: { execute: false } },
+    });
+  });
+  it("preserves record-only behavior below the policy evaluation bound", async () => {
+    const policies = Array.from({ length: 19 }, (_, i) => ({
+      id: `allow-${i}`, effect: "allow", description: "Record service requests", priority: i + 1,
+    }));
+    const f = fixture({}, undefined, policies);
+    await expect(runEdgePipeline({ ...f.input, message: "Please repair the equipment" })).resolves.toMatchObject({
+      trace: { escalation: { required: false }, outcome: { status: "recorded" } },
+    });
+    expect(f.rpc.mock.calls[2][1]).toMatchObject({ target_interaction_status: "qualified", target_review: null });
+  });
   it("replays a processed intake without claiming or writing", async () => {
     const f = fixture({ edge_intake_receive: { data: [{ interaction_id: "int-1", state: "processed", duplicate: true }], error: null } });
     await expect(runEdgePipeline(f.input)).resolves.toMatchObject({ duplicate: true, interaction: { id: "int-1" } });
