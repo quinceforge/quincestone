@@ -3,8 +3,9 @@
 -- inspection on Quincestone Dev (2026-12-25). The historical tracked migrations
 -- revoke its EXECUTE privilege but never create it. Do not apply to hosted DBs.
 --
--- This bootstrap creates the function only, NOT an event trigger. The test
--- runner executes it before tracked migrations on a disposable local database.
+-- Read-only catalog inspection on 2026-12-28 confirmed ensure_rls on both
+-- Quincestone projects with these three DDL tags. The historical Shopify
+-- projection tables rely on this trigger. Keep the all-table RLS test intact.
 create or replace function public.rls_auto_enable()
 returns event_trigger
 language plpgsql
@@ -39,3 +40,7 @@ begin
 end;
 $function$;
 revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+
+create event trigger ensure_rls on ddl_command_end
+  when tag in ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
+  execute function public.rls_auto_enable();
