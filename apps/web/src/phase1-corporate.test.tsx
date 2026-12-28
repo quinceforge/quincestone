@@ -18,8 +18,8 @@ describe("Phase 1 corporate reconciliation", () => {
 
   it("positions the assessment before collecting business information", () => {
     render(<EdgeAssessment />);
-    expect(screen.getByRole("heading", { name: "Find where value is being lost." })).toBeTruthy();
-    expect(screen.getByText(/No automated verdict/i)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Find where your business may be missing sales, orders and revenue opportunities." })).toBeTruthy();
+    expect(screen.getByText(/No payment is taken on this form/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Begin assessment" }));
     expect(screen.getByRole("heading", { name: "First, who are we understanding?" })).toBeTruthy();
   });
