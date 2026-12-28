@@ -31,7 +31,7 @@ describe("Quincestone application", () => {
     expect(document.querySelector('meta[property="og:title"]')?.getAttribute("content")).toBe(document.title);
 
     fireEvent.click(screen.getAllByRole("link", { name: "Start with an assessment" })[0]);
-    expect(document.title).toBe("Quincestone Assessment — Find where value is being lost");
+    expect(document.title).toBe("Quincestone Insight — Find missed sales and growth opportunities");
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("https://www.quincestone.com/assessment");
   });
 
