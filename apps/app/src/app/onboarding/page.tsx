@@ -1,19 +1,14 @@
 import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 import { redirect } from "next/navigation";
 import OnboardingForm from "./OnboardingForm";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentWorkspaceMembership } from "@/lib/workspaces";
+import { getWorkspaceSelection } from "@/lib/workspace-context";
 
 export default async function OnboardingPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/sign-in");
-
-  const membership = await getCurrentWorkspaceMembership();
-  if (membership) redirect("/dashboard");
+  const selection = await getWorkspaceSelection();
+  if (selection.kind === "unauthenticated") redirect("/sign-in");
+  if (selection.kind === "multiple") redirect("/account/businesses");
+  if (selection.kind === "single") redirect("/dashboard");
+  if (selection.kind !== "none") throw new Error("We couldn't resolve your Quincestone workspace.");
 
   return (
     <main className="auth">

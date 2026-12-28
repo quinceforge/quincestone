@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
-import { getCurrentWorkspaceMembership } from "@/lib/workspaces";
+import { getWorkspaceSelection } from "@/lib/workspace-context";
 
 export async function GET() {
-  const membership = await getCurrentWorkspaceMembership();
-  return NextResponse.json({ workspaceId: membership?.workspace_id ?? null });
+  const selection = await getWorkspaceSelection();
+  const headers = { "Cache-Control": "no-store" };
+  if (selection.kind === "unavailable") {
+    return NextResponse.json(
+      { workspaceId: null, selectionRequired: false, error: "Workspace selection is unavailable." },
+      { status: 503, headers },
+    );
+  }
+
+  return NextResponse.json({
+    workspaceId: selection.kind === "single" ? selection.context.workspace.id : null,
+    selectionRequired: selection.kind === "multiple",
+  }, { headers });
 }
