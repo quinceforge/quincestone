@@ -77,7 +77,7 @@ jobs:
         run: bash scripts/db/run-commerce-lifecycle.sh
 
   dev-commerce-rehearsal:
-    if: github.event_name == 'pull_request' && github.head_ref == 'audit/qs-oss-004-admin-shop-reconciliation'
+    if: github.event_name == 'pull_request' && (github.head_ref == 'audit/qs-oss-004-admin-shop-reconciliation' || github.head_ref == 'audit/qs-integrated-commercial-recovery')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:

@@ -1,19 +1,29 @@
 import { createClient } from "@/lib/supabase/server";
+import { resolveUnscopedWorkspace, unscopedBusinessDestination } from "./workspace-selection";
 
-export async function getCurrentWorkspace() {
+// A single source of truth for all unscoped operating and onboarding routes.
+// Two rows are sufficient to distinguish an explicitly selectable business
+// from an ambiguous tenant context without reading an arbitrary workspace.
+export async function getWorkspaceSelection() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return { kind: "unauthenticated" } as const;
 
-  const { data: membership, error: membershipError } = await supabase
+  const { data: memberships, error: membershipError } = await supabase
     .from("workspace_members")
     .select("workspace_id, role")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .limit(2);
 
-  if (membershipError || !membership) return null;
+  if (membershipError || !memberships) return { kind: "unavailable" } as const;
+
+  const destination = unscopedBusinessDestination(memberships.length);
+  if (destination === "onboarding") return { kind: "none" } as const;
+  if (destination === "directory") return { kind: "multiple" } as const;
+
+  const membership = resolveUnscopedWorkspace(memberships);
+  if (!membership) return { kind: "unavailable" } as const;
 
   const { data: workspace, error: workspaceError } = await supabase
     .from("workspaces")
@@ -21,11 +31,13 @@ export async function getCurrentWorkspace() {
     .eq("id", membership.workspace_id)
     .maybeSingle();
 
-  if (workspaceError || !workspace) return null;
+  // A membership with an unreadable workspace is not a new-account state.
+  if (workspaceError || !workspace) return { kind: "unavailable" } as const;
 
-  return {
-    user,
-    role: membership.role,
-    workspace,
-  };
+  return { kind: "single", context: { user, role: membership.role, workspace } } as const;
+}
+
+export async function getCurrentWorkspace() {
+  const selection = await getWorkspaceSelection();
+  return selection.kind === "single" ? selection.context : null;
 }
