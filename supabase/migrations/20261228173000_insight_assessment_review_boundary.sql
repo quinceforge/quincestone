@@ -14,6 +14,7 @@ declare
   field text;
   answer text;
   max_size int;
+  min_size int;
   result uuid;
 begin
   if target_answers is null or jsonb_typeof(target_answers) <> 'object'
@@ -30,7 +31,8 @@ begin
       answer := btrim(target_answers->>field);
     end if;
     max_size := case field when 'name' then 100 when 'email' then 254 when 'company' then 120 when 'website' then 300 else 1200 end;
-    if char_length(answer) > max_size or char_length(answer) < case field when 'website' then 0 when 'name' then 2 else 1 end then
+    min_size := case field when 'website' then 0 when 'name' then 2 else 1 end;
+    if char_length(answer) > max_size or char_length(answer) < min_size then
       raise exception using errcode='22023', message='Invalid assessment answer length';
     end if;
     clean := clean || jsonb_build_object(field,answer);
