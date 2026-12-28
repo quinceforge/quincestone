@@ -11,7 +11,7 @@
 .qs-gateway-container{width:min(100% - var(--experience-gutter) * 2,72rem);margin-inline:auto;min-width:0}
 .qs-gateway :is(h1,h2,h3,p,blockquote,ol){margin:0}
 .qs-gateway :is(h1,h2,h3){font-family:var(--qs-font-display);font-weight:var(--qs-weight-medium,500);overflow-wrap:anywhere}
-.qs-gateway h1{font-size:clamp(2.5rem,6vw,5.75rem);line-height:1.07;letter-spacing:-.045em;max-width:none;text-wrap:balance}
+.qs-gateway h1{font-size:clamp(2.5rem,5vw,4.5rem);line-height:1.07;letter-spacing:-.045em;max-width:none;text-wrap:balance}
 .qs-gateway h1 span{color:var(--experience-platinum)}
 .qs-gateway h2{font-size:clamp(1.875rem,3.8vw,3.5rem);line-height:1.14;letter-spacing:-.035em;max-width:23ch;text-wrap:balance}
 .qs-gateway h3{font-size:clamp(1.125rem,2vw,1.5rem);line-height:1.25;letter-spacing:-.02em}

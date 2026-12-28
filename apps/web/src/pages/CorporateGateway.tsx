@@ -68,7 +68,7 @@ function OutcomeSelector() {
 
 export function CorporateGateway() {
   return <div className="qs-gateway">
-    <section className="qs-gateway-hero" aria-labelledby="gateway-title">
+    <section className="qs-gateway-hero" aria-label="Quincestone homepage overview">
       <div className="qs-gateway-container">
         <div className="qs-gateway-hero-grid">
           <div><h1 id="gateway-title">Intent<br /><span>into outcomes.</span></h1>

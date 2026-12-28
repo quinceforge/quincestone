@@ -29,6 +29,7 @@ describe("QS-EXPERIENCE-001 public journeys", () => {
   it("retains the signature, direct commerce path and truthful trust messaging", () => {
     render(<MemoryRouter><App /></MemoryRouter>);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "Quincestone homepage overview" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Visit the Shop" }).getAttribute("href")).toBe("https://shop.quincestone.com");
     expect(screen.getByRole("link", { name: /Start a business conversation/ }).getAttribute("href")).toBe("/contact");
     expect(screen.getByRole("heading", { name: /Automation should know/ })).toBeTruthy();

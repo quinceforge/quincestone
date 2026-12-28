@@ -17,3 +17,6 @@ The target is the institutional Corporate homepage and its shared header/footer,
 - Full pnpm check, exact-source Artemis security/proof, browser and accessibility evidence, review screenshots for all widths, verify CTA destinations and protected Vercel runtime.
 - Compare to production source and obtain independent human acceptance of the exact final SHA; explicit owner authorization before merge or production deployment.
 - No self-certification. A queued, missing or failing check is not a pass.
+
+## Initial exact-head browser findings
+The first run on a5989f44b08656e419497068deb8e7642e5936db passed 459/461 checks, including all ten homepage controls/overflow checks. Two axe findings identified duplicate hero/footer landmark names at 375 and 1440. Corrected the hero landmark name, refined desktop headline sizing, and expanded the strict Artemis evidence manifest to 461 required checks and corresponding artifacts (positive/negative self-test passed locally). Rerun all gates on the final head; prior results are diagnostic only.
