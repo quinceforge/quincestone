@@ -134,6 +134,15 @@ try {
       assert.equal(await home.locator("h1").count(),1);
       assert.equal(await home.locator("section").count(),8);
       assert.equal(await home.getByRole("link",{name:"Visit the Shop",exact:true}).getAttribute("href"),"https://shop.quincestone.com");
+      const visualEvidence=[];
+      for(const file of ["hero.webp","commerce.webp","284.png","282.png"]){
+        const img=home.locator(`img[src="/visuals/${file}"]`);
+        await img.scrollIntoViewIfNeeded();
+        await img.evaluate(el=>el.decode());
+        const decoded=await img.evaluate(el=>({w:el.naturalWidth,h:el.naturalHeight,boxWidth:el.clientWidth,boxHeight:el.clientHeight}));
+        assert.ok(decoded.w>0&&decoded.h>0&&decoded.boxWidth>0&&decoded.boxHeight>0,file);
+        visualEvidence.push({file,...decoded});
+      }
       const edge=home.getByRole("tablist",{name:"Edge demonstration stages"});
       await edge.getByRole("tab",{name:"Understand"}).focus();
       await page.keyboard.press("End");
@@ -144,10 +153,13 @@ try {
       const audit=await home.evaluate(el=>({height:Math.round(el.getBoundingClientRect().height),overflow:Array.from(el.querySelectorAll("h1,h2,h3,button,a")).filter(n=>n.scrollWidth>n.clientWidth+2&&getComputedStyle(n).display!=="inline").map(n=>n.textContent.trim().slice(0,60))}));
       assert.deepEqual(audit.overflow,[]);
       await capture(page,width+"-experience-outcome");
-      return audit;
+      return {...audit,visualEvidence};
     });
     await record(width+" decision states",async()=>{
       await page.goto("http://127.0.0.1:4173/edge");
+      const artwork=page.locator('img[data-approved-visual="edge"]');
+      await artwork.scrollIntoViewIfNeeded();await artwork.evaluate(el=>el.decode());
+      assert.equal(await artwork.evaluate(el=>el.naturalWidth),864);
       await page.getByRole("tab",{name:/Facts/}).focus();
       await page.keyboard.press("ArrowRight");await page.keyboard.press("ArrowRight");
       assert.equal(await page.getByRole("tab",{name:/Policy/}).getAttribute("aria-selected"),"true");
@@ -161,12 +173,22 @@ try {
       await page.goto("http://127.0.0.1:4173/commerce");
       await page.getByRole("tab",{name:/Learning/}).click();
       assert.equal(await page.locator(".commerce-loop + .commerce-state>strong").textContent(),"Learning");
-      return {edge:"human review",business:"human review",commerce:"Learning"};
+      for(const [route,name] of [["/deal","deals"],["/discover","opportunities"]]){
+        await page.goto("http://127.0.0.1:4173"+route);
+        const art=page.locator(`img[data-approved-visual="${name}"]`);
+        await art.scrollIntoViewIfNeeded();await art.evaluate(el=>el.decode());
+        assert.equal(await art.evaluate(el=>el.naturalWidth),864);
+        assert.ok((await geometry(page)).scrollWidth<=width+2);
+      }
+      return {edge:"human review",business:"human review",commerce:"Learning",approvedArtwork:"edge/deals/opportunities decoded"};
     });
     await record(width+" assessment",async()=>{
       await page.goto("http://127.0.0.1:4173/assessment");
       const background=await page.locator(".edge-assessment").evaluate(el=>getComputedStyle(el).backgroundColor);
       assert.equal(background,"rgb(7, 9, 8)");
+      const assessmentArt=page.locator('img[data-approved-visual="assessment"]');
+      await assessmentArt.scrollIntoViewIfNeeded();await assessmentArt.evaluate(el=>el.decode());
+      assert.equal(await assessmentArt.evaluate(el=>el.naturalWidth),864);
       await page.getByRole("button",{name:"Begin assessment"}).click();
       const next=page.getByRole("button",{name:/Continue/});
       assert.ok(await next.isDisabled());

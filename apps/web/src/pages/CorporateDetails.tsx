@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { applySeo } from "../seo";
+import { ApprovedVisual, EditorialVisual } from "../components/CorporateVisual";
 
 const edgeLayers = [
   ["Facts", "What the person or connected system actually supplied. Facts remain separate from interpretation."],
@@ -14,6 +15,7 @@ export function EdgePage() {
   useEffect(() => applySeo({ title: "Quincestone Edge — Intelligence with an authority boundary", description: "Understand requests, apply approved knowledge and policy, route the next action, and preserve human judgment.", path: "/edge" }), []);
   return <div className="detail-page detail-page--edge">
     <section className="detail-hero"><p className="eyebrow">QUINCESTONE EDGE</p><h1>Intelligence with an authority boundary.</h1><p>Edge sits between customer interaction and business operations. It understands the request, uses approved knowledge, evaluates policy and proposes what happens next—without pretending every decision belongs to automation.</p><div className="actions"><Link className="button" to="/assessment">Start with an assessment</Link><Link className="text-link" to="/operate">See the operating model →</Link></div></section>
+    <div className="qs-detail-visual"><ApprovedVisual name="edge" eager /></div>
     <section className="detail-instrument"><div className="detail-instrument__intro"><p className="eyebrow">ILLUSTRATIVE INTERACTION</p><h2>A request enters. Select a layer to inspect the decision.</h2><p>This demonstration uses fictional, deterministic content. It is not connected to customer activity.</p></div><div className="edge-instrument"><div className="edge-request"><small>OBSERVED INPUT</small><strong>“I need help deciding what happens next.”</strong></div><div className="edge-layer-tabs" role="tablist" aria-label="Edge decision layers">{edgeLayers.map(([title], index) => <button type="button" role="tab" aria-selected={active === index} className={active === index ? "is-active" : ""} onClick={() => setActive(index)} key={title}><span>{String(index + 1).padStart(2,"0")}</span>{title}</button>)}</div><div className="edge-layer-result" role="tabpanel"><small>ACTIVE LAYER</small><h3>{edgeLayers[active][0]}</h3><p>{edgeLayers[active][1]}</p>{active === 2 && <div className="authority-stop"><span>AUTHORITY CHECK</span><strong>Human review required</strong><p>The system may prepare the decision. A person must authorize the exception.</p></div>}</div></div></section>
     <section className="detail-rule"><p className="eyebrow">THE EDGE RULE</p><h2>Observed facts are not derived intelligence. Intelligence is not authority. Authority is evaluated before action.</h2></section>
     <section className="detail-cta"><h2>Find the point where your operating path needs judgment.</h2><Link className="button" to="/assessment">Start the assessment</Link></section>
@@ -43,6 +45,7 @@ export function CommercePage() {
       <p>Quincestone Shop brings together useful products across five focused departments. The corporate Commerce experience explains our approach; the dedicated Shop is where customers explore the full catalogue, manage their basket and complete purchases.</p>
       <div className="actions"><a className="button" href="https://shop.quincestone.com">Enter Quincestone Shop</a><Link className="text-link" to="/about">How Quincestone operates →</Link></div>
     </section>
+    <div className="qs-detail-visual"><EditorialVisual name="commerce" eager /><p className="qs-editorial-caption">Editorial illustration; not a product listing.</p></div>
     <section className="detail-instrument">
       <div className="detail-instrument__intro"><p className="eyebrow">ONE SHOP / FIVE DEPARTMENTS</p><h2>Focused departments. One coherent shopping experience.</h2><p>Each department serves a different customer need while sharing the same standards for product information, service and checkout.</p></div>
       <div className="belief-grid">{departments.map(([name, description], index) => <article key={name}><span>{String(index + 1).padStart(2, "0")}</span><h2>{name}</h2><p>{description}</p></article>)}</div>
@@ -68,6 +71,7 @@ export function DealPage() {
   }), []);
   return <div className="detail-page detail-page--deal">
     <section className="detail-hero"><p className="eyebrow">QUINCESTONE DEAL</p><h1>Commercial conversations, clearly structured.</h1><p>Quincestone Deal is the intended negotiation layer for qualified project proposals, commercial opportunities, partnership discussions and agreed terms. It is designed to make scope, responsibilities, decisions and records easier to follow.</p><div className="actions"><Link className="button" to="/contact">Discuss a commercial opportunity</Link><Link className="text-link" to="/business">Explore Business services →</Link></div></section>
+    <div className="qs-detail-visual"><ApprovedVisual name="deals" eager /></div>
     <section className="belief-grid"><article><span>01</span><h2>Proposals</h2><p>Define the intended work, deliverables, assumptions and commercial scope.</p></article><article><span>02</span><h2>Negotiation</h2><p>Keep questions, revisions and agreed changes connected to the proposal.</p></article><article><span>03</span><h2>Agreements</h2><p>Record accepted terms and approval evidence before work begins.</p></article><article><span>04</span><h2>Continuity</h2><p>Connect an agreed engagement to its authorized Business workspace and delivery process.</p></article></section>
     <section className="detail-rule"><p className="eyebrow">COMMERCIAL INTEGRITY</p><h2>Clear scope. Visible decisions. Authorized commitments.</h2><p>The public Deal page is an introduction, not a representation that a payment, escrow or contract-signing service is live. Access to the dedicated Deal application will be published after its canonical domain and production readiness are verified.</p></section>
     <section className="detail-cta"><h2>Have a project or partnership in mind?</h2><Link className="button" to="/contact">Contact Quincestone</Link></section>

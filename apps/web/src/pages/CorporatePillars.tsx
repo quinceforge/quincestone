@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { applySeo } from "../seo";
+import { ApprovedVisual } from "../components/CorporateVisual";
 
 type Pillar = "discover" | "build" | "operate" | "scale";
 
@@ -72,6 +73,7 @@ export function CorporatePillarPage({ pillar }: { pillar: Pillar }) {
       <div className="pillar-flow" aria-label={`${page.eyebrow} operating sequence`}>{page.flow.map((item, index) => <div key={item}><span>{String(index + 1).padStart(2, "0")}</span><strong>{item}</strong>{index < page.flow.length - 1 && <i aria-hidden="true">→</i>}</div>)}</div>
     </section>
 
+    {pillar === "discover" && <div className="qs-detail-visual"><ApprovedVisual name="opportunities" eager /></div>}
     <section className="pillar-interface" aria-labelledby={`${pillar}-interface-title`}>
       <div className="pillar-interface__heading"><p className="eyebrow">SYSTEM NAVIGATOR</p><h2 id={`${pillar}-interface-title`}>Explore what {pillar} means in practice.</h2><p>Select a layer. The interface explains the work it performs inside the operating model.</p></div>
       <div className="pillar-console">
