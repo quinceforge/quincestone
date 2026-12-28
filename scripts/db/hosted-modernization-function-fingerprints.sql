@@ -1,7 +1,10 @@
 -- QS-MODERNIZATION 009: read-only fingerprint of the final function definitions
 -- from the two historically non-identical migrations, at source commit 2f2ad91736b7f4749366f4fcc524e1c0937a935e.
 -- SHA-256 covers pg_proc.prosrc exactly (including whitespace); it is not a
--- complete function-definition, ACL, owner, schema, data or migration-ledger proof.
+-- complete function-definition, owner, schema, data or migration-ledger proof.
+-- Effective customer-role EXECUTE and direct PUBLIC EXECUTE are checked separately.
+-- Service-role EXECUTE is asserted only for the two governed decision signatures,
+-- whose migration explicitly revokes it; other service grants are diagnostic.
 -- Re-derive fingerprints from reviewed migration source if that source changes.
 -- A missing function on a pre-migration target is not evidence of failed deployment.
 -- Never repair migration history solely because this diagnostic matches.
@@ -22,16 +25,36 @@ with expected(signature,security_definer,body_sha256) as (
   select e.*, p.oid,
          encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') as actual_sha256,
          p.prosecdef as actual_security_definer,
-         p.proconfig as actual_config
+         p.proconfig as actual_config,
+         (e.signature in ('public.submit_public_form(text,jsonb)', 'public.submit_discovery_readiness(uuid,jsonb,text)')) as expected_anon,
+         (e.signature not in ('private.guard_assessment_intake()', 'private.is_reserved_discovery_message(text)')) as expected_authenticated,
+         case when e.signature in ('private.decide_human_review(uuid,text,text)', 'public.decide_human_review(uuid,text,text)') then false end as expected_service_role,
+         has_function_privilege('anon',p.oid,'EXECUTE') as actual_anon,
+         has_function_privilege('authenticated',p.oid,'EXECUTE') as actual_authenticated,
+         has_function_privilege('service_role',p.oid,'EXECUTE') as actual_service_role,
+         case when p.oid is not null then exists (
+           select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+           where a.grantee=0 and a.privilege_type='EXECUTE'
+         ) end as actual_public_execute
   from expected e
   left join pg_proc p on p.oid=to_regprocedure(e.signature)
 )
 select signature, body_sha256, actual_sha256, security_definer,
        actual_security_definer, actual_config,
+       expected_anon, actual_anon, expected_authenticated, actual_authenticated,
+       expected_service_role, actual_service_role, actual_public_execute,
        case when oid is null then 'NOT_PRESENT'
             when actual_sha256 is distinct from body_sha256 then 'BODY_MISMATCH'
             when actual_security_definer is distinct from security_definer then 'SECURITY_MODE_MISMATCH'
             when actual_config is distinct from array['search_path=""']::text[] then 'CONFIG_MISMATCH'
             else 'BODY_AND_MODE_MATCH'
-       end as status
+       end as status,
+       case when oid is null then 'NOT_PRESENT'
+            when actual_anon is distinct from expected_anon
+              or actual_authenticated is distinct from expected_authenticated
+              or actual_public_execute is distinct from false
+              or (expected_service_role is not null and actual_service_role is distinct from expected_service_role)
+              then 'EXECUTE_PRIVILEGE_MISMATCH'
+            else 'EXECUTE_PRIVILEGE_MATCH'
+       end as privilege_status
 from observed order by signature;
