@@ -79,3 +79,7 @@ Failure is a first-class state: validation, authentication, authorization, netwo
 ## Safety
 
 Never bypass a failed deployment check by claiming source existence is deployment success. Never create synthetic production records to prove a workflow. Never perform live financial or irreversible external actions during verification unless explicitly authorized.
+
+## QS-ART-007
+
+For QS-ONE-029, apply the [solo-founder review protocol](QS-ART-007.md) only after its documented adoption. Preserve owner acceptance, mandatory external review and separate production authorization.

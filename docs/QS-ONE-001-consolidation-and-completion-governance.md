@@ -33,7 +33,7 @@ Before editing, record: objective, customer outcome, exact scope and exclusions,
 3. Existing security, tenant isolation, payment, publication and audit contracts remain intact.
 4. Build, typecheck, lint, unit/integration tests and applicable database tests pass at the **exact final source SHA**.
 5. Applicable responsive, keyboard, WCAG and visual tests pass; no fabricated evidence or synthetic production customer records.
-6. Artemis evidence is recorded and an independent reviewer approves; the implementer cannot self-certify.
+6. Artemis evidence is recorded and an independent reviewer approves; the implementer cannot self-certify. For QS-ONE-029, apply the [solo-founder review protocol](QS-ART-007.md) only after its documented adoption. Preserve owner acceptance, mandatory external review and separate production authorization.
 7. A production task is deployed to the approved target, verified after deployment, and has a tested rollback path.
 8. Documentation and product truth are updated; no known P0/P1 defects remain in the assigned scope.
 9. The completion report links exact commit, PR, test runs, environment, deployment, independent verdict and remaining limitations.
