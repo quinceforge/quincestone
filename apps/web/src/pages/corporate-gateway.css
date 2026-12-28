@@ -98,7 +98,7 @@
 
 /* Editorial hierarchy, physical imagery and quieter public-facing surfaces. */
 .qs-gateway-container{width:min(100% - var(--experience-gutter) * 2,76rem)}
-.qs-gateway h1{font-size:clamp(3rem,5.7vw,5.75rem);letter-spacing:-.055em;line-height:1.02;text-wrap:initial}
+.qs-gateway h1{font-size:clamp(2.75rem,4.7vw,4.5rem);letter-spacing:-.05em;line-height:1.02;text-wrap:initial}
 .qs-gateway h2{font-size:clamp(2rem,3.65vw,3.5rem);letter-spacing:-.045em;line-height:1.09;text-wrap:pretty}
 .qs-gateway-hero{padding-top:clamp(2.5rem,5vw,5rem)}
 .qs-gateway-hero-grid{gap:clamp(1.5rem,4vw,4rem);grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
@@ -124,7 +124,7 @@
  .qs-gateway{--experience-gutter:clamp(1.125rem,5vw,1.5rem)}
  .qs-gateway-hero-grid{grid-template-columns:1fr;gap:24px}
  .qs-gateway-hero{padding-top:32px}
- .qs-gateway h1{font-size:clamp(2.75rem,10.4vw,3.75rem);line-height:1.03}
+ .qs-gateway h1{font-size:clamp(2.375rem,10vw,3.25rem);line-height:1.03}
  .qs-gateway h2{font-size:clamp(1.875rem,7.3vw,2.5rem)}
  .qs-gateway .qs-gateway-lede{margin-top:16px;font-size:1.0625rem}
  .qs-gateway-actions{margin-top:20px}

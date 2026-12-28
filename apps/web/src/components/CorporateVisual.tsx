@@ -18,5 +18,5 @@ export function ApprovedVisual({ name, eager = false }: { name: ApprovedVisualNa
 }
 
 export function EditorialVisual({ name, eager = false }: { name: "hero" | "commerce"; eager?: boolean }) {
-  return <img className="qs-editorial-visual" src={`/visuals/${name}.webp`} alt="" width={1536} height={1024} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} decoding="async" />;
+  return <img className="qs-editorial-visual" src={`/visuals/${name}.webp`} alt="" width={1536} height={1024} loading={eager ? "eager" : "lazy"} decoding="async" />;
 }
