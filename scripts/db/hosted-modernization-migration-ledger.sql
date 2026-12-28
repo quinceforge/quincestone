@@ -46,6 +46,14 @@ select e.version as canonical_version, e.name as canonical_name,
             when cardinality(h.statements) is distinct from 1 or h.statements[1] is null then 'UNVERIFIABLE'
             when encode(sha256(convert_to(h.statements[1],'UTF8')),'hex')=e.expected_sha256 then 'BYTE_MATCH'
             else 'BYTE_MISMATCH' end as historical_content_status,
+       -- The Dev governed-review alias bundled earlier DDL with the exact canonical
+       -- migration as its final bytes. This evidence does NOT certify the prefix.
+       case when e.version <> '20261220024500' then 'NOT_APPLICABLE'
+            when h.version is null then 'NOT_RECORDED'
+            when cardinality(h.statements) is distinct from 1 or h.statements[1] is null then 'UNVERIFIABLE'
+            when octet_length(h.statements[1]) < 7598 then 'SUFFIX_MISMATCH'
+            when encode(sha256(substring(convert_to(h.statements[1],'UTF8') from octet_length(h.statements[1])-7598+1)),'hex')=e.expected_sha256 then 'CANONICAL_SUFFIX_MATCH'
+            else 'SUFFIX_MISMATCH' end as governed_review_suffix_status,
        case
          when c.version is not null and c.name is distinct from e.name then 'VERSION_NAME_MISMATCH'
          when h.version is not null and h.name is distinct from e.historical_name then 'VERSION_NAME_MISMATCH'
