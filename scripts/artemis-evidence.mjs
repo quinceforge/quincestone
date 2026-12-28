@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 const target = "exact-source production builds on CI localhost; auth network fixture; no live submissions";
-const checks = ["route /","route /platform","route /discover","route /build","route /operate","route /scale","route /edge","route /business","route /commerce","route /about","route /security","route /privacy","route /terms","route /cookies","route /assessment","route /demo/experience","route /demo/operations","route /contact","route /outside-the-map","route /intelligence","route /knowledge","route /policies","route /workflows","route /escalations","route /integrations","route /qualification","route /operations","route /workflow-routing","route /industries","route /industries/roofing","route /industries/solar","route /industries/dental","route /industries/professional-services","route /process","route /apply","route /pricing","route /onboarding","route /product-discovery","navigation","decision states","assessment","signup","normal-motion content visibility","contact client validation","Corporate JavaScript errors"];
+const checks = ["route /","route /platform","route /discover","route /build","route /operate","route /scale","route /edge","route /business","route /commerce","route /about","route /security","route /privacy","route /terms","route /cookies","route /assessment","route /demo/experience","route /demo/operations","route /contact","route /outside-the-map","route /intelligence","route /knowledge","route /policies","route /workflows","route /escalations","route /integrations","route /qualification","route /operations","route /workflow-routing","route /industries","route /industries/roofing","route /industries/solar","route /industries/dental","route /industries/professional-services","route /process","route /apply","route /pricing","route /onboarding","route /product-discovery","navigation","homepage experience","decision states","assessment","signup","normal-motion content visibility","contact client validation","Corporate JavaScript errors"];
 export function verify(report, sha) {
   assert.match(sha ?? "", /^[a-f0-9]{40}$/);
   assert.ok(report && typeof report === "object");
@@ -20,18 +20,18 @@ export function verify(report, sha) {
     assert.ok(result.detail !== null && typeof result.detail === "object" && !Array.isArray(result.detail) && Object.keys(result.detail).length > 0, "Missing check detail");
     names.add(result.name);
   }
-  for (const width of [320,375,390,768,1024,1280,1440,1920]) {
+  for (const width of [320,360,375,390,430,768,1024,1280,1440,1920]) {
     for (const check of checks) {
       assert.ok(names.has(width+" "+check), "Missing required check: "+width+" "+check);
     }
   }
   assert.ok(names.has("native browser zoom 200%"), "Missing zoom evidence");
-  assert.equal(names.size, 361, "Unexpected check inventory");
+  assert.equal(names.size, 461, "Unexpected check inventory");
   return names.size;
 }
 if (process.argv[2] === "--self-test") {
   const sha = "a".repeat(40);
-  const results = [320,375,390,768,1024,1280,1440,1920].flatMap(width => checks.map(check=>({name:width+" "+check,status:"PASS",detail:{fixture:true}})));
+  const results = [320,360,375,390,430,768,1024,1280,1440,1920].flatMap(width => checks.map(check=>({name:width+" "+check,status:"PASS",detail:{fixture:true}})));
   results.push({name:"native browser zoom 200%",status:"PASS",detail:{fixture:true}});
   const good = {source:sha,target,results,failures:[]};
   assert.throws(()=>verify({...good,target:"wrong"},sha));
@@ -39,20 +39,21 @@ if (process.argv[2] === "--self-test") {
   assert.throws(()=>verify({...good,results:results.map(({name,status})=>({name,status}))},sha));
   assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:{}}))},sha));
   assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:[]}))},sha));
-  assert.equal(verify(good,sha),361);
+  assert.equal(verify(good,sha),461);
   assert.throws(()=>verify({...good,results:results.filter(r=>r.name!=="320 route /platform")},sha));
+  assert.throws(()=>verify({...good,results:results.filter(r=>r.name!=="430 homepage experience")},sha));
   for (const bad of [null,{}, {...good,source:"b".repeat(40)}, {...good,failures:[{name:"deliberate failure"}]}, {...good,results:[]}, {...good,results:results.slice(1)}, {...good,results:[...results,results[0]]}, {...good,results:[...results.slice(0,-1),{name:"native browser zoom 200%",status:"FAIL"}]}]) assert.throws(()=>verify(bad,sha));
   assert.throws(()=>verify(good,""));
   const root = mkdtempSync(join(tmpdir(),"artemis-manifest-"));
   try {
     const png = Buffer.from("89504e470d0a1a0a","hex");
-    for (const width of [320,375,390,768,1024,1280,1440,1920]) {
+    for (const width of [320,360,375,390,430,768,1024,1280,1440,1920]) {
       for (const check of checks.filter(c=>c.startsWith("route "))) {
         const slug = check.slice(7).replaceAll("/","-") || "home";
         writeFileSync(join(root,width+"-"+slug+".png"),png);
         if ([375,1440].includes(width)) writeFileSync(join(root,"axe-"+width+"-"+slug+".json"),"[]");
       }
-      for (const suffix of ["edge-policy","business-authority","assessment-filled","signup-focus","commerce-normal-motion","contact-errors"]) writeFileSync(join(root,width+"-"+suffix+".png"),png);
+      for (const suffix of ["edge-policy","business-authority","assessment-filled","signup-focus","commerce-normal-motion","contact-errors","experience-outcome"]) writeFileSync(join(root,width+"-"+suffix+".png"),png);
       if(width>1100) writeFileSync(join(root,width+"-search-empty.png"),png);
     }
     for (const slug of ["build","home","assessment","business","edge","about","contact","privacy"]) writeFileSync(join(root,"native-200percent-"+slug+".png"),png);
@@ -79,18 +80,18 @@ if (process.argv[2] === "--self-test") {
     writeFileSync(manifestPath,JSON.stringify(manifest));
     assert.equal(run("--verify-manifest").status,1);
   } finally { rmSync(root,{recursive:true,force:true}); }
-  console.log("Artemis: report and manifest positive tests and nineteen negative assertions passed");
+  console.log("Artemis: report and manifest positive tests and negative assertions passed");
 } else {
   const count = verify(JSON.parse(readFileSync(process.argv[2],"utf8")),process.env.CERTIFIED_SOURCE_SHA);
   const root = dirname(process.argv[2]);
   const required = [];
-  for (const width of [320,375,390,768,1024,1280,1440,1920]) {
+  for (const width of [320,360,375,390,430,768,1024,1280,1440,1920]) {
     for (const check of checks.filter(c=>c.startsWith("route "))) {
       const slug = check.slice(7).replaceAll("/","-") || "home";
       required.push(`${width}-${slug}.png`);
       if ([375,1440].includes(width)) required.push(`axe-${width}-${slug}.json`);
     }
-    for (const suffix of ["edge-policy","business-authority","assessment-filled","signup-focus","commerce-normal-motion","contact-errors"]) required.push(`${width}-${suffix}.png`);
+    for (const suffix of ["edge-policy","business-authority","assessment-filled","signup-focus","commerce-normal-motion","contact-errors","experience-outcome"]) required.push(`${width}-${suffix}.png`);
     if(width>1100) required.push(`${width}-search-empty.png`);
   }
   for (const slug of ["build","home","assessment","business","edge","about","contact","privacy"]) required.push(`native-200percent-${slug}.png`);
