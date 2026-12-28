@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getWorkspaceSelection } from "@/lib/workspace-context";
+import { getWorkspaceSelection } from "../../../../lib/workspace-context";
 
 export async function GET() {
   const selection = await getWorkspaceSelection();

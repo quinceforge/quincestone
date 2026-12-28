@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { resolveUnscopedWorkspace, unscopedBusinessDestination } from "@/lib/workspace-selection";
+import { resolveUnscopedWorkspace, unscopedBusinessDestination } from "./workspace-selection";
 
 // A single source of truth for all unscoped operating and onboarding routes.
 // Two rows are sufficient to distinguish an explicitly selectable business
