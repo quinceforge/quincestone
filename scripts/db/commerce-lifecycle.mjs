@@ -7,14 +7,15 @@ import { parseProductDraft } from "../../apps/admin/src/lib/product-draft.ts";
 import { parseCatalogCommand, reviewGates } from "../../apps/admin/src/lib/catalog-command.ts";
 
 const db = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
-const rest = "http://127.0.0.1:54180";
+const protectedRun = process.argv.includes("--protected");
+const rest = protectedRun ? "http://127.0.0.1:54321" : "http://127.0.0.1:54180";
 assert.equal(process.env.GITHUB_ACTIONS, "true");
 assert.equal(process.env.DATABASE_URL, db);
 const secret = process.env.PGRST_JWT_SECRET;
-assert.ok(secret && secret.length === 64);
+if (!protectedRun) assert.ok(secret && secret.length === 64);
 const query = sql => execFileSync("psql", [db, "-XAtq", "-v", "ON_ERROR_STOP=1"],
   { input: sql, encoding: "utf8", timeout: 10000 }).trim();
-assert.equal(query("select current_user = 'postgres' and exists(select 1 from pg_roles where rolname='qs_ci_gateway')"), "t");
+if (!protectedRun) assert.equal(query("select current_user = 'postgres' and exists(select 1 from pg_roles where rolname='qs_ci_gateway')"), "t");
 
 // Simulate local identity issuance for PostgREST only. Platform roles come from the database.
 const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -23,16 +24,17 @@ function token(role, sub) {
     encode({ role, sub, exp: Math.floor(Date.now() / 1000) + 600 });
   return raw + "." + createHmac("sha256", secret).update(raw).digest("base64url");
 }
-const actor = randomUUID(), reviewer = randomUUID(), customer = randomUUID();
-const operator = token("authenticated", actor), admin = token("authenticated", reviewer);
-const ordinary = token("authenticated", customer), service = token("service_role");
+const ui = protectedRun ? await (await import("./dev-commerce/protected-runtime.mjs")).start(query) : null;
+const actor = randomUUID(), reviewer = ui?.reviewer ?? randomUUID(), customer = randomUUID();
+const operator = ui?.operator ?? token("authenticated", actor), admin = ui?.admin ?? token("authenticated", reviewer);
+const ordinary = ui?.ordinary ?? token("authenticated", customer), service = ui?.service ?? token("service_role");
 const webhookKey = randomBytes(32).toString("hex");
 Object.assign(process.env, {
-  NEXT_PUBLIC_SUPABASE_URL: rest, SUPABASE_URL: rest, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: token("anon"),
+  NEXT_PUBLIC_SUPABASE_URL: rest, SUPABASE_URL: rest, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ui?.key ?? token("anon"),
   SUPABASE_SERVICE_ROLE_KEY: service, SHOP_PUBLIC_URL: "https://shop.example.invalid",
   STRIPE_SECRET_KEY: "synthetic", STRIPE_WEBHOOK_SECRET: webhookKey,
 });
-query(`insert into auth.users(id) values ('${actor}'), ('${reviewer}'), ('${customer}');
+if (!ui) query(`insert into auth.users(id) values ('${actor}'), ('${reviewer}'), ('${customer}');
   insert into public.platform_admins(user_id,role,active) values
   ('${actor}','operator',true), ('${reviewer}','admin',true);`);
 
@@ -55,7 +57,7 @@ globalThis.fetch = async (input, init = {}) => {
   }
   assert.equal(url.origin, rest);
   assert.ok(url.pathname.startsWith("/rest/v1/"));
-  url.pathname = url.pathname.slice("/rest/v1".length);
+  if (!ui) url.pathname = url.pathname.slice("/rest/v1".length);
   const response = await localFetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(10000) });
   if (!response.ok && response.status !== 409) {
     const error = await response.clone().json().catch(() => ({}));
@@ -72,8 +74,8 @@ function form(fields) {
   return data;
 }
 async function api(jwt, path, args, expectedError) {
-  const result = await localFetch(rest + "/" + path, {
-    redirect: "error", signal: AbortSignal.timeout(10000), headers: { authorization: "Bearer " + jwt, "content-type": "application/json" },
+  const result = await localFetch(rest + (ui ? "/rest/v1/" : "/") + path, {
+    redirect: "error", signal: AbortSignal.timeout(10000), headers: { ...(ui ? { apikey: jwt === service ? service : ui.key } : {}), authorization: "Bearer " + jwt, "content-type": "application/json" },
     method: args ? "POST" : "GET", body: args ? JSON.stringify(args) : undefined,
   });
   const data = await result.json();
@@ -90,7 +92,7 @@ const sku = "QS018-TEST", slug = "qs018-browser-fixture", evidence = "Synthetic 
 const draft = parseProductDraft(form({ name: "CI sample", description: evidence, headline: "CI draft",
   collection: "work", slug, sku: "", price: "", currency: "" }));
 await rpc(ordinary, "commerce_create_product_draft", draft, "42501");
-const id = await rpc(operator, "commerce_create_product_draft", draft);
+const id = ui ? await ui.create(slug) : await rpc(operator, "commerce_create_product_draft", draft);
 assert.match(id, /^[0-9a-f-]{36}$/);
 async function version() {
   const [product] = await api(service, "commerce_products?id=eq." + id + "&select=updated_at");
@@ -121,20 +123,24 @@ assert.equal(await command(operator, "supplier-select", { supplier: supplier.id,
   currency: "USD", cost: "1000" }), true);
 console.log("Draft, stale edit, private catalog, publication denial and supplier roles verified");
 
-// Only the metadata for an object and the inventory counts are fixtures. No file is uploaded.
-const media = randomUUID(), path = "private/" + id + "/" + media + ".png";
-query(`insert into storage.objects(bucket_id,name) values ('commerce-product-media-private','${path}');
-  insert into public.commerce_inventory(variant_id,on_hand) values ('${variant}', 3)
+// Supply stock in both modes. The protected run uploads through the Admin server action.
+query(`insert into public.commerce_inventory(variant_id,on_hand) values ('${variant}', 3)
   on conflict (variant_id) do update set on_hand=3;`);
-assert.equal(await rpc(operator, "commerce_record_private_media_batch", {
-  target_product: id, expected_version: await version(), target_type: "product", target_alt: "CI sample", assets: [{ id:media, path }],
-}), true);
+const media = ui ? await ui.upload(id) : randomUUID();
+if (!ui) {
+  const path = "private/" + id + "/" + media + ".png";
+  query(`insert into storage.objects(bucket_id,name) values ('commerce-product-media-private','${path}');`);
+  assert.equal(await rpc(operator, "commerce_record_private_media_batch", {
+    target_product: id, expected_version: await version(), target_type: "product", target_alt: "CI sample", assets: [{ id:media, path }],
+  }), true);
+}
 async function reviewMedia(jwt, decision, error) {
   return rpc(jwt, "commerce_review_private_media", { target_product:id, expected_version:await version(),
     target_media:media, target_decision:decision, evidence_note:evidence }, error);
 }
 await reviewMedia(operator, "approve", "42501");
-assert.equal(await reviewMedia(admin, "approve"), true);
+if (ui) await ui.decide(media, "approve");
+else assert.equal(await reviewMedia(admin, "approve"), true);
 const [preview] = await api(service, "commerce_product_content?product_id=eq." + id + "&select=headline");
 assert.equal(preview.headline, edit.headline);
 for (const [gate] of reviewGates) assert.equal(await command(admin, "review", { gate, pass:"yes" }), true);
@@ -143,7 +149,8 @@ assert.deepEqual(await catalog(), []);
 await command(operator, "publish", { confirm: "yes" }, "42501");
 await command(admin, "publish", { confirm: "yes" }, "PT409", first);
 const approved = await version();
-assert.equal(await command(admin, "publish", { confirm: "yes" }, undefined, approved), true);
+if (ui) await ui.publish(id);
+else assert.equal(await command(admin, "publish", { confirm: "yes" }, undefined, approved), true);
 assert.equal(await command(admin, "publish", { confirm: "yes" }, undefined, approved), true);
 assert.equal(query(`select count(*) from commerce_audit_events where resource_id='${id}' and action='product.published' and actor_user_id='${reviewer}'`), "1");
 const [listed] = await catalog();
@@ -151,6 +158,7 @@ assert.equal(listed.variant_id, variant);
 assert.equal(listed.price_amount, 2500);
 assert.equal(listed.asset_url, "/api/catalog-media/" + media);
 assert.equal(listed.collection, "work");
+if (ui) await ui.visible(media, true);
 console.log("Private preview data, 13 review gates, publication retry, audit and public catalog verified");
 
 async function handle(handler, req, expected) {
@@ -217,8 +225,15 @@ assert.equal(query("select count(*) from commerce_payment_reviews where provider
 await rpc(admin, "commerce_review_private_media", { target_product:id, expected_version:first,
   target_media:media, target_decision:"restrict", evidence_note:evidence }, "PT409");
 assert.equal((await catalog())[0].media_id, media);
-assert.equal(await reviewMedia(admin, "restrict"), true);
+if (ui) await ui.decide(media, "restrict");
+else assert.equal(await reviewMedia(admin, "restrict"), true);
 const afterWithdrawal = await catalog();
 assert.ok(afterWithdrawal.length > 0 && afterWithdrawal.every(row => row.media_id !== media && row.asset_url !== listed.asset_url));
 assert.equal(state(), paid);
 console.log("Invalid signature denied. Valid payment persisted. Duplicate and changed replay left exactly one fulfillment. Media withdrawn");
+
+if (ui) {
+  await ui.visible(media, false);
+  await ui.finish();
+  console.log("Restored instance passed authenticated browser, private Storage and simulated payment checks.");
+}

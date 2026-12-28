@@ -146,6 +146,24 @@ jobs:
             mkdir "$RUNNER_TEMP/qs021"
             cd "$RUNNER_TEMP/qs021"
             supabase init --force
-            supabase db start
+            supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null
           )
           python3 scripts/db/dev-commerce/rehearse.py --restore
+          psql "$DATABASE_URL" -Xq -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema'"
+      - name: Run authenticated Admin, Storage and Shop on the restored database
+        timeout-minutes: 8
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/qs-browser --no-package-lock playwright@1.56.1
+          /tmp/qs-browser/node_modules/.bin/playwright install --with-deps chromium
+          bash scripts/db/dev-commerce/runtime.sh
+      - name: Preserve synthetic browser evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: commerce-protected-${{ github.event.pull_request.head.sha }}
+          path: commerce-protected/
+          if-no-files-found: error
+          retention-days: 14
