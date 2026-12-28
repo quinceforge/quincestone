@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -115,6 +116,76 @@ def verify_rows(before):
             "Private product exposed")
 
 
+def archive(before, restore):
+    # Use the database container's matching PostgreSQL tools. No remote endpoint,
+    # arbitrary dump input or uploaded artifact. Only runner-local synthetic data.
+    root = Path(os.environ["RUNNER_TEMP"]) / "qs021-recovery"
+    dump = root / "baseline.dump"
+    receipt = root / "receipt.json"
+    ids = subprocess.check_output(
+        ["docker", "ps", "--filter", "publish=54322", "--format", "{{.ID}}"],
+        text=True, timeout=15).split()
+    require(len(ids) == 1, "Expected one local database container")
+    container, = ids
+    cmd = ["docker", "exec", "-i", "-e", "PGPASSWORD=postgres", container]
+    connection = ["-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+    identities = "select id from auth.users order by id;"
+    if not restore:
+        root.mkdir(mode=0o700)
+        users = sql(identities)
+        require(len(users) == 2, "Unexpected Auth data")
+        args = ["pg_dump", *connection, "-Fc", "--data-only", "-t", "auth.users"]
+        for name in before:
+            args.extend(["-t", "public." + name])
+        with dump.open("xb") as output:
+            subprocess.run(cmd + args, stdout=output, check=True, timeout=90)
+        checksum = hashlib.sha256(dump.read_bytes()).hexdigest()
+        receipt.write_text(json.dumps(dict(source=container, users=users, rows=before,
+                                           digest=checksum, sha=os.environ["SOURCE_SHA"])))
+        print("Created disposable baseline archive", checksum)
+        return
+    proof = json.loads(receipt.read_text())
+    require(proof["source"] != container and proof["sha"] == os.environ["SOURCE_SHA"],
+            "Recovery requires a distinct container and identical source")
+    require(not any(before.values()) and not sql(identities), "Restore target not empty")
+    require(hashlib.sha256(dump.read_bytes()).hexdigest() == proof["digest"], "Archive changed")
+    with dump.open("rb") as source:
+        subprocess.run(cmd + ["pg_restore", *connection, "--single-transaction",
+                              "--exit-on-error", "--data-only"], stdin=source,
+                       check=True, timeout=90)
+    require(snapshot() == proof["rows"] and sql(identities) == proof["users"],
+            "Restored records or Auth identities differ")
+    dump.unlink()
+    receipt.unlink()
+    print("Restored 18 public records and two Auth identities in a fresh database")
+
+
+def audit_conflicts():
+    # Compare the installed routine bodies, owners and privileges on each side
+    # of the final migration. Abort the transaction on any additional drift.
+    return """
+      create temporary table qs021_before on commit drop as
+        select oid, proowner, proacl, pg_get_functiondef(oid) as body
+        from pg_proc where oid in (
+          'private.commerce_lock_private_product(uuid,timestamptz)'::regprocedure,
+          'public.commerce_publish_reviewed_product(uuid,timestamptz)'::regprocedure,
+          'public.commerce_review_private_media(uuid,timestamptz,uuid,text,text)'::regprocedure
+        );
+    """ + ddl("20261228130000") + """
+      do $diff$
+      begin
+        if (select count(*) from qs021_before) <> 3 or exists (
+          select 1 from qs021_before b left join pg_proc p on p.oid=b.oid
+          where b.proowner is distinct from p.proowner or b.proacl is distinct from p.proacl
+             or regexp_count(b.body, '40001') <> 1
+             or replace(b.body,'40001','PT409') is distinct from pg_get_functiondef(p.oid)
+        ) then raise exception 'Unexpected conflict routine change';
+        end if;
+      end
+      $diff$;
+    """
+
+
 def main():
     require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("DATABASE_URL") == DB,
             "Only run on the isolated Actions database")
@@ -131,7 +202,12 @@ def main():
     require(digest(schema) == SCHEMA and digest(gaps) == GAPS,
             "Starting schema or findings differ from Dev. Check drift before continuing.")
 
-    sql((HERE / "fixture.sql").read_text())
+    require(sys.argv[1:] in ([], ["--restore"]), "Unknown rehearsal mode")
+    if sys.argv[1:]:
+        archive(snapshot(), True)
+    else:
+        sql((HERE / "fixture.sql").read_text())
+        archive(snapshot(), False)
     authority = (HERE / "authority.sql").read_text()
     before = snapshot()
     require(len(before) == 27 and sum(map(len, before.values())) == 18, "Unexpected fixture count")
@@ -142,13 +218,16 @@ def main():
         and policyname='commerce_private_media_no_client_access';
     """
     require(not sql(storage), "Storage fixture already exists")
-    changes = "begin;\n" + ddl(FORWARD) + "\n"
+    prior, last = FORWARD.strip().rsplit("\n", 1)
+    require(last == "20261228130000", "Re-review final migration order")
+    changes = "begin;\n" + ddl(prior) + "\n" + audit_conflicts() + "\n"
     sql(changes + f"do $$ begin raise exception '{ABORT}'; end $$;", abort=True)
     require(sql(manifest) == schema and sql(readiness) == gaps and not sql(storage)
             and snapshot() == before, "Abort left changes behind")
     sql(authority)
     print("Forced rollback restored schema, findings, storage checks and 18 public records")
     sql(changes + "commit;")
+    print("Verified three installed routine diffs, unchanged owners and ACLs")
     remaining = sql(readiness)
     require(not remaining, f"Unresolved issues: {remaining}")
     require(len(sql(storage)) == 2, "Missing storage controls")

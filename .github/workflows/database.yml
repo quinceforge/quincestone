@@ -133,3 +133,19 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: bash scripts/db/run-commerce-lifecycle.sh
+
+      - name: Restore the pre-change archive after commit on a fresh local instance
+        timeout-minutes: 5
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          (
+            cd "$RUNNER_TEMP/sb"
+            supabase stop
+            mkdir "$RUNNER_TEMP/qs021"
+            cd "$RUNNER_TEMP/qs021"
+            supabase init --force
+            supabase db start
+          )
+          python3 scripts/db/dev-commerce/rehearse.py --restore
