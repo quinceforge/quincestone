@@ -124,12 +124,8 @@ def main():
     schema = sql(manifest)
     gaps = sql(readiness)
     print(f"Initial schema {len(schema)} groups {digest(schema)}; {len(gaps)} gaps {digest(gaps)}")
-    if digest(schema) != SCHEMA:
-        for line in schema:
-            print("SCHEMA " + line)
-    if digest(gaps) != GAPS:
-        for line in gaps:
-            print("GAP " + line)
+    require(digest(schema) == SCHEMA and digest(gaps) == GAPS,
+            "Starting schema or findings differ from Dev. Check drift before continuing.")
 
     sql((HERE / "fixture.sql").read_text())
     before = snapshot()
@@ -151,8 +147,6 @@ def main():
     require(len(sql(storage)) == 2, "Missing storage controls")
     verify_rows(before)
     print("Zero outstanding readiness findings. Verified 14 records and legacy media privacy.")
-    require(digest(schema) == SCHEMA and digest(gaps) == GAPS,
-            "Starting schema or findings differ from Dev. Do not accept this rehearsal.")
     print("Dev baseline matched. Disposable rehearsal passed.")
 
 

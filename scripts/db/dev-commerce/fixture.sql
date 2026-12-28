@@ -1,13 +1,14 @@
 -- Entirely synthetic. Keep pre-existing checkout and Account links across the transition.
+-- Use the two identifiers asserted by commerce_canonical_departments.sql.
 do $fixture$
 declare
   customer uuid; product uuid; variant uuid; supplier uuid; purchase uuid;
 begin
   insert into commerce_customers(name) values ('QS019 fixture') returning id into customer;
   insert into commerce_products(slug,name,collection) values
-    ('qs019-pet','Legacy pet','companion') returning id into product;
+    ('pet-grooming-vacuum-system','Legacy pet','companion') returning id into product;
   insert into commerce_products(slug,name,collection) values
-    ('qs019-home','Legacy home','home-outdoor'),('qs019-drive','Control','drive');
+    ('smart-bird-feeder-camera','Legacy home','home-outdoor'),('qs019-drive','Control','drive');
   insert into commerce_product_qa(product_id) values (product);
   insert into commerce_variants(product_id,sku,price_amount) values(product,'QS019-PET',500) returning id into variant;
   insert into commerce_product_media(product_id,variant_id,asset_url,media_type)
