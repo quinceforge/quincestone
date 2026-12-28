@@ -37,7 +37,7 @@ async function geometry(page) {
 try {
   await Promise.all([ready("http://127.0.0.1:4173"),ready("http://127.0.0.1:4174/sign-up")]);
   browser=await chromium.launch();
-  for (const [width,height] of [[320,812],[375,812],[390,844],[768,1024],[1024,768],[1280,900],[1440,900],[1920,1080]]) {
+  for (const [width,height] of [[320,812],[360,800],[375,812],[390,844],[430,932],[768,1024],[1024,768],[1280,900],[1440,900],[1920,1080]]) {
     const context=await browser.newContext({ viewport: {width,height}, reducedMotion:"reduce", serviceWorkers:"block" });
     // Deny external requests: this suite never creates accounts or submits production data.
     await isolate(context);
@@ -128,6 +128,24 @@ try {
       assert.equal(await page.evaluate(()=>scrollY),0);
       return {wordmark:svg,menu:"open/close/Escape/route checked where available",scrollReset:0};
     });
+    await record(width+" homepage experience",async()=>{
+      await page.goto("http://127.0.0.1:4173/");
+      const home=page.locator(".qs-gateway");
+      assert.equal(await home.locator("h1").count(),1);
+      assert.equal(await home.locator("section").count(),8);
+      assert.equal(await home.getByRole("link",{name:"Visit the Shop",exact:true}).getAttribute("href"),"https://shop.quincestone.com");
+      const edge=home.getByRole("tablist",{name:"Edge demonstration stages"});
+      await edge.getByRole("tab",{name:"Understand"}).focus();
+      await page.keyboard.press("End");
+      assert.equal(await edge.getByRole("tab",{name:"Route"}).getAttribute("aria-selected"),"true");
+      assert.ok(await home.getByText(/No order, payment or supplier contact is executed/).isVisible());
+      await home.getByRole("tab",{name:"Organize business operations"}).click();
+      assert.equal(await home.getByRole("link",{name:/Start an assessment/}).getAttribute("href"),"/assessment");
+      const audit=await home.evaluate(el=>({height:Math.round(el.getBoundingClientRect().height),overflow:Array.from(el.querySelectorAll("h1,h2,h3,button,a")).filter(n=>n.scrollWidth>n.clientWidth+2&&getComputedStyle(n).display!=="inline").map(n=>n.textContent.trim().slice(0,60))}));
+      assert.deepEqual(audit.overflow,[]);
+      await capture(page,width+"-experience-outcome");
+      return audit;
+    });
     await record(width+" decision states",async()=>{
       await page.goto("http://127.0.0.1:4173/edge");
       await page.getByRole("tab",{name:/Facts/}).focus();
@@ -182,7 +200,7 @@ try {
       const hidden=await page.locator(".qs-reveal").evaluateAll(nodes=>nodes.filter(el=>getComputedStyle(el).opacity!=="1"||getComputedStyle(el).visibility==="hidden").map(el=>el.className));
       assert.deepEqual(hidden,[],"Editorial content hidden without reduced motion");
       await page.locator("#gateway-commerce").scrollIntoViewIfNeeded();
-      assert.ok(await page.getByRole("heading",{name:"Better access to products and possibilities."}).isVisible());
+      assert.ok(await page.getByRole("heading",{name:"Better products. Better value."}).isVisible());
       assert.ok(await page.getByRole("link",{name:/Explore the Shop/}).first().isVisible());
       await capture(page,width+"-commerce-normal-motion");
       await page.emulateMedia({reducedMotion:"reduce"});

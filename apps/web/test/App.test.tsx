@@ -37,10 +37,10 @@ describe("Quincestone application", () => {
 
   it("renders the new institutional homepage and direct product pathways", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getByRole("heading", { level: 1, name: "Building what moves people and businesses forward." })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Different needs. One connected company." })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /Intent\s*into outcomes\./ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "One company. Connected capabilities." })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Visit the Shop" }).getAttribute("href")).toBe("https://shop.quincestone.com");
-    expect(screen.getByRole("link", { name: "Explore Quincestone" }).getAttribute("href")).toBe("/platform");
+    expect(screen.getByRole("link", { name: /Explore the operating model/ }).getAttribute("href")).toBe("/platform");
   });
 
   it("renders a functional not-found route", () => {
@@ -67,7 +67,7 @@ describe("Quincestone application", () => {
 
   it("keeps human authority and trust visible on the homepage", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getByRole("heading", { name: "Clarity before action." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Automation should know when to stop." })).toBeTruthy();
     expect(screen.getByRole("link", { name: /How we approach security/i }).getAttribute("href")).toBe("/security");
   });
 

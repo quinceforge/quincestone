@@ -10,8 +10,8 @@ describe("institutional gateway release candidate", () => {
     expect(app).toContain('import { CorporateGateway } from "./pages/CorporateGateway"');
     expect(app).toContain("return <CorporateGateway />");
   });
-  it("provides seven purposeful public sections and correct product hosts", () => {
-    expect((home.match(/<section\b/g) || []).length).toBe(7);
+  it("provides eight purposeful public sections and correct product hosts", () => {
+    expect((home.match(/<section\b/g) || []).length).toBe(8);
     expect(home).toContain("https://shop.quincestone.com");
     expect(home).not.toContain("account.quincestone.com");
     expect(home).toContain("Supplier procurement and automated fulfillment capabilities");
