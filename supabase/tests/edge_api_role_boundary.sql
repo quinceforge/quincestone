@@ -108,10 +108,13 @@ do $$ begin
     raise exception 'anon read intelligence_traces';
   exception when insufficient_privilege then null;
   end;
-  -- interactions and human_reviews carry legacy anon grants; RLS has no anon policy.
-  if exists (select 1 from public.interactions) or exists (select 1 from public.human_reviews) then
-    raise exception 'anon can read intake records';
-  end if;
+  -- Either a denied table grant or zero RLS-visible rows is safe; check independently.
+  begin
+    if exists (select 1 from public.interactions) then raise exception 'anon can read interactions'; end if;
+  exception when insufficient_privilege then null; end;
+  begin
+    if exists (select 1 from public.human_reviews) then raise exception 'anon can read human_reviews'; end if;
+  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 
