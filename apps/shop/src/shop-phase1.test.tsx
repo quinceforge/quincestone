@@ -1,14 +1,22 @@
 // @vitest-environment jsdom
 
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { setImmediate as nextTurn } from "node:timers/promises";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Isolate Phase 1 rendering from live catalogue requests and teardown races.
 vi.mock("./lib/supabase", () => ({ supabase: null }));
 import { ShopEliteHome, ShopEliteProduct } from "./views/ShopElite";
+
+// Vitest globals are disabled. Unmount each root and let React's pending
+// scheduler callbacks finish while this test still owns its jsdom window.
+afterEach(async () => {
+  cleanup();
+  await nextTurn();
+});
 
 const repoRoot = resolve(process.cwd(), "../..");
 const readRepo = (path: string) => readFileSync(resolve(repoRoot, path), "utf8");
