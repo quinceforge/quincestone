@@ -11,7 +11,7 @@ describe("Quincestone application", () => {
     try {
       render(<MemoryRouter initialEntries={["/edge"]}><App /></MemoryRouter>);
       scrollTo.mockClear();
-      fireEvent.click(screen.getAllByRole("link", { name: "Platform" }).slice(-1)[0]);
+      fireEvent.click(screen.getAllByRole("link", { name: "Overview" }).slice(-1)[0]);
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Discover. Build. Operate. Scale.");
       expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: "instant" });
     } finally {
@@ -43,6 +43,10 @@ describe("Quincestone application", () => {
     expect(screen.getAllByText("OUTCOME", { exact: true }).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Explore Commerce" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Business services" })).toBeTruthy();
+    for (const stage of document.querySelectorAll(".qs-commerce-rail > div, .qs-model-step, .qs-live-stages button, .qs-outcome-options button, .qs-show-me-nav button, .qs-map-stage")) {
+      expect(stage.textContent).not.toMatch(/^\s*\d{2}\b/);
+    }
+    expect(screen.getByRole("tab", { name: /^Understand$/ })).toBeTruthy();
   });
 
   it("renders a functional not-found route", () => {
@@ -69,7 +73,7 @@ describe("Quincestone application", () => {
 
   it("lets a visitor inspect the homepage authority boundary", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("tab", { name: /03 Apply policy/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Apply policy/i }));
     expect(screen.getByText("Human review required where authority is insufficient.")).toBeTruthy();
   });
 
