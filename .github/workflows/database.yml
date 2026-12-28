@@ -46,3 +46,28 @@ jobs:
         run: bash scripts/db/replay-migrations.sh concurrency
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10.26.0
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Check commerce contract on the disposable database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          gaps="$(psql "$DATABASE_URL" -XAtq -v ON_ERROR_STOP=1 -f scripts/db/commerce-readiness.sql)"
+          if [[ -n "$gaps" ]]; then
+            printf '%s\n' "$gaps"
+            exit 1
+          fi
+          echo "Required commerce objects and role boundaries present."
+      - name: Exercise Admin through signed Shop reconciliation on loopback
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          set -euo pipefail
+          pnpm --filter '@quincestone/shop...' install --frozen-lockfile
+          bash scripts/db/run-commerce-lifecycle.sh
