@@ -151,7 +151,8 @@ export async function start(query) {
 
   async function visible(media, allowed) {
     const result = await fetchLocal(shop + "/api/catalog-media/" + media);
-    assert.equal(result.status(), allowed ? 200 : 404, "Unexpected Shop media visibility");
+    assert.equal(result.status, allowed ? 200 : 404, "Unexpected Shop media visibility");
+    record("Shop media response " + result.status);
     if (allowed) {
       assert.equal(result.headers.get("content-type"), "image/png");
       assert.match(result.headers.get("cache-control"), /no-store/);
