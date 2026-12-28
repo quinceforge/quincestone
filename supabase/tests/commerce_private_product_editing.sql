@@ -16,7 +16,7 @@ exception when insufficient_privilege then null; end $$;
 select set_config('request.jwt.claim.sub','c1000000-0000-4000-8000-000000000002',true);
 do $$ declare p uuid := 'c2000000-0000-4000-8000-000000000001'; begin
  perform public.commerce_edit_product_draft(p,'2020-01-01','Changed name','Headline','Description');
- begin perform public.commerce_edit_product_draft(p,'2020-01-01','Stale','Headline','Description'); raise exception 'stale edit accepted'; exception when serialization_failure then null; end;
+ begin perform public.commerce_edit_product_draft(p,'2020-01-01','Stale','Headline','Description'); raise exception 'stale edit accepted'; exception when sqlstate 'PT409' then null; end;
  begin perform public.commerce_save_private_variant(p,now(),'c3000000-0000-4000-8000-000000000001','OTHER','NGN',100,true); raise exception 'cross-product variant accepted'; exception when invalid_parameter_value then null; end;
  begin perform public.commerce_save_private_variant(p,now(),null,'BAD','NGN',null,true); raise exception 'unpriced active variant accepted'; exception when invalid_parameter_value then null; end;
  perform public.commerce_save_private_variant(p,now(),null,'EDIT-SKU','NGN',100,true);
@@ -34,7 +34,7 @@ do $$ declare p uuid := 'c2000000-0000-4000-8000-000000000001'; begin
  begin perform public.commerce_review_private_product(p,now(),'content_approval',true,'short'); raise exception 'empty evidence allowed'; exception when invalid_parameter_value then null; end;
  perform public.commerce_review_private_product(p,now(),'content_approval',true,'synthetic evidence reference');
  begin perform public.commerce_review_private_product(p,now(),'final_decision',true,'synthetic evidence reference'); raise exception 'incomplete final review allowed'; exception when check_violation then null; end;
- begin perform public.commerce_publish_reviewed_product(p,'2020-01-01'); raise exception 'stale publication allowed'; exception when serialization_failure then null; end;
+ begin perform public.commerce_publish_reviewed_product(p,'2020-01-01'); raise exception 'stale publication allowed'; exception when sqlstate 'PT409' then null; end;
  begin perform public.commerce_publish_reviewed_product(p,now()); raise exception 'incomplete publication allowed'; exception when check_violation then null; end;
 end $$;
 reset role;

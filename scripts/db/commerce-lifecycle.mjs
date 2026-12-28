@@ -78,6 +78,7 @@ async function api(jwt, path, args, expectedError) {
   });
   const data = await result.json();
   if (expectedError) {
+    if (expectedError === "PT409") assert.equal(result.status, 409);
     assert.ok(!result.ok && data.code === expectedError, path + " expected " + expectedError + " got " + result.status + " " + data?.code);
     return;
   }
@@ -108,7 +109,7 @@ assert.deepEqual(await catalog(), []);
 const first = await version();
 const edit = { name: "CI reviewed sample", description: evidence, headline: "CI private preview" };
 assert.equal(await command(operator, "content", edit), true);
-await command(operator, "content", edit, "40001", first);
+await command(operator, "content", edit, "PT409", first);
 const variant = await command(operator, "variant", { variant: "", active: "yes", sku, price: "2500", currency: "USD" });
 assert.match(variant, /^[0-9a-f-]{36}$/);
 await command(admin, "publish", { confirm: "yes" }, "23514");
@@ -140,6 +141,7 @@ for (const [gate] of reviewGates) assert.equal(await command(admin, "review", { 
 assert.equal(await rpc(operator, "commerce_product_ready_for_publication", { target_product:id }), true);
 assert.deepEqual(await catalog(), []);
 await command(operator, "publish", { confirm: "yes" }, "42501");
+await command(admin, "publish", { confirm: "yes" }, "PT409", first);
 const approved = await version();
 assert.equal(await command(admin, "publish", { confirm: "yes" }, undefined, approved), true);
 assert.equal(await command(admin, "publish", { confirm: "yes" }, undefined, approved), true);
@@ -212,6 +214,9 @@ assert.equal((await deliver(altered)).review, true);
 assert.equal(state(), paid);
 assert.equal(query("select processing_state,attempts from commerce_stripe_events where event_id='evt_qs018_paid'"), "processed|1");
 assert.equal(query("select count(*) from commerce_payment_reviews where provider_event_id='evt_qs018_paid'"), "1");
+await rpc(admin, "commerce_review_private_media", { target_product:id, expected_version:first,
+  target_media:media, target_decision:"restrict", evidence_note:evidence }, "PT409");
+assert.equal((await catalog())[0].media_id, media);
 assert.equal(await reviewMedia(admin, "restrict"), true);
 const afterWithdrawal = await catalog();
 assert.ok(afterWithdrawal.length > 0 && afterWithdrawal.every(row => row.media_id !== media && row.asset_url !== listed.asset_url));

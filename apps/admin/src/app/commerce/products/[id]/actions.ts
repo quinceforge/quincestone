@@ -49,7 +49,7 @@ export async function uploadProductMedia(formData:FormData):Promise<void> {
   });
   if (result.error || result.data !== true) {
     // A PostgreSQL rejection confirms rollback. Keep objects private on ambiguous HTTP or transport failure.
-    if (["22023", "23505", "23514", "40001", "42501"].includes(result.error?.code ?? "")) {
+    if (["22023", "23505", "23514", "PT409", "40001", "42501"].includes(result.error?.code ?? "")) {
       await bucket.remove(assets.map(asset => asset.path));
     }
     throw new Error("Media records were not confirmed. Reload the product and inspect the private uploads before retrying.");

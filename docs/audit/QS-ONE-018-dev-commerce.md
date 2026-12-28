@@ -14,7 +14,7 @@ Read-only inspection of `quincestone dev` found 31 migration records. Compared w
 | 13 | Missing draft, editing, SKU, supplier, private media, publication and payment functions |
 | 4 | Missing service-role reads on product QA, product media, suppliers and supplier mappings |
 | 1 | Missing private product media bucket |
-| 5 | 34 missing columns grouped by relation across media, catalog, payments, refunds and fulfillments |
+| 5 | 31 missing columns grouped by relation across media, catalog, payments, refunds and fulfillments |
 | 1 | Legacy department constraint still admits only Drive, Travel, Companion and Home + Outdoor |
 
 The read-only baseline counted zero products, variants, supplier mappings, media, orders, payments and fulfillments. These counts are limited to those relations. They do not authorize a reset or imply an empty database.
@@ -44,6 +44,12 @@ The read-only baseline counted zero products, variants, supplier mappings, media
 - Compare all prior counts, test non-commerce regressions, and verify rollback on an isolated copy. This order describes dependencies only. It is not executable migration SQL.
 
 This check examines metadata and bucket configuration. It does not certify policies, data compatibility or the hosted application. Use the full existing SQL suite and runtime matrix as well.
+
+## Version conflicts
+
+The first PostgREST exercise timed out on a stale edit. The three explicit business conflicts used SQLSTATE 40001, which is reserved for retryable serialization failures. The forward-only function correction returns PT409 for stale edits, publication and media decisions. It preserves all 89 historical files and changes no data or grants. Verify both the database exception and HTTP 409. The hosted change remains pending.
+
+The public projection deliberately excludes internal media source and approval fields. The readiness report checks their absence from the catalog and the required fields on the private tables.
 
 ## Disposable verification
 

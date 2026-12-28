@@ -10,7 +10,7 @@ with required_table(relation) as (
 ), column_sets(relation, cols) as (
   values
     ('commerce_product_media','verification_status publication_status sku_association aspect_ratio width height storage_path notes'),
-    ('commerce_catalog','content_eyebrow content_headline content_subheadline content_short_description content_story benefit_blocks feature_blocks specs included_items usage_steps faq content_shipping content_returns_policy content_seo_title content_seo_description source verification_status publication_status aspect_ratio width height'),
+    ('commerce_catalog','content_eyebrow content_headline content_subheadline content_short_description content_story benefit_blocks feature_blocks specs included_items usage_steps faq content_shipping content_returns_policy content_seo_title content_seo_description aspect_ratio width height'),
     ('commerce_orders','checkout_attempt_id checkout_fingerprint'),
     ('commerce_payments','provider_event_created_at provider_amount_refunded'),
     ('commerce_refunds','provider_event_created_at'),
@@ -47,6 +47,10 @@ with required_table(relation) as (
     where c.relkind in ('r','p') and not c.relrowsecurity
   union all
   select 'missing columns', relation || ' (' || missing || ')' from missing_columns
+  union all
+  select 'unexpected public catalog column', attname::text from pg_attribute
+    where attrelid=to_regclass('public.commerce_catalog') and attnum>0 and not attisdropped
+    and attname in ('source','verification_status','publication_status','storage_path','supplier_id','quoted_unit_cost')
   union all
   select 'legacy department constraint', conname::text from pg_constraint
     where conrelid=to_regclass('public.commerce_products') and contype='c'
