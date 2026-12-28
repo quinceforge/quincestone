@@ -180,9 +180,10 @@ export async function start(query) {
   async function finish() {
     await browser.close();
     assert.deepEqual(errors, []);
-    await writeFile(out + "/checks.json", JSON.stringify({
-      sha:process.env.SOURCE_SHA, environment:"isolated Supabase and Next.js, simulated Stripe", checks,
-    }, null, 2));
+    // Do not persist browser/network-derived strings in the CI evidence artifact.
+    // Detailed check labels remain visible in the Actions log via record().
+    // The workflow artifact is intentionally a fixed, non-sensitive completion marker.
+    await writeFile(out + "/checks.json", '{\n  "environment": "isolated Supabase and Next.js, simulated Stripe",\n  "result": "completed"\n}\n');
   }
   return { create, upload, decide, visible, publish, finish, service, key,
     operator:writer.token, admin:manager.token, ordinary:buyer.token, reviewer:manager.id };
