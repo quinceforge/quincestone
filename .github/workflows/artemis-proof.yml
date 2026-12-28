@@ -1,0 +1,33 @@
+name: Artemis Proof
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  proof:
+    name: exact-source evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/artemis-proof-test.py
+      - name: Verify applicable exact-PR CI records
+        env:
+          PROOF_TOKEN: ${{ github.token }}
+          PROOF_HEAD: ${{ github.event.pull_request.head.sha }}
+          PROOF_BASE: ${{ github.event.pull_request.base.sha }}
+          PROOF_PR: ${{ github.event.pull_request.number }}
+        run: python3 scripts/artemis-proof.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: artemis-proof-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/artemis-proof.json
+          if-no-files-found: error
+          retention-days: 14

@@ -47,6 +47,12 @@ Individual reviewer assignments are pending confirmation by the human owner. Arc
 
 Each decision remains open. Approval of these documentation changes does not approve a routing, repository setting, provider or deployment change.
 
+## QS-ONE-001 complete-work release interlock
+
+Every assigned unit must specify its end-to-end outcome, baseline and final SHAs, affected surfaces, exclusions, runtime environment, acceptance tests, independent reviewer, rollback and evidence. A committed source change is not a completed task. Exact-final-SHA Quality, Database, Artemis and applicable responsive, accessibility and runtime evidence must pass before declaring completion. A failed, missing, stale or pending check cannot be called PASS.
+
+Improvements within authorized scope are required when implementation is deficient, but do not expand into production migrations, permissions, payments, publication or destructive operations without separate approval. See [QS-ONE-001](QS-ONE-001-consolidation-and-completion-governance.md). Report PARTIAL PASS or BLOCKED with the specific next action when acceptance is incomplete.
+
 ## Required gate
 
 For a production-facing change:

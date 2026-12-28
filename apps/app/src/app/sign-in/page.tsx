@@ -1,9 +1,10 @@
 "use client";
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/browser";
-import { safeAuthenticatedNext } from "@/lib/auth-return";
+import { safeAuthenticatedNext, navigateAuthenticatedNext } from "@/lib/auth-return";
 
 function friendlyAuthError(message: string) {
   const normalized = message.toLowerCase();
@@ -30,7 +31,7 @@ export default function SignInPage() {
   useEffect(() => {
     const supabase = createClient();
     void supabase.auth.getUser().then(({ data }) => {
-      if (data.user) window.location.replace(safeAuthenticatedNext(new URLSearchParams(window.location.search).get("next")));
+      if (data.user) navigateAuthenticatedNext(new URLSearchParams(window.location.search).get("next"));
     });
   }, []);
 
@@ -45,19 +46,19 @@ export default function SignInPage() {
       setBusy(false);
       return;
     }
-    window.location.replace(safeAuthenticatedNext(new URLSearchParams(window.location.search).get("next")));
+    navigateAuthenticatedNext(new URLSearchParams(window.location.search).get("next"));
   }
 
   return (
     <main className="auth">
       <section className="auth-frame">
         <aside className="auth-aside">
-          <div className="auth-aside-top"><div className="brand">QUINCESTONE</div><span className="auth-aside-label">Business platform</span></div>
+          <div className="auth-aside-top"><div className="brand"><QuincestoneWordmark width={148} height={16} style={{ display: "block", maxWidth: "100%" }} /></div><span className="auth-aside-label">Business platform</span></div>
           <div className="auth-aside-copy"><span className="auth-index">01 / ACCESS</span><h2>Build with<br />clarity.</h2><p>One operating environment for turning demand into disciplined product decisions and execution.</p></div>
           <div className="auth-aside-foot"><span>QUINCESTONE</span><span>PRIVATE WORKSPACE</span></div>
         </aside>
         <div className="auth-panel">
-          <div className="auth-mobile-brand brand">QUINCESTONE</div>
+          <div className="auth-mobile-brand brand"><QuincestoneWordmark width={148} height={16} style={{ display: "block", maxWidth: "100%" }} /></div>
           <div className="auth-heading"><span className="eyebrow">Workspace access</span><h1>Welcome back</h1><p className="lede">Sign in once to continue to your Quincestone Account or an authorized business.</p></div>
           <form className="auth-form" onSubmit={submit}>
             <label className="field" htmlFor="email"><span>Work email</span><input id="email" required type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>

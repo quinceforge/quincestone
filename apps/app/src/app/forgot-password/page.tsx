@@ -1,4 +1,5 @@
 "use client";
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
@@ -34,7 +35,7 @@ export default function ForgotPasswordPage() {
       <section className="auth-frame auth-frame-compact">
         <aside className="auth-aside">
           <div className="auth-aside-top">
-            <div className="brand">QUINCESTONE</div>
+            <div className="brand"><QuincestoneWordmark width={148} height={16} style={{ display: "block", maxWidth: "100%" }} /></div>
             <span className="auth-aside-label">Business platform</span>
           </div>
           <div className="auth-aside-copy">
@@ -46,7 +47,7 @@ export default function ForgotPasswordPage() {
         </aside>
 
         <div className="auth-panel">
-          <div className="auth-mobile-brand brand">QUINCESTONE</div>
+          <div className="auth-mobile-brand brand"><QuincestoneWordmark width={148} height={16} style={{ display: "block", maxWidth: "100%" }} /></div>
           <div className="auth-heading">
             <span className="eyebrow">Account recovery</span>
             <h1>Reset your password</h1>

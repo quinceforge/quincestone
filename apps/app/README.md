@@ -1,4 +1,6 @@
-# Quincestone Business OS
+# Quincestone App
+
+The approved target at `app.quincestone.com` unifies Personal and authorized Business contexts under one identity. Personal is the default; business selection is shown only when multiple authorized memberships exist. Context switching changes navigation, not authority. Legacy Account remains operational until verified migration and explicit retirement approval. This target is not a claim of completed runtime parity.
 
 ## Edge installation management
 
@@ -6,7 +8,7 @@
 
 `apps/app` is the authenticated Business Operating System for workspaces, customers, demand, interactions, Edge, opportunities, assessments, knowledge, policies, workflows, Human Review, actions, outcomes, calendar, commerce operations, analytics, integrations and workspace settings.
 
-Authentication must be followed by server-authoritative membership, role and policy checks. This application is not the individual Account, Quincestone Deals or the internal Admin plane.
+Authentication must be followed by server-authoritative membership, role and policy checks. The Business context does not grant access to another person's Personal records, Quincestone Deals administration or the internal Admin plane.
 
 Business OS uses the shared `quincestone` Supabase backend and owns the workspace operating experience. Workspace data remains product-bounded by RLS and server authorization; membership never creates a separate identity or grants Admin authority.
 

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import "../corporate-footer.css";
-import { QuincestoneWordmark } from "../../../../packages/ui/src/brand-signature";
+import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 type FooterLink = { label: string; to: string; external?: boolean };
 type FooterGroup = { label: string; links: FooterLink[] };
