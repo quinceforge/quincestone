@@ -241,3 +241,13 @@ describe("checkout payment session binding", () => {
     expect(store.writes).toEqual([]);
   });
 });
+
+it("requires renewed review when the displayed price or currency has changed", async () => {
+  for (const change of [{expectedSubtotal: 4999}, {expectedCurrency: "EUR"}]) {
+    const deps = dependencies();
+    const response = await processCheckout({...request,...change}, "https://shop.example", deps);
+    expect(response.status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  }
+});

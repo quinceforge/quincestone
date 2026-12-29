@@ -102,6 +102,10 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     const currency = lines[0].currency;
     if (lines.some((line) => line.currency !== currency)) return { status: 409, body: { error: "Mixed currencies are not supported in one checkout." } };
     const subtotal = lines.reduce((sum, line) => sum + line.unitAmount * line.quantity, 0);
+    if ((body.expectedSubtotal !== undefined && body.expectedSubtotal !== subtotal) ||
+        (body.expectedCurrency !== undefined && String(body.expectedCurrency).toUpperCase() !== currency)) {
+      return { status: 409, body: { error: "Review the updated total before checkout." } };
+    }
     const address = normalizeAddress(body.shippingAddress);
     const checkoutFingerprint = fingerprint(email, address, lines);
     let order: Order;

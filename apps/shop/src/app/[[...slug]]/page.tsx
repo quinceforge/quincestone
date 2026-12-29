@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { departmentLabel, normalizeDepartment } from "../../lib/departments";
 import { redirect } from "next/navigation";
@@ -15,11 +16,11 @@ const collectionRoutes: Record<string, string | undefined> = {
 };
 
 function TruthPage({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
-  return <section className="shop-status-page"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{text}</p><a href="https://app.quincestone.com/account/orders">View orders</a> · <a href="https://www.quincestone.com/contact">Contact Quincestone</a> · <a href="/products">Browse products</a></section>;
+  return <section className="shop-status-page"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{text}</p><a className="action" href="https://app.quincestone.com/account/support">Open a support request</a> · {eyebrow==="RETURNS" && <a href="https://app.quincestone.com/account/orders/returns">Return status</a>} <a href="https://app.quincestone.com/account/orders">View orders</a> · <a href="https://www.quincestone.com/contact">Contact Quincestone</a> · <Link href="/products">Browse products</Link></section>;
 }
 
 function OrderReturn() {
-  return <section className="shop-status-page"><p className="eyebrow">CHECKOUT</p><h1>Check your payment status.</h1><p>Returning here does not confirm payment. Check your orders or contact support before trying again.</p><a className="button" href="https://app.quincestone.com/account/orders">View orders in Account</a> · <a href="/support">Get help</a></section>;
+  return <section className="shop-status-page"><p className="eyebrow">CHECKOUT</p><h1>Check your payment status.</h1><p>Returning here does not confirm payment. Check your orders or contact support before trying again.</p><a className="action" href="https://app.quincestone.com/account/orders">View orders in Account</a> · <Link href="/support">Get help</Link></section>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -27,15 +28,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (path[0] === "product" && path[1]) return { title: "Product", alternates: { canonical: `/product/${path[1]}` } };
   const department = path.length === 1 && normalizeDepartment(path[0]);
   if (department) return { title: departmentLabel(department), alternates: { canonical: `/${department}` } };
-  const titles: Record<string, string> = { search: "Search", bag: "Bag", products: "Products" };
+  const titles: Record<string, string> = { saved:"Saved on device",compare:"Compare",shipping:"Shipping",returns:"Returns",support:"Support",checkout:"Checkout",search: "Search", bag: "Bag", products: "Products" };
   return path[0] ? { title: Object.hasOwn(titles, path[0]) ? titles[path[0]] : "Shop", alternates: { canonical: `/${path.join("/")}` } } : {};
 }
 
 export default async function ShopPage({ params }: PageProps) {
   const path = (await params).slug ?? [];
   if (!path.length) return <ShopHomeEditorial />;
+  if (path[0] === "products" && path[1]) redirect(`/product/${encodeURIComponent(path[1])}`);
   if (path[0] === "shop" && path[1] === "product" && path[2]) redirect(`/product/${path[2]}`);
-  if (path[0] === "shop" || path[0] === "account") redirect("/");
+  if (path[0] === "account") redirect("https://app.quincestone.com/account");
+  if (path[0] === "shop") redirect("/");
   if (path[0] === "cart") redirect("/bag");
   const department = path.length === 1 && normalizeDepartment(path[0]);
   if (department) {

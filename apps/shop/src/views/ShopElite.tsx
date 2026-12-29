@@ -68,7 +68,7 @@ export function readBag(): Item[] {
   const items:unknown = JSON.parse(localStorage.getItem(cartKey) ?? "[]");
   if (!Array.isArray(items) || items.some(x => !x || typeof x.variantId !== "string" || !Number.isInteger(x.quantity) || x.quantity < 1 || x.quantity > 20)
     || new Set(items.map(x => x.variantId)).size !== items.length) throw Error("Invalid bag");
-  return items;
+  return items.map(({variantId,quantity})=>({variantId,quantity}));
 }
 
 function writeBag(items:Item[]) {
@@ -151,7 +151,7 @@ export function ShopEliteCollection({collection,search=false,saved=false}:{colle
   const [query,setQuery]=useState("");
   const [filter,setFilter]=useState("");
   const [order,setOrder]=useState("");
-  useEffect(()=>{ setQuery(new URLSearchParams(window.location.search).get("q")||""); },[]);
+  useEffect(()=>{ const sync=()=>setQuery(new URLSearchParams(window.location.search).get("q")||""); sync(); window.addEventListener("popstate",sync); return ()=>window.removeEventListener("popstate",sync); },[]);
   const items=state.products.filter(p=>(!saved||ids.includes(p.id)) && matchesDepartment(p.collection,dept?.id||filter)
     && query.trim().toLowerCase().split(/\s+/).every(token=>[p.name,departmentLabel(p.collection),p.description,p.content_short_description,...p.variants.map(v=>v.sku)].join(" ").toLowerCase().includes(token)));
   const single=new Set(items.map(p=>p.variants[0]?.currency)).size<=1;
@@ -253,10 +253,12 @@ export function ShopBag(){
   useEffect(()=>{
     function sync(){try{set(readBag());fail(false);}catch{fail(true);}}
     sync();
-    if(new URLSearchParams(location.search).get("checkout")==="cancelled"){
+    function resume(){if(new URLSearchParams(location.search).get("checkout")==="cancelled"){
       say("Checkout cancelled. Your bag is still here.");
       try{sessionStorage.removeItem("qs-commerce-checkout-attempt");}catch{fail(true);}
     }
+    }
+    resume();
     window.addEventListener("storage",sync);
     window.addEventListener("qs-cart-change",sync);
     return ()=>{window.removeEventListener("storage",sync);window.removeEventListener("qs-cart-change",sync);};
@@ -283,10 +285,12 @@ export function ShopBag(){
         const {email,...shippingAddress}=Object.fromEntries(new FormData(e.currentTarget));
         wait(true);say("");
         try{
-          const checkoutAttemptId=await checkoutAttempt(String(email),items,JSON.stringify(shippingAddress));
-          const response=await fetch("/api/commerce-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,items,shippingAddress,checkoutAttemptId})});
+          shippingAddress.country=String(shippingAddress.country).trim().toUpperCase();
+          const checkoutAttemptId=await checkoutAttempt(String(email),items,JSON.stringify({shippingAddress,total,currency:lines[0].v?.currency}));
+          const response=await fetch("/api/commerce-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,items,shippingAddress,checkoutAttemptId,expectedSubtotal:total,expectedCurrency:lines[0].v?.currency})});
           const result=await response.json();
-          if(!response.ok||!result.checkoutUrl)throw Error();
+          if(response.status===409){wait(false);say("Your selection needs review. Refresh the bag to check current prices and availability.");return;}
+          if(!response.ok||!result.checkoutUrl||new URL(result.checkoutUrl).origin!=="https://checkout.stripe.com")throw Error();
           location.assign(result.checkoutUrl);
         }catch{wait(false);say("Checkout unavailable. Review your bag and try again.");}
       }}>
@@ -294,6 +298,6 @@ export function ShopBag(){
       {["email","name","line1","line2","city","state","postal_code","country"].map((key,i)=><label key={key}>{["Email","Full name","Delivery address","Apartment (optional)","City","State or region (optional)","Postal code (optional)","Country code (two letters)"][i]}
       <input name={key} type={i===0?"email":"text"} autoComplete={["email","name","address-line1","address-line2","address-level2","address-level1","postal-code","country"][i]} maxLength={[254,120,200,200,120,120,32,2][i]} pattern={i===7?"[A-Za-z]{2}":undefined} required={![3,5,6].includes(i)}/></label>)}
       <button className="action" disabled={busy}>{busy?"Opening checkout…":"Continue to secure checkout"}</button>
-      {message&&<p role="alert">{message}</p>}</form>}</div>}
+      {message&&<p role="alert">{message} <button type="button" onClick={()=>location.reload()}>Refresh bag</button></p>}</form>}</div>}
     <Link to="/products">Continue shopping</Link></section>;
 }
