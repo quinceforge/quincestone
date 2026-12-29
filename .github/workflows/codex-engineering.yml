@@ -81,15 +81,14 @@ jobs:
         working-directory: source
         run: python3 -I ../policy/scripts/codex_candidate.py produce
 
-  propose:
-    name: Create draft PR only
+  verify:
+    name: Prepare a verified patch for a separate draft PR
     needs: build
     if: github.run_attempt == 1 && needs.build.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     env:
       BASE_SHA: ${{ github.ref == 'refs/heads/main' && github.sha || 'e77573167e8eda368a4371e01d81ab32eed5fd8c' }}
       SCOPE: ${{ github.ref == 'refs/heads/main' && 'standard' || 'trial' }}
@@ -108,27 +107,30 @@ jobs:
           ref: ${{ env.BASE_SHA }}
           path: source
           persist-credentials: false
-      - name: Independently validate the actual Git index and commit without running generated code
+      - name: Validate the actual Git index without executing generated code
         working-directory: source
         env:
           CANDIDATE: ${{ needs.build.outputs.candidate }}
         run: |
           set -euo pipefail
           python3 -I ../policy/scripts/codex_candidate.py receive
-          git -c core.hooksPath=/dev/null -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -q -m "chore: Codex candidate from run $GITHUB_RUN_ID"
-          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
-      - name: Publish only a fresh candidate branch and draft
-        working-directory: source
+          git write-tree > "$RUNNER_TEMP/candidate.tree"
+          printf '%s\n' "$BASE_SHA" > "$RUNNER_TEMP/candidate.base"
+      - name: Verify main is unchanged
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$BASE_SHA"
-          branch="codex/candidate-$GITHUB_RUN_ID"
-          git -c core.hooksPath=/dev/null -c credential.helper= -c credential.helper='!gh auth git-credential' \
-            push --force-with-lease="refs/heads/$branch:" origin "HEAD:refs/heads/$branch"
-          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --draft \
-            --title "Codex candidate from run $GITHUB_RUN_ID" \
-            --body "Generated from main $BASE_SHA under policy $GITHUB_SHA. Requires independent review, passing CI and separate owner approval. No production authorization."
+      # Organization policy disallows PR creation by Actions. Keep the job read-only.
+      # The authorized operator must revalidate the archive and tree before creating a draft.
+      - name: Retain the checked patch for one day
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: codex-candidate-${{ github.run_id }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/candidate.patch
+            ${{ runner.temp }}/candidate.base
+            ${{ runner.temp }}/candidate.tree
+          if-no-files-found: error
+          retention-days: 1

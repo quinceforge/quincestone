@@ -1,6 +1,7 @@
 """Bound the Codex diff on both runners. Never check out candidate files to publish."""
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -77,6 +78,7 @@ def receive(base, scope, payload):
     git("apply", "--cached", "--whitespace=error", "-", data=data)
     # Canonical reconstruction rejects extra headers, omitted paths and ambiguous diffs.
     require(validate(base, scope) == patch)
+    return data
 
 
 if __name__ == "__main__":
@@ -91,6 +93,8 @@ if __name__ == "__main__":
                 print("candidate=" + value, file=output)
         else:
             require(sys.argv[1:] == ["receive"])
-            receive(base, scope, os.environ["CANDIDATE"])
+            checked = receive(base, scope, os.environ["CANDIDATE"])
+            with (Path(os.environ["RUNNER_TEMP"]) / "candidate.patch").open("xb") as output:
+                output.write(checked)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError):
         sys.exit("Candidate refused. Check base, scope, file modes, size and sensitive content.")
