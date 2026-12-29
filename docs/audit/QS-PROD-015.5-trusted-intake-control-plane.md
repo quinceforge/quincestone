@@ -13,3 +13,5 @@ Starting PR #230 head 9da1835f4eb763a903c7a123f6ed505510085957; canonical main b
 ## Mandatory prerequisites
 
 Independent exact-head review, owner policy approval, verified canonical production migration history and backup, isolated restore-backed schema rehearsal including legacy review provenance, actual protected provider/host routing, webhook/payment/booking ownership and privacy, approved Turnstile processing/configuration, rate-limit concurrency/retention and rollback. No credentials have been created or configured. Do not treat synthetic fixture as deployable migration; never replay lab SQL on hosted DB. Explicitly verify canonical project/environment before any activation. No production merge or deployment authorization.
+
+Read-only production routine follow-up: the public is_platform_admin/operator RPCs are absent; private equivalents exist. Assessment-specific authority now uses a candidate current-caller-only RPC (synthetic SQL, no hosted installation), avoiding privilege expansion or client-supplied identity. Node-only gateway tests skip browser-specific Vitest setup while browser tests retain it.

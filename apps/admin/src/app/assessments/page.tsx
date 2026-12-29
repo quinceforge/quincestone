@@ -1,5 +1,4 @@
-import { requirePlatformRole } from "@/lib/platform-authority";
-import { createClient } from "@/lib/assessment";
+import { requireAssessmentAuthority } from "@/lib/assessment";
 import { decideAssessment } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +17,11 @@ function parseAssessment(message: string, payload: unknown): Record<string,strin
 }
 
 export default async function AssessmentsPage() {
-  let authorized = false;
-  let canDecide = false;
-  try { await requirePlatformRole("operator"); authorized = true; } catch {}
-  if (authorized) { try { await requirePlatformRole("admin"); canDecide = true; } catch {} }
-  if (!authorized) return <main className="main"><div className="content"><div className="eyebrow">EDGE / HUMAN REVIEW</div><h1>Assessment review is fail-closed.</h1><p className="lede">An authorized Quincestone platform operator is required. No assessment data was loaded.</p></div></main>;
+  const authority = await requireAssessmentAuthority().catch(() => null);
+  if (!authority) return <main className="main"><div className="content"><div className="eyebrow">EDGE / HUMAN REVIEW</div><h1>Assessment review is fail-closed.</h1><p className="lede">An authorized Quincestone platform operator is required. No assessment data was loaded.</p></div></main>;
 
-  const supabase = await createClient();
+  const { supabase } = authority;
+  const canDecide = authority.role === "admin";
   const { data: assessments, error } = await supabase.from("assessment_requests").select("id,name,email,company,website,message,assessment_payload,assessment_status,review_notes,reviewed_at,created_at").order("created_at", { ascending: false }).limit(50);
   const queue = (assessments ?? []).filter((item) => ["human_review", "in_review", "changes_requested"].includes(item.assessment_status));
   const history = (assessments ?? []).filter((item) => ["approved", "rejected"].includes(item.assessment_status));

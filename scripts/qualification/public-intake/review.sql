@@ -32,21 +32,34 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) TO authenticated;
+-- Public wrapper only reports the current caller's authority; no user parameter.
+CREATE FUNCTION public.assessment_review_authority() RETURNS text
+LANGUAGE sql SECURITY INVOKER SET search_path='' AS $$
+SELECT CASE WHEN auth.uid() IS NULL THEN NULL WHEN private.is_platform_admin(auth.uid()) THEN 'admin' WHEN private.is_platform_operator(auth.uid()) THEN 'operator' ELSE NULL END
+$$;
+REVOKE ALL ON FUNCTION public.assessment_review_authority() FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.assessment_review_authority() TO authenticated;
+SET ROLE anon;
+DO $$ BEGIN BEGIN PERFORM public.assessment_review_authority(); RAISE EXCEPTION 'anon authority access'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; END $$;
+RESET ROLE;
 -- Test distinct synthetic identities and atomic audit, without using a hosted JWT.
 SET ROLE authenticated;
 SELECT set_config('qs.fixture_actor','00000000-0000-4000-8000-000000000003',false);
 DO $$ BEGIN
+  IF public.assessment_review_authority() IS NOT NULL THEN RAISE EXCEPTION 'ordinary role granted'; END IF;
   IF EXISTS(SELECT id FROM public.assessment_requests) THEN RAISE EXCEPTION 'ordinary identity read'; END IF;
   BEGIN PERFORM public.decide_assessment_review(gen_random_uuid(),'approved'); RAISE EXCEPTION 'ordinary identity decision'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 SELECT set_config('qs.fixture_actor','00000000-0000-4000-8000-000000000002',false);
 DO $$ DECLARE ref uuid; BEGIN
+  IF public.assessment_review_authority() IS DISTINCT FROM 'operator' THEN RAISE EXCEPTION 'operator authority mismatch'; END IF;
   SELECT id INTO ref FROM public.assessment_requests;
   IF ref IS NULL THEN RAISE EXCEPTION 'operator read failed'; END IF;
   BEGIN PERFORM public.decide_assessment_review(ref,'approved'); RAISE EXCEPTION 'operator decision'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 SELECT set_config('qs.fixture_actor','00000000-0000-4000-8000-000000000001',false);
 DO $$ DECLARE ref uuid; outrow public.assessment_requests%ROWTYPE; BEGIN
+  IF public.assessment_review_authority() IS DISTINCT FROM 'admin' THEN RAISE EXCEPTION 'admin authority mismatch'; END IF;
   SELECT id INTO ref FROM public.assessment_requests;
   outrow:=public.decide_assessment_review(ref,'approved','Fixture review');
   IF outrow.assessment_status<>'approved' OR outrow.reviewed_by<>auth.uid() THEN RAISE EXCEPTION 'admin decision missing'; END IF;
