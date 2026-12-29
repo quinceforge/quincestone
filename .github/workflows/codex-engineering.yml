@@ -1,0 +1,125 @@
+name: Quincestone Codex API Engineering
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Owner-authorized development task (no production operations)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codex-engineering-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Codex isolated implementation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout immutable main revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Implement in workspace sandbox
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          safety-strategy: drop-sudo
+          prompt: |
+            Implement the following owner-requested engineering task in this checkout:
+            ${{ inputs.task }}
+
+            Follow AGENTS.md. Edit application/source/test/docs files only.
+            Do not touch .github/, supabase/migrations/, credentials, lockfiles,
+            deployment configuration or release scripts. Do not deploy, merge,
+            publish, access production services, or run database migrations.
+            Run appropriate local tests where possible and report blockers.
+            Do not claim independent acceptance.
+      - name: Validate changed paths and create patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -N -- .
+          git diff --binary --no-ext-diff > "$RUNNER_TEMP/codex.patch"
+          test -s "$RUNNER_TEMP/codex.patch" || { echo "No changes produced"; exit 1; }
+          git diff --name-only -z | python3 -c '
+          import sys
+          paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\0") if p]
+          assert paths and len(paths) <= 60, "Unexpected number of changed files"
+          blocked = (".github/", "supabase/", ".env", "vercel.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "scripts/release", "scripts/deploy")
+          for p in paths:
+              assert not p.startswith(blocked), f"Protected path: {p}"
+              assert not any(x in p.lower() for x in ("secret", "credential", ".pem", ".key")), f"Sensitive path: {p}"
+          print("Validated changed paths:", len(paths))
+          '
+          git diff --check
+          test "$(wc -c < "$RUNNER_TEMP/codex.patch")" -le 500000 || { echo "Patch too large"; exit 1; }
+      - name: Upload candidate patch
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: codex-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/codex.patch
+          if-no-files-found: error
+          retention-days: 7
+
+  propose:
+    name: Create draft PR (no merge)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout exact base
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: codex-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/candidate
+      - name: Validate and publish draft pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch="$RUNNER_TEMP/candidate/codex.patch"
+          test -s "$patch"
+          test "$(wc -c < "$patch")" -le 500000
+          git apply --check "$patch"
+          git apply "$patch"
+          git add -N -- .
+          git diff --name-only -z | python3 -c '
+          import sys
+          paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\0") if p]
+          assert paths and len(paths) <= 60
+          blocked = (".github/", "supabase/", ".env", "vercel.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "scripts/release", "scripts/deploy")
+          for p in paths:
+              assert not p.startswith(blocked), f"Protected path: {p}"
+              assert not any(x in p.lower() for x in ("secret", "credential", ".pem", ".key")), f"Sensitive path: {p}"
+          '
+          git diff --check
+          branch="codex/candidate-$RUN_ID"
+          git switch -c "$branch"
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "chore: Codex candidate from run $RUN_ID"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push "https://github.com/$REPO.git" "HEAD:refs/heads/$branch"
+          gh pr create --repo "$REPO" --base main --head "$branch" --draft \
+            --title "Codex candidate: run $RUN_ID" \
+            --body "API-funded Codex candidate from workflow run $RUN_ID, base $BASE_SHA. Untrusted generated changes: require independent code/security review, required CI, and explicit owner authorization before merge. No production authorization."
