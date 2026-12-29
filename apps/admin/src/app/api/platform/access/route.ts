@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requirePlatformRole } from "@/lib/platform-authority";
+import { authorityHttpError } from "@/lib/platform-access";
+import { PlatformAuthorityError, requirePlatformRole } from "@/lib/platform-authority";
 
 export async function GET() {
   try {
@@ -10,8 +11,7 @@ export async function GET() {
       userId: authority.user.id,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Forbidden";
-    const status = message === "Unauthenticated" ? 401 : 403;
-    return NextResponse.json({ ok: false, error: status === 401 ? "unauthenticated" : "forbidden" }, { status });
+    const denied = authorityHttpError(error instanceof PlatformAuthorityError ? error.code : "Forbidden");
+    return NextResponse.json({ ok: false, error: denied.error }, { status: denied.status });
   }
 }
