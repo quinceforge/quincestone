@@ -106,7 +106,7 @@ jobs:
           import pathlib, re, subprocess, sys
           patch = pathlib.Path(sys.argv[1])
           data = patch.read_bytes()
-          if not data or len(data) > 500000 or b"\\x00" in data:
+          if not data or len(data) > 500000 or b"\x00" in data:
               sys.exit("Invalid candidate patch")
           headers = re.findall(rb"^diff --git a/(.+?) b/(.+?)$", data, re.M)
           if not headers or len(headers) > 60:
@@ -123,11 +123,11 @@ jobs:
                       sys.exit("Disallowed path: " + p)
               if left != right:
                   sys.exit("Renames or copies are not permitted")
-          if re.search(rb"^(new file mode|old mode|new mode|deleted file mode|index [0-9a-f]+\\.\\.[0-9a-f]+) (120000|160000)", data, re.M):
+          if re.search(rb"^(new file mode|old mode|new mode|deleted file mode|index [0-9a-f]+\.\.[0-9a-f]+) (120000|160000)", data, re.M):
               sys.exit("Symlinks and gitlinks are forbidden")
           if re.search(rb"^(GIT binary patch|Binary files |rename (from|to) |copy (from|to) |literal [0-9]+)", data, re.M):
               sys.exit("Binary patches, renames and copies are forbidden")
-          if re.search(rb"^\\+[^+].*(BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,})", data, re.M):
+          if re.search(rb"^\+[^+].*(BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,})", data, re.M):
               sys.exit("Possible credential in candidate patch")
           PY
           git apply --check "$patch"
