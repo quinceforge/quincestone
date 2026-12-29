@@ -131,7 +131,9 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
     const { data, error } = await admin.from("interactions")
       .select("id, customer_id, trace_id, status, outcome")
       .eq("id", interactionId).eq("workspace_id", workspace.id).maybeSingle();
-    if (error || !data || data.id !== interactionId) throw new Error("INTERACTION_LOOKUP_FAILED");
+    // The receipt RPC binds the idempotency key to the resolved customer. A replay
+    // must preserve that binding as well as interaction and workspace identity.
+    if (error || !data || data.id !== interactionId || data.customer_id !== customerId) throw new Error("INTERACTION_LOOKUP_FAILED");
     return { duplicate: true as const, interaction: data as { id: string; customer_id: string | null; trace_id: string | null; status: string; outcome: unknown } };
   };
   if (received.state === "processed") return replay();
