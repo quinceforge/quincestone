@@ -162,16 +162,13 @@ export function ShopEliteHome() {
   </>;
 }
 
-export function ShopEnquiry({bulk=false}:{bulk?:boolean}){
+export function ShopEnquiry({bulk=false,initialItem=""}:{bulk?:boolean;initialItem?:string}){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [draft,setDraft]=useState("");
   const [reference,setReference]=useState("");
   const [started]=useState(()=>Date.now());
-  const [item,setItem]=useState("");
-  useEffect(()=>{
-    if(bulk)setItem((new URLSearchParams(window.location.search).get("item")||"").slice(0,160));
-  },[bulk]);
+  const [item,setItem]=useState(initialItem);
   return <section className="enquiry">
     <div><small>Quincestone Shop</small><h1>{bulk?"Request a quote":"Contact the shop"}</h1>
       <p>{bulk?"Tell us what you need. We’ll review your request before confirming price or availability.":"Include your order number if you have one. Please leave out card and payment details."}</p>
@@ -280,15 +277,14 @@ function details(p:Product) {
     .filter(Boolean).map(x=>[value(x.title)||value(x.label)||value(x.name)||value(x.question),value(x.value)||value(x.text)||value(x.description)||value(x.answer)||value(x)]).filter(x=>x.some(Boolean));
 }
 
-export function ShopEliteCompare(){
+export function ShopEliteCompare({initialId=""}:{initialId?:string}){
   const state=useCatalog();
-  const [ids,set]=useState<string[]>([]);
-  useEffect(()=>{const id=new URLSearchParams(location.search).get("product");if(id)set([id]);},[]);
+  const [ids,set]=useState<string[]>(initialId?[initialId]:[]);
   const chosen=state.products.filter(p=>ids.includes(p.id));
   const labels=[...new Set(chosen.flatMap(p=>details(p).map(x=>x[0]).filter(Boolean)))];
   return <section><h1>Compare products</h1><p>Choose up to four products.</p>
     {!state.products.length&&<Notice {...state} empty="No products to compare yet."/>}
-    {state.products.map(p=><label key={p.id} className="check"><input type="checkbox" checked={ids.includes(p.id)} disabled={ids.length>=4&&!ids.includes(p.id)} onChange={e=>set(e.target.checked?[...ids,p.id]:ids.filter(id=>id!==p.id))}/>{p.name}</label>)}
+    {state.products.map(p=><label key={p.id} className="check"><input type="checkbox" checked={ids.includes(p.id)} disabled={chosen.length>=4&&!ids.includes(p.id)} onChange={e=>set(e.target.checked?[...ids,p.id]:ids.filter(id=>id!==p.id))}/>{p.name}</label>)}
     {!!chosen.length&&<div className="scroll" tabIndex={0}><table><thead><tr><th>Product</th>{chosen.map(p=><th key={p.id}><Link to={"/product/"+p.slug}><Photo p={p}/>{p.name}</Link></th>)}</tr></thead>
     <tbody>{["Price","Department",...labels].map((title,i)=><tr key={i}><th>{title}</th>{chosen.map(p=><td key={p.id}>{i===0?price(p):i===1?departmentLabel(p.collection):details(p).find(x=>x[0]===title)?.[1]||"Unspecified"}</td>)}</tr>)}</tbody></table></div>}
     <Link to="/products">All products</Link></section>;

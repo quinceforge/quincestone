@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ShopHomeEditorial, ShopStandardPage, ShopFieldNotesPage } from "../../views/ShopEditorialPages";
 import { ShopEliteCollection, ShopEliteProduct, ShopEliteSearch, ShopEliteCompare, ShopEnquiry, ShopBag } from "../../views/ShopElite";
 
-type PageProps = { params: Promise<{ slug?: string[] }> };
+type PageProps = { searchParams: Promise<Record<string,string|string[]|undefined>>; params: Promise<{ slug?: string[] }> };
 
 const collectionRoutes: Record<string, string | undefined> = {
   discover: undefined,
@@ -32,9 +32,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return path[0] ? { title: Object.hasOwn(titles, path[0]) ? titles[path[0]] : "Shop", alternates: { canonical: `/${path.join("/")}` } } : {};
 }
 
-export default async function ShopPage({ params }: PageProps) {
+export default async function ShopPage({ params,searchParams }: PageProps) {
   const path = (await params).slug ?? [];
-  if(path[0]==="sourcing") return <ShopEnquiry key="sourcing" bulk/>;
+  if(path[0]==="sourcing"){
+    const item=(await searchParams).item;
+    const initialItem=typeof item==="string"?item.slice(0,160):"";
+    return <ShopEnquiry key={"sourcing:"+initialItem} bulk initialItem={initialItem}/>;
+  }
   if(path[0]==="contact") return <ShopEnquiry key="contact"/>;
   if (!path.length) return <ShopHomeEditorial />;
   if (path[0] === "products" && path[1]) redirect(`/product/${encodeURIComponent(path[1])}`);
@@ -52,7 +56,11 @@ export default async function ShopPage({ params }: PageProps) {
   if (path[0] === "product" && path[1]) return <ShopEliteProduct key={path[1]} slug={path[1]} />;
   if (path[0] === "saved") return <ShopEliteCollection saved />;
   if (path[0] === "search") return <ShopEliteSearch />;
-  if (path[0] === "compare") return <ShopEliteCompare />;
+  if (path[0] === "compare"){
+    const product=(await searchParams).product;
+    const initialId=typeof product==="string"?product.slice(0,100):"";
+    return <ShopEliteCompare key={initialId} initialId={initialId}/>;
+  }
   if (path[0] === "bag" || path[0] === "checkout") return <ShopBag />;
   if (path[0] === "order" && path[1]) return <OrderReturn />;
   if (path[0] === "standard") return <ShopStandardPage />;
