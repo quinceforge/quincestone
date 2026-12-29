@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStorefrontPreview } from "@/lib/storefront-preview";
+import { storefrontDraftsEnabled } from "@/lib/storefront-drafts";
 import styles from "./storefront.module.css";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function StorefrontPage({ params }: { params: Promise<{ wor
         </div>
         {preview.canEdit && <Link className="button" href={`${root}/setup`}>{preview.kind === "setup-required" ? "Set up profile" : "Edit profile"}</Link>}
       </header>
+      {storefrontDraftsEnabled() && preview.kind === "preview" && <Link className="button" href={`${root}/storefront/studio`}>Open private Studio</Link>}
       <div className={styles.notice} role="status">Private preview · Not published · Checkout unavailable</div>
       {preview.kind === "setup-required" ? (
         <div className="panel">
