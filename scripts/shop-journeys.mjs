@@ -90,7 +90,7 @@ for(const width of [320,390,768,1024,1440]){
   await page.getByRole("button",{name:"Remove",exact:true}).click();
   await page.getByText("Your bag is empty.").waitFor();
   await page.goto(origin);
-  await page.getByText("Request a quote",{exact:false}).first().click();
+  await page.locator("main").getByRole("link",{name:/Request a quote/}).first().click();
   await page.waitForURL(origin+"/sourcing");
   await page.locator("input[name=item]").fill("Sample");
   await page.locator("input[name=quantity]").fill("100");
@@ -111,6 +111,10 @@ for(const width of [320,390,768,1024,1440]){
     await page.waitForTimeout(2700);
     await page.getByText("Send quote request").click();
     await page.getByText(/couldn’t confirm receipt/).waitFor();
+    const draft=new URL(await page.getByText("Open email draft").getAttribute("href"));
+    assert.equal(draft.protocol,"mailto:");
+    assert(draft.searchParams.get("body").includes("Quantity: 100"));
+    await check("quote-recovery");
     await page.getByText("Send quote request").click();
     await page.getByText("Request received").waitFor();
     await page.route("**/rest/v1/commerce_catalog*",async route=>{await new Promise(r=>setTimeout(r,12000));await route.abort().catch(()=>{});});

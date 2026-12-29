@@ -155,6 +155,7 @@ export function ShopEliteHome() {
 export function ShopEnquiry({bulk=false}:{bulk?:boolean}){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [draft,setDraft]=useState("");
   const [reference,setReference]=useState("");
   const [started]=useState(()=>Date.now());
   return <section className="enquiry">
@@ -162,7 +163,7 @@ export function ShopEnquiry({bulk=false}:{bulk?:boolean}){
       <p>{bulk?"Tell us what you need. We’ll review your request before confirming price or availability.":"Include your order number if you have one. Please leave out card and payment details."}</p>
       <a href="mailto:hello@quincestone.com">hello@quincestone.com</a></div>
     {reference?<div role="status"><h2>Request received</h2><p>Reference {reference}</p><Link to="/">Back to Shop</Link></div>:
-    <form onSubmit={async e=>{
+    <form onInput={()=>{setDraft("");setError("");}} onSubmit={async e=>{
       e.preventDefault();
       if(busy)return;
       const f=new FormData(e.currentTarget);
@@ -171,14 +172,18 @@ export function ShopEnquiry({bulk=false}:{bulk?:boolean}){
         setError("Check your details and include at least 10 characters in your message.");return;
       }
       const message=bulk?["Shop sourcing request",get("item"),"Quantity: "+get("quantity"),"Destination: "+get("destination"),get("message")].join("\n"):"Shop enquiry\n"+get("message");
-      setBusy(true);setError("");
+      setBusy(true);setError("");setDraft("");
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),9000);
       try{
         if(!supabase)throw Error();
-        const {data,error}=await supabase.rpc("submit_public_form",{submission_kind:"contact_messages",payload:{name:get("name"),email:get("email").toLowerCase(),company:"",website:"",company_site:"",contact_reason:"general",message}});
+        const {data,error}=await supabase.rpc("submit_public_form",{submission_kind:"contact_messages",payload:{name:get("name"),email:get("email").toLowerCase(),company:"",website:"",company_site:"",contact_reason:"general",message}}).abortSignal(controller.signal);
         if(error||typeof data!=="string"||!data.trim())throw Error();
         setReference(data);
-      }catch{setError("We couldn’t confirm receipt. Your details are still here. Contact us by email if needed.");}
-      finally{setBusy(false);}
+      }catch{setError("We couldn’t confirm receipt. Open your email app to review and send the request, or copy the details below.");
+        setDraft([get("name"),get("email"),"",message].join("\n"));
+      }
+      finally{clearTimeout(timer);setBusy(false);}
     }}>
       <input type="hidden" name="company_site"/>
       {bulk&&<><label>Product<input name="item" required maxLength={160}/></label>
@@ -188,6 +193,10 @@ export function ShopEnquiry({bulk=false}:{bulk?:boolean}){
       <label>Email<input autoComplete="email" type="email" name="email" required maxLength={254}/></label>
       <label>{bulk?"Specifications and timing":"How can we help?"}<textarea name="message" rows={4} minLength={10} maxLength={1400} required/></label>
       {error&&<p role="alert">{error}</p>}
+      {draft&&<div>
+        <a className="action" href={"mailto:hello@quincestone.com?subject="+encodeURIComponent(bulk?"Shop quote request":"Shop enquiry")+"&body="+encodeURIComponent(draft)}>Open email draft</a>
+        <label>Request details<textarea readOnly rows={6} value={draft} onFocus={e=>e.target.select()}/></label>
+      </div>}
       <button disabled={busy} className="action">{busy?"Sending…":bulk?"Send quote request":"Send message"}</button>
     </form>}
   </section>;
