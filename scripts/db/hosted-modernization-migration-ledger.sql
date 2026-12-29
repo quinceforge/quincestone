@@ -12,6 +12,9 @@
 -- matched the corresponding GitHub SQL byte-for-byte. The historical governed
 -- decision and Corporate intake scripts did NOT match their canonical counterparts.
 -- Revalidate those comparisons against the exact release SHA before any repair.
+-- 2026-12-29: the governed-review alias is exactly three tracked migrations
+-- concatenated with two LF bytes between each file. Full-bundle equality is
+-- additional source provenance, not permission to modify migration history.
 -- Expected SHA-256 values are of the exact UTF-8 migration files at 59241a7f9298613eb1dce02395e0eb01eee74fdf.
 -- Only a single non-null recorded statement is comparable byte-for-byte; split
 -- statements are deliberately UNVERIFIABLE rather than treated as a mismatch.
@@ -29,6 +32,8 @@ with expected(version, name, historical_version, historical_name, expected_sha25
     ('20261220060031','edge_actor_bound_app_receipt',null,null,'0f1375ff4dbf697ba70dbeb421686a145efac531d0092e531a3f80196d60ac70'),
     ('20261221013942','harden_action_execution_retry_gate',null,null,'21adf558ec3f54f78def43333fca0741b9e51db81ae822aa28a16a1f50af81a2'),
     ('20261226154308','corporate_intake_reconciliation','20261220122136','qs_edge_005_dev_invited_discovery_intake','3facb451414783173bfe836de4cb4c996c6468ce8004cd63c90b76a595fcff7b')
+), bundle_expected as (
+  select '7859df3d614f4e42b9f13935f68bd88190116a20b60b4bb943ee3129273bf760'::text as digest
 )
 select e.version as canonical_version, e.name as canonical_name,
        c.name as recorded_canonical_name,
@@ -46,14 +51,20 @@ select e.version as canonical_version, e.name as canonical_name,
             when cardinality(h.statements) is distinct from 1 or h.statements[1] is null then 'UNVERIFIABLE'
             when encode(sha256(convert_to(h.statements[1],'UTF8')),'hex')=e.expected_sha256 then 'BYTE_MATCH'
             else 'BYTE_MISMATCH' end as historical_content_status,
-       -- The Dev governed-review alias bundled earlier DDL with the exact canonical
-       -- migration as its final bytes. This evidence does NOT certify the prefix.
+       -- A suffix match alone does not certify the prefix; full-bundle provenance
+       -- is reported separately and checked against tracked source bytes in CI.
        case when e.version <> '20261220024500' then 'NOT_APPLICABLE'
             when h.version is null then 'NOT_RECORDED'
             when cardinality(h.statements) is distinct from 1 or h.statements[1] is null then 'UNVERIFIABLE'
             when octet_length(h.statements[1]) < 7598 then 'SUFFIX_MISMATCH'
             when encode(sha256(substring(convert_to(h.statements[1],'UTF8') from octet_length(h.statements[1])-7598+1)),'hex')=e.expected_sha256 then 'CANONICAL_SUFFIX_MATCH'
             else 'SUFFIX_MISMATCH' end as governed_review_suffix_status,
+       case when e.version <> '20261220024500' then 'NOT_APPLICABLE'
+            when h.version is null then 'NOT_RECORDED'
+            when cardinality(h.statements) is distinct from 1 or h.statements[1] is null then 'UNVERIFIABLE'
+            when h.name is distinct from e.historical_name then 'VERSION_NAME_MISMATCH'
+            when encode(sha256(convert_to(h.statements[1],'UTF8')),'hex')=b.digest then 'CANONICAL_BUNDLE_MATCH'
+            else 'BUNDLE_MISMATCH' end as governed_review_bundle_status,
        case
          when c.version is not null and c.name is distinct from e.name then 'VERSION_NAME_MISMATCH'
          when h.version is not null and h.name is distinct from e.historical_name then 'VERSION_NAME_MISMATCH'
@@ -62,7 +73,7 @@ select e.version as canonical_version, e.name as canonical_name,
          when h.version is not null then 'HISTORICAL_VERSION_PRESENT_REVIEW_REQUIRED'
          else 'NOT_RECORDED'
        end as status
-from expected e
+from expected e cross join bundle_expected b
 left join supabase_migrations.schema_migrations c on c.version=e.version
 left join supabase_migrations.schema_migrations h on h.version=e.historical_version
 order by e.version;

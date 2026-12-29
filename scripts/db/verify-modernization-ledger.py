@@ -25,6 +25,29 @@ ROW = re.compile(
     re.MULTILINE,
 )
 
+BUNDLE_PATHS = (
+    "20260913040151_action_execution_substrate.sql",
+    "20260913040222_harden_action_execution_event_authorization.sql",
+    "20261220024500_governed_human_review_decision.sql",
+)
+BUNDLE_DIGEST = re.compile(r"bundle_expected as \(\s*select '([0-9a-f]{64})'::text as digest\s*\)")
+EXPECTED_ALIASES = {
+    "20261206150000": ("20261220030258", "revoke_unused_api_role_table_privileges"),
+    "20261207020000": ("20261220025547", "edge_intake_processing_state"),
+    "20261207020100": ("20261220030212", "edge_installation_rate_limits"),
+    "20261220003700": ("20261220030335", "edge_atomic_customer_intake"),
+    "20261220024500": ("20261220030452", "qs_governed_human_review_with_action_substrate"),
+    "20261226154308": ("20261220122136", "qs_edge_005_dev_invited_discovery_intake"),
+}
+
+
+def verify_governed_bundle(source, read_migration):
+    digests = BUNDLE_DIGEST.findall(source)
+    bundle = b"\n\n".join(read_migration(path) for path in BUNDLE_PATHS)
+    if len(digests) != 1 or sha256(bundle).hexdigest() != digests[0]:
+        raise ValueError("governed review bundle SHA-256 mismatch")
+    return len(bundle)
+
 
 def verify_ledger(source, read_migration):
     rows = ROW.findall(source)
@@ -34,6 +57,8 @@ def verify_ledger(source, read_migration):
     aliases = [row[2] for row in rows if row[2]]
     if len(set(aliases)) != len(aliases) or set(aliases) & SCOPE:
         raise ValueError("historical alias overlaps or is duplicated")
+    if {row[0]: (row[2], row[3]) for row in rows if row[2]} != EXPECTED_ALIASES:
+        raise ValueError("historical alias mapping mismatch")
     for version, name, _, _, digest in rows:
         path = f"{version}_{name}.sql"
         if sha256(read_migration(path)).hexdigest() != digest:
@@ -48,6 +73,24 @@ class LedgerEvidenceTests(unittest.TestCase):
 
     def test_current_source_bytes(self):
         self.assertEqual(verify_ledger(self.source, self.read), 11)
+
+    def test_governed_bundle_matches_source(self):
+        self.assertEqual(verify_governed_bundle(self.source, self.read), 25194)
+
+    def test_governed_bundle_modified_prefix_rejected(self):
+        def changed(name):
+            return self.read(name) + (b"\n" if name == BUNDLE_PATHS[0] else b"")
+        with self.assertRaisesRegex(ValueError, "bundle SHA-256 mismatch"):
+            verify_governed_bundle(self.source, changed)
+
+    def test_governed_bundle_stale_digest_rejected(self):
+        digest = BUNDLE_DIGEST.search(self.source).group(1)
+        with self.assertRaisesRegex(ValueError, "bundle SHA-256 mismatch"):
+            verify_governed_bundle(self.source.replace(digest, "0" * 64, 1), self.read)
+
+    def test_historical_alias_remap_rejected(self):
+        with self.assertRaisesRegex(ValueError, "alias mapping mismatch"):
+            verify_ledger(self.source.replace("20261220030258", "20261220030259", 1), self.read)
 
     def test_modified_migration_rejected(self):
         with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
