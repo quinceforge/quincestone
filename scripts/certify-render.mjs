@@ -71,6 +71,14 @@ try {
           assert.ok(asset.ok()&&asset.headers()["content-type"]?.includes("image/webp"),"Concept image not served");
           assert.ok((await asset.body()).length<100*1024,"Concept image exceeds budget");
         }
+        if(path==="/"){
+          const productImages=page.locator(".qs015-product-photo img");
+          assert.equal(await productImages.count(),3,"Product artwork missing");
+          for(const image of await productImages.all()){
+            await image.evaluate(async img=>{await img.decode();});
+            assert.ok(await image.evaluate(img=>img.complete&&img.naturalWidth>0),"Product artwork failed to decode");
+          }
+        }
         await capture(page,width+"-"+(path.slice(1).replaceAll("/","-")||"home"));
         const meta=await page.evaluate(()=>({robots:document.querySelector('meta[name="robots"]')?.content,canonical:document.querySelector('link[rel="canonical"]')?.getAttribute("href")}));
         const nonIndex=["/outside-the-map","/pricing","/onboarding","/demo/experience","/demo/operations"].includes(path);

@@ -19,7 +19,7 @@ export function CorporateGateway() {
     <section className="qs-gateway-section" aria-labelledby="gateway-ecosystem"><div className="qs-gateway-container">
       <h2 id="gateway-ecosystem">Find the right way forward.</h2>
       <div className="qs-gateway-grid">{products.map(product=><article className={"qs-gateway-card qs015-product-"+product.kind} key={product.title}>
-        {product.image?<div className="qs015-product-photo"><img src={"/experience/"+product.image} alt="" loading="lazy" decoding="async"/></div>:<div className="qs015-shop-directory"><p>Browse by department</p><ul>{["Drive","Home","Pet","Travel","Work"].map(department=><li key={department}>{department}</li>)}</ul></div>}<h3>{product.title}</h3><p>{product.description}</p><small>{product.signal}</small>
+        {product.image?<div className="qs015-product-photo"><img src={"/experience/"+product.image} alt="" decoding="async"/></div>:<div className="qs015-shop-directory"><p>Browse by department</p><ul>{["Drive","Home","Pet","Travel","Work"].map(department=><li key={department}>{department}</li>)}</ul></div>}<h3>{product.title}</h3><p>{product.description}</p><small>{product.signal}</small>
         {product.to.startsWith("https")?<a href={product.to}>Visit the Shop →</a>:<Link to={product.to}>Explore {product.title} →</Link>}</article>)}</div>
     </div></section>
     <section className="qs-gateway-section qs-gateway-section--subtle"><div className="qs-gateway-container qs-gateway-split"><div><h2>Build the digital foundation your business needs.</h2><p>From the first website to a more useful customer journey, work with Quincestone to scope a practical solution.</p><Link to="/business">Explore business services →</Link></div><div className="qs015-service-list">

@@ -12,3 +12,5 @@ This draft improves the homepage and Business presentation, replaces abstract pr
 ## Qualification
 
 Evaluate the exact candidate through Quality, Artemis Security, Controlled Width and Artemis Proof. The proof verifies original image decoding, dimensions and payload budget, while retaining the approved backgrounds and accessibility/route checks. Visual, native-device, manual accessibility, actual hosted conversion, independent acceptance and owner release gates remain separate; no benchmark score or production readiness is asserted here. No merge or deployment authorized.
+
+Visual review of the first 015.2 candidate found mobile full-page captures missing offscreen product imagery. Make the three lightweight product images eager and explicitly decode each before evidence capture; align the Business comparison surround to QVS neutral surfaces. Exact-head qualification must be rerun.

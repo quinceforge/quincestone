@@ -110,3 +110,7 @@
   .corporate-shell .qs015-hero-image img{object-position:65% center}
   .corporate-shell .qs015-business-photo img{aspect-ratio:1.65}
 }
+
+/* Keep the Business comparison surround inside the QVS neutral roles. */
+.corporate-shell .business-split{background:var(--qs-bg-canvas);gap:var(--qs-space-4)}
+.corporate-shell .business-split article{background:var(--qs-bg-surface);padding:clamp(24px,4vw,64px);border:1px solid var(--qs-border-default)}
