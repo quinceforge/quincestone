@@ -175,3 +175,20 @@ html:has(.store dialog[open]){overflow:hidden}
 .store footer small{margin-top:20px}
 .store .campaign h1{letter-spacing:-.042em}
 }
+
+.store .guidance{background:#eef0ef;padding:clamp(18px,4vw,52px);margin-top:28px;border-radius:16px}
+.store .guidance h2{max-width:24ch}
+.store .guidance .action,.store .shopHelp a{margin-right:1.5rem}
+.store .shopHelp{background:#fff}
+.store .tiles article{min-width:0;border-radius:16px;background:white;padding:clamp(10px,1.4vw,22px);box-shadow:0 3px 20px #151a1709}
+.store .tiles img,.store .tiles .blank,.store .viewer>img{border-radius:12px}
+.store .tiles strong{margin-bottom:6px;line-height:1.25}
+.store .viewer button{border:1px solid var(--line);margin:12px 8px 0 0;border-radius:9px;padding:4px}
+.store .viewer button[aria-pressed=true]{border-color:#103e34;box-shadow:0 0 0 1px #103e34}
+.store .viewer button img{width:54px;height:54px}
+.store .decision{margin-block:20px;border-block:1px solid var(--line);display:grid;padding:10px 0}
+.store .decision a,.store .shopHelp a{font-weight:600;color:#103e34}
+.store .purchase .action{width:100%}
+.store .scroll thead :is(img,.blank){width:110px;margin-bottom:10px;font-size:.8rem}
+.store .scroll tbody th{position:sticky;left:0;background:#fafafa;min-width:6rem}
+@media(min-width:900px){.store .viewer{position:sticky;top:94px}.store .viewer>img{max-height:65vh}}

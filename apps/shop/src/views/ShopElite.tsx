@@ -116,8 +116,11 @@ function Photo({p}:{p:Product}) {
   return m?.asset_url ? <img loading="lazy" src={m.asset_url} alt={m.alt_text||p.name}/> : <span className="blank">No photo available</span>;
 }
 function price(p:Product) {
-  const v=p.variants[0];
-  return v?.price_amount ? money(v.price_amount,v.currency) : "Price unavailable";
+  const prices=p.variants.filter(x=>x.price_amount&&x.price_amount>0);
+  if(!prices.length)return "Price unavailable";
+  if(new Set(prices.map(x=>x.currency)).size>1)return "View pricing";
+  const amounts=prices.map(x=>x.price_amount!);
+  return (new Set(amounts).size>1?"From ":"")+money(Math.min(...amounts),prices[0].currency);
 }
 function Grid({items}:{items:Product[]}) {
   return <div className="tiles">{items.map(p=><article key={p.id}>
@@ -147,6 +150,7 @@ export function ShopEliteHome() {
     {available&&<section className="shelf"><h2>In the shop</h2>
       <Grid items={state.products.slice(0,8)}/><Link to="/products">Browse the full collection →</Link>
     </section>}
+    {available&&<section className="shopHelp"><h2>Need help choosing?</h2><Link to="/compare">Compare products →</Link><Link to="/contact">Ask the shop →</Link></section>}
     <section className="bulk"><div>
       <h2>Buying in quantity?</h2>
       <p>Tell us what you need, how many and where to deliver. Availability and pricing require a separate quote.</p>
@@ -164,6 +168,10 @@ export function ShopEnquiry({bulk=false}:{bulk?:boolean}){
   const [draft,setDraft]=useState("");
   const [reference,setReference]=useState("");
   const [started]=useState(()=>Date.now());
+  const [item,setItem]=useState("");
+  useEffect(()=>{
+    if(bulk)setItem((new URLSearchParams(window.location.search).get("item")||"").slice(0,160));
+  },[bulk]);
   return <section className="enquiry">
     <div><small>Quincestone Shop</small><h1>{bulk?"Request a quote":"Contact the shop"}</h1>
       <p>{bulk?"Tell us what you need. We’ll review your request before confirming price or availability.":"Include your order number if you have one. Please leave out card and payment details."}</p>
@@ -183,16 +191,26 @@ export function ShopEnquiry({bulk=false}:{bulk?:boolean}){
       const timer=setTimeout(()=>controller.abort(),9000);
       try{
         if(!supabase)throw Error();
-        const {data,error}=await supabase.rpc("submit_public_form",{submission_kind:"contact_messages",payload:{name:get("name"),email:get("email").toLowerCase(),company:"",website:"",company_site:"",contact_reason:"general",message}}).abortSignal(controller.signal);
-        if(error||typeof data!=="string"||!data.trim())throw Error();
-        setReference(data);
+        const payload={name:get("name"),email:get("email").toLowerCase(),company:"",website:"",company_site:"",contact_reason:"general",message};
+        const {data,error,status}=await supabase.rpc("submit_public_form",{submission_kind:"contact_messages",payload}).abortSignal(controller.signal);
+        // Only a missing function permits the older anonymous, insert-only path.
+        // Never repeat an ambiguous or rejected submission.
+        if(status===404 && error?.code==="PGRST202"){
+          const id=crypto.randomUUID();
+          const receipt=await supabase.from("contact_messages").insert({...payload,id}).abortSignal(controller.signal);
+          if(receipt.error||receipt.status!==201)throw Error();
+          setReference(id);
+        }else{
+          if(error||typeof data!=="string"||!data.trim())throw Error();
+          setReference(data);
+        }
       }catch{setError("We couldn’t confirm receipt. Open your email app to review and send the request, or copy the details below.");
         setDraft([get("name"),get("email"),"",message].join("\n"));
       }
       finally{clearTimeout(timer);setBusy(false);}
     }}>
       <input type="hidden" name="company_site"/>
-      {bulk&&<><label>Product<input name="item" required maxLength={160}/></label>
+      {bulk&&<><label>Product<input name="item" value={item} onChange={e=>setItem(e.target.value)} required maxLength={160}/></label>
       <label>Quantity<input name="quantity" type="number" min="1" max="999999999" required/></label>
       <label>Delivery city and country<input name="destination" required maxLength={150}/></label></>}
       <label>Name<input autoComplete="name" name="name" required minLength={2} maxLength={100}/></label>
@@ -206,6 +224,25 @@ export function ShopEnquiry({bulk=false}:{bulk?:boolean}){
       <button disabled={busy} className="action">{busy?"Sending…":bulk?"Send quote request":"Send message"}</button>
     </form>}
   </section>;
+}
+
+const guides:Record<string,[string,string,string,string]> = {
+  drive:["Car vacuum","Where do you clean most?","For narrow seat gaps, check the crevice attachment and nozzle width.","For longer sessions, compare run time at the suction setting you expect to use."],
+  home:["Home organiser","Will it fit?","Measure the usable width, height and depth of your shelf or drawer.","Leave room for handles, hinges and space to lift the organiser out."],
+  pet:["Pet water fountain","How easy is it to clean?","Check whether you can remove the pump and reach the inside corners.","Compare refill capacity, replacement filters and the cost of maintaining them."],
+  travel:["Compression backpack","Will it fit on board?","Check your airline’s size limits against the packed bag, including handles.","Compression saves space. Weigh your packed bag separately before flying."],
+  work:["Desk lighting","Where do you need light?","Measure the reach from the lamp base to your keyboard or reading area.","Check desk thickness for a clamp mount and look for adjustable brightness."]
+};
+function DepartmentGuide({category}:{category?:string}){
+  const guide=category?guides[category]:null;
+  if(!guide)return <div className="guidance"><h2>Explore buying guides</h2><div className="gallery">{departments.map(d=><Link key={d.id} to={"/"+d.id}><img src={"/editorial/"+d.id+".webp"} alt=""/><strong>{d.label} ↗</strong></Link>)}</div></div>;
+  const [item,title,first,second]=guide;
+  return <div className="guidance">
+    <small>Buying guide · {item}</small><h2>{title}</h2>
+    <p>{first}</p><p>{second}</p>
+    <Link className="action" to={"/sourcing?item="+encodeURIComponent(item)}>Request a quote →</Link>
+    <Link to="/contact">Ask the shop →</Link>
+  </div>;
 }
 
 export function ShopEliteCollection({collection,search=false,saved=false}:{collection?:string;search?:boolean;saved?:boolean}) {
@@ -226,13 +263,14 @@ export function ShopEliteCollection({collection,search=false,saved=false}:{colle
   });
   return <section>{dept&&<div className="category"><img alt="" src={"/editorial/"+dept.id+".webp"}/></div>}<h1>{saved?"Saved on this device":search?"Search":dept?.label||"All products"}</h1>
     {dept && <p>{dept.description}</p>}
-    <div className="filters"><label>Search products<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+    {!state.loading&&!state.error&&!state.products.length&&!saved&&!search?<><p role="status">No products available here yet.</p><DepartmentGuide category={dept?.id}/></>:<><div className="filters"><label>Search products<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       {!dept&&<label>Department<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All departments</option>{departments.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>}
       <label>Sort by<select value={!single&&order!=="name"?"":order} onChange={e=>setOrder(e.target.value)}><option value="">Collection order</option><option value="name">Name</option>{single&&<><option value="low">Price, low first</option><option value="high">Price, high first</option></>}</select></label>
       <Link to="/compare">Compare products</Link></div>
     {items.length ? <><p role="status">{items.length} {items.length===1?"product":"products"}</p><Grid items={items}/></> :
     <><Notice {...state} empty={query||filter?"No matching products.":saved?"No saved products available.":"No products available here yet."}/>
     {(query||filter)&&<button onClick={()=>{setQuery("");setFilter("");}}>Clear filters</button>} <Link to="/products">Browse all products</Link> · <Link to="/sourcing">Request a quote</Link></>}
+    </>}
   </section>;
 }
 export function ShopEliteSearch(){return <ShopEliteCollection search/>;}
@@ -245,12 +283,13 @@ function details(p:Product) {
 export function ShopEliteCompare(){
   const state=useCatalog();
   const [ids,set]=useState<string[]>([]);
+  useEffect(()=>{const id=new URLSearchParams(location.search).get("product");if(id)set([id]);},[]);
   const chosen=state.products.filter(p=>ids.includes(p.id));
   const labels=[...new Set(chosen.flatMap(p=>details(p).map(x=>x[0]).filter(Boolean)))];
   return <section><h1>Compare products</h1><p>Choose up to four products.</p>
     {!state.products.length&&<Notice {...state} empty="No products to compare yet."/>}
     {state.products.map(p=><label key={p.id} className="check"><input type="checkbox" checked={ids.includes(p.id)} disabled={ids.length>=4&&!ids.includes(p.id)} onChange={e=>set(e.target.checked?[...ids,p.id]:ids.filter(id=>id!==p.id))}/>{p.name}</label>)}
-    {!!chosen.length&&<div className="scroll" tabIndex={0}><table><thead><tr><th>Product</th>{chosen.map(p=><th key={p.id}><Link to={"/product/"+p.slug}>{p.name}</Link></th>)}</tr></thead>
+    {!!chosen.length&&<div className="scroll" tabIndex={0}><table><thead><tr><th>Product</th>{chosen.map(p=><th key={p.id}><Link to={"/product/"+p.slug}><Photo p={p}/>{p.name}</Link></th>)}</tr></thead>
     <tbody>{["Price","Department",...labels].map((title,i)=><tr key={i}><th>{title}</th>{chosen.map(p=><td key={p.id}>{i===0?price(p):i===1?departmentLabel(p.collection):details(p).find(x=>x[0]===title)?.[1]||"Unspecified"}</td>)}</tr>)}</tbody></table></div>}
     <Link to="/products">All products</Link></section>;
 }
@@ -277,15 +316,17 @@ export function ShopEliteProduct({slug}:{slug:string}){
       say("Added to your bag.");
     }catch{say("Couldn’t update your bag. Check device storage.");}
   }
-  return <section><Link to="/products">All products</Link><div className="pair">
-    <div>{photo?.asset_url?<img src={photo.asset_url} alt={photo.alt_text||p.name}/>:<Photo p={p}/>}
-      {photos.length>1&&photos.map((m,i)=><button key={m.media_id} aria-label={"Image "+(i+1)} aria-pressed={index===i} onClick={()=>show(i)}>{i+1}</button>)}</div>
+  return <section><Link to="/products">All products</Link><div className="pair purchase">
+    <div className="viewer">{photo?.asset_url?<img src={photo.asset_url} alt={photo.alt_text||p.name}/>:<Photo p={p}/>}
+      {photos.length>1&&photos.map((m,i)=><button key={m.media_id} aria-label={"Image "+(i+1)} aria-pressed={index===i} onClick={()=>show(i)}><img src={m.asset_url!} alt=""/></button>)}</div>
     <div><small>{departmentLabel(p.collection)}</small><h1>{p.name}</h1>
       <strong>{v?.price_amount?money(v.price_amount,v.currency):"Price unavailable"}</strong>
       <p>{p.content_subheadline||p.content_short_description||p.description}</p>
       {p.variants.length>1&&<label>Choose an option<select value={v.variant_id} onChange={e=>{set(e.target.value);say("");}}>{p.variants.map(x=><option key={x.variant_id} value={x.variant_id}>{Object.values(x.option_values||{}).join(" / ")||x.sku}</option>)}</select></label>}
       <button className="action" disabled={!v?.price_amount} onClick={add}>Add to bag</button> <Save product={p}/>
       <div role="status">{message}</div><Link to="/bag">View bag →</Link>
+      <div className="decision"><Link to={"/compare?product="+encodeURIComponent(p.id)}>Compare options →</Link>
+      <Link to={"/sourcing?item="+encodeURIComponent(p.name+" ("+v.sku+")")}>Request a quantity quote →</Link></div>
       {p.content_story&&<p>{p.content_story}</p>}
       {!!details(p).length&&<details open><summary>Product details</summary>{details(p).map(([k,d],i)=><p key={i}><b>{k}</b> {d}</p>)}</details>}
       <details><summary>Delivery and returns</summary><p>{value(p.content_shipping?.text)||value(p.content_shipping?.description)||"Check delivery options before ordering."}</p>

@@ -90,6 +90,11 @@ for(const width of [320,390,768,1024,1440]){
     await page.locator("footer").getByText("Shipping").waitFor();
   }
   assert.equal(await page.locator(".tiles article").count(),0);
+  await page.goto(origin+"/travel");
+  await page.getByText("Will it fit on board?").waitFor();
+  await check("guide");
+  await page.locator(".guidance .action").click();
+  await page.waitForFunction(()=>document.querySelector("input[name=item]")?.value==="Compression backpack");
   catalog=[{...rows[0],media_id:"fixture",media_type:"image",asset_url:"/qa-image.png",alt_text:"Test image"}];
   await page.goto(origin);
   await page.locator(".tiles img").waitFor();
@@ -98,6 +103,9 @@ for(const width of [320,390,768,1024,1440]){
   await page.goto(origin+"/products/drive");
   await page.waitForURL(origin+"/product/drive");
   await page.getByText("Add to bag").waitFor();
+  await page.getByText("Compare options →").click();
+  await page.getByText("Sample").waitFor();
+  assert(await page.getByLabel("Fixture drive").isChecked());
   await page.goto(origin+"/bag?checkout=cancelled");
   await page.getByText(/Checkout cancelled/).first().waitFor();
   await page.getByRole("button",{name:"Remove",exact:true}).click();
@@ -113,12 +121,22 @@ for(const width of [320,390,768,1024,1440]){
   await page.locator("textarea").fill("Sample requirements");
   await check("sourcing");
   if(width===390){
-    let sent=0;
+    let sent=0, inserts=0;
+    await page.route("**/rest/v1/contact_messages*",route=>{
+      if(route.request().method()!=="POST")return route.fallback();
+      const body=route.request().postDataJSON();
+      assert(body.message.includes("Quantity: 100"));
+      assert.equal(body.company_site,"");
+      assert.match(body.id,/^[a-f0-9-]{36}$/);
+      inserts++;
+      return route.fulfill({status:201,body:"",headers:{"access-control-allow-origin":"*"}});
+    });
     await page.route("**/rpc/submit_public_form*",route=>{
       if(route.request().method()!=="POST")return route.fallback();
       const data=route.request().postDataJSON();
       assert(data.payload.message.includes("Quantity: 100"));
       sent++;
+      if(sent===2)return route.fulfill({status:404,json:{code:"PGRST202",message:"Missing function"},headers:{"access-control-allow-origin":"*"}});
       return route.fulfill({status:sent===1?400:200,body:sent===1?'{"message":"test"}':'"qa-reference"',headers:{"content-type":"application/json","access-control-allow-origin":"*"}});
     });
     await page.waitForTimeout(2700);
@@ -127,9 +145,19 @@ for(const width of [320,390,768,1024,1440]){
     const draft=new URL(await page.getByText("Open email draft").getAttribute("href"));
     assert.equal(draft.protocol,"mailto:");
     assert(draft.searchParams.get("body").includes("Quantity: 100"));
+    assert.equal(inserts,0);
     await check("quote-recovery");
     await page.getByText("Send quote request").click();
     await page.getByText("Request received").waitFor();
+    assert.equal(inserts,1);
+    await check("quote-reference");
+    await page.goto(origin+"/sourcing");
+    for(const [k,v] of Object.entries({item:"Sample",quantity:"100",destination:"Test city",name:"Shop QA",email:"qa@example.invalid"}))await page.locator("input[name="+k+"]").fill(v);
+    await page.locator("textarea").fill("Sample requirements");
+    await page.waitForTimeout(2700);
+    await page.getByText("Send quote request").click();
+    await page.getByText("Reference qa-reference").waitFor();
+    assert.equal(inserts,1);
     await page.route("**/rest/v1/commerce_catalog*",async route=>{await new Promise(r=>setTimeout(r,12000));await route.abort().catch(()=>{});});
     await page.goto(origin);
     await page.locator("main").getByRole("link",{name:/Request a quote/}).waitFor();
