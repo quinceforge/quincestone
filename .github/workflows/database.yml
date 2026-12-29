@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Verify modernization ledger source fingerprints
+        run: python3 scripts/db/verify-modernization-ledger.py
       - name: Verify disposable replay guard without database access
         run: |
           set -euo pipefail
