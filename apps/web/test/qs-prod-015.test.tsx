@@ -28,7 +28,7 @@ describe("QS-PROD-015 Corporate acceptance",()=>{
     for(const group of groups)expect(within(nav).getByRole("button",{name:group.label})).toBeTruthy();
     expect(screen.queryByRole("link",{name:"Account"})).toBeNull();
     expect(screen.queryByRole("link",{name:"Create account"})).toBeNull();
-    fireEvent.click(screen.getByRole("button",{name:"Search",exact:true}));
+    fireEvent.click(screen.getByRole("button",{name:/^Search$/}));
     fireEvent.change(screen.getByLabelText("Search Quincestone",{selector:"#site-search"}),{target:{value:"opportunities"}});
     const results=document.getElementById("corporate-search")!;
     expect(within(results).getByRole("link",{name:/^Opportunities /}).getAttribute("href")).toBe("/opportunities");
