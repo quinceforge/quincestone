@@ -1,3 +1,4 @@
+import "../corporate-content-density.css";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { applySeo } from "../seo";
@@ -7,9 +8,11 @@ export type PageContent = {
   title: string;
   intro: string;
   sections?: { title: string; text: string }[];
+  primaryAction?: { label: string; to: string };
+  secondaryAction?: { label: string; to: string };
 };
 
-export function ContentPage({ eyebrow, title, intro, sections = [] }: PageContent) {
+export function ContentPage({ eyebrow, title, intro, sections = [], primaryAction = { label: "Start with an assessment", to: "/assessment" }, secondaryAction = { label: "Explore the demonstration", to: "/demo/experience" } }: PageContent) {
   const location = useLocation();
 
   useEffect(() => {
@@ -22,11 +25,11 @@ export function ContentPage({ eyebrow, title, intro, sections = [] }: PageConten
 
   return (
     <>
-      <section className="page-hero">
+      <section className="page-hero corporate-content-hero">
         <p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="lede">{intro}</p>
-        <div className="actions"><Link className="button" to="/assessment">Start with an assessment</Link><Link className="text-link" to="/demo/experience">Explore the demonstration →</Link></div>
+        <div className="actions"><Link className="button" to={primaryAction.to}>{primaryAction.label}</Link><Link className="text-link" to={secondaryAction.to}>{secondaryAction.label} →</Link></div>
       </section>
-      {sections.length > 0 && <section className="section grid">{sections.map((item) => <article className="panel" key={item.title}><span className="signal" /><h2>{item.title}</h2><p>{item.text}</p></article>)}</section>}
+      {sections.length > 0 && <section className="section grid corporate-content-grid" aria-label={`${eyebrow} capabilities`}>{sections.map((item) => <article className="panel corporate-content-card" key={item.title}><span className="signal" /><h2>{item.title}</h2><p>{item.text}</p></article>)}</section>}
     </>
   );
 }

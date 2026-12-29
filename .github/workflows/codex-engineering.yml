@@ -1,0 +1,136 @@
+name: Quincestone Codex API Engineering
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "On the trial branch enter the independently accepted PR head SHA. On main enter the authorized task."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codex-engineering
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Codex isolated implementation
+    if: >-
+      github.repository == 'quinceforge/quincestone' &&
+      github.actor == 'owenshenry' && github.run_attempt == 1 &&
+      (github.ref == 'refs/heads/main' ||
+      (github.ref == 'refs/heads/security/qs-codex-artifact-gate' && inputs.task == github.sha))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      candidate: ${{ steps.package.outputs.candidate }}
+    env:
+      BASE_SHA: ${{ github.ref == 'refs/heads/main' && github.sha || 'e77573167e8eda368a4371e01d81ab32eed5fd8c' }}
+      SCOPE: ${{ github.ref == 'refs/heads/main' && 'standard' || 'trial' }}
+    steps:
+      - name: Check current main before spending credits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$BASE_SHA"
+          if [[ "$SCOPE" == trial ]]; then
+            # Concurrency serializes dispatches. A second dispatch needs a new reviewed policy.
+            runs="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/codex-engineering.yml/runs" \
+              -f event=workflow_dispatch -f branch="$GITHUB_REF_NAME" -F per_page=1)"
+            jq -e --arg id "$GITHUB_RUN_ID" '.total_count == 1 and (.workflow_runs[0].id | tostring) == $id' <<< "$runs" >/dev/null
+          fi
+      - name: Checkout reviewed policy
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: policy
+          sparse-checkout: |
+            scripts
+          persist-credentials: false
+      - name: Run offline candidate policy tests
+        run: python3 -I policy/scripts/codex_candidate_test.py
+      - name: Checkout only the main revision as the candidate base
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: source
+          persist-credentials: false
+      - name: Implement in workspace sandbox
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          working-directory: source
+          permission-profile: ":workspace"
+          safety-strategy: drop-sudo
+          prompt: |
+            ${{ env.SCOPE == 'trial' && 'Improve Shop empty catalogue, no matches and unavailable messaging in apps/shop/src/views/ShopElite.tsx. Add deterministic offline regression tests in apps/shop/src/shop-phase1.test.tsx, including React cleanup after each test. Edit both files and only these files. Preserve all existing assertions and publication rules. Do not fabricate inventory.' || inputs.task }}
+
+            Follow AGENTS.md. Edit only source, tests or docs inside this checkout.
+            Do not access secrets, production, infrastructure, payments or external services.
+            Do not merge, publish, deploy, install packages, run migrations or change configuration.
+            Run appropriate offline tests if available. Do not claim acceptance.
+      - name: Screen the candidate before passing it to the next runner
+        id: package
+        working-directory: source
+        run: python3 -I ../policy/scripts/codex_candidate.py produce
+
+  verify:
+    name: Prepare a verified patch for a separate draft PR
+    needs: build
+    if: github.run_attempt == 1 && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      BASE_SHA: ${{ github.ref == 'refs/heads/main' && github.sha || 'e77573167e8eda368a4371e01d81ab32eed5fd8c' }}
+      SCOPE: ${{ github.ref == 'refs/heads/main' && 'standard' || 'trial' }}
+    steps:
+      - name: Checkout trusted policy from the dispatched revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: policy
+          sparse-checkout: |
+            scripts
+          persist-credentials: false
+      - name: Checkout exact main base without retaining credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: source
+          persist-credentials: false
+      - name: Validate the actual Git index without executing generated code
+        working-directory: source
+        env:
+          CANDIDATE: ${{ needs.build.outputs.candidate }}
+        run: |
+          set -euo pipefail
+          python3 -I ../policy/scripts/codex_candidate.py receive
+          git write-tree > "$RUNNER_TEMP/candidate.tree"
+          printf '%s\n' "$BASE_SHA" > "$RUNNER_TEMP/candidate.base"
+      - name: Verify main is unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$BASE_SHA"
+      # Organization policy disallows PR creation by Actions. Keep the job read-only.
+      # The authorized operator must revalidate the archive and tree before creating a draft.
+      - name: Retain the checked patch for one day
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: codex-candidate-${{ github.run_id }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/candidate.patch
+            ${{ runner.temp }}/candidate.base
+            ${{ runner.temp }}/candidate.tree
+          if-no-files-found: error
+          retention-days: 1
