@@ -33,3 +33,23 @@ test("Vercel function rejects unsafe URL", async () => {
 test("Vercel function rejects unsupported methods", async () => {
   assert.equal((await invoke("/v1/health", "POST")).status, 405);
 });
+
+test("Vercel rewrite preserves health route", async () => {
+  const r = await invoke("/api/index?__route=health");
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { status: "ok" });
+});
+test("Vercel rewrite preserves OpenAPI route", async () => {
+  const r = await invoke("/api/index?__route=openapi.json");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.openapi, "3.1.0");
+});
+test("Vercel rewrite rejects unknown suffix", async () => {
+  const r = await invoke("/api/index?__route=private");
+  assert.equal(r.status, 404);
+});
+test("Vercel rewrite forwards catalogue query", async () => {
+  const r = await invoke("/api/index?__route=catalog/products&limit=0");
+  assert.equal(r.status, 400);
+  assert.equal(r.body.error, "invalid_pagination");
+});
