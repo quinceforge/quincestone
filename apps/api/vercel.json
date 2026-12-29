@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/v1/:path*",
-      "destination": "/api/index"
+      "destination": "/api/index?__route=:path*"
     }
   ]
 }
