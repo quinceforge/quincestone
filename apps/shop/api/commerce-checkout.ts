@@ -13,6 +13,7 @@ export class DuplicateError extends PersistenceError {}
 export class StripeError extends Error {}
 
 export type CheckoutDependencies = {
+  reconciliationReady(): Promise<boolean>;
   loadVariants(ids: string[]): Promise<Variant[]>;
   loadInventory(variantId: string): Promise<number | null>;
   insertOrder(value: Record<string, unknown>): Promise<Order>;
@@ -44,8 +45,9 @@ export function checkoutPublicOrigin(environment: Record<string, string | undefi
 function normalizeAddress(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const source = value as Record<string, unknown>;
+  if (typeof source.country !== "string" || !/^[A-Za-z]{2}$/.test(source.country.trim())) return {};
   const limits: Record<string, number> = { name: 120, line1: 200, line2: 200, city: 120, state: 120, postal_code: 32, country: 2 };
-  return Object.fromEntries(Object.entries(limits).flatMap(([key, limit]) => typeof source[key] === "string" ? [[key, (source[key] as string).trim().slice(0, limit)]] : []));
+  return Object.fromEntries(Object.entries(limits).flatMap(([key, limit]) => typeof source[key] === "string" ? [[key, key === "country" ? source.country!.toString().trim().toUpperCase() : (source[key] as string).trim().slice(0, limit)]] : []));
 }
 
 function stable(value: unknown): string {
@@ -92,9 +94,10 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
       const product = variant ? productFor(variant) : null;
       if (!variant || variant.status !== "active" || !Number.isInteger(variant.price_amount) || (variant.price_amount || 0) <= 0 || product?.lifecycle_status !== "active" || product?.merchandising_status !== "published" || product?.publication_state !== "published") return { status: 409, body: { error: "A product is not currently sellable." } };
       const quantity = quantities.get(variantId)!;
-      if (variant.inventory_policy !== "supplier") {
-        const available = await deps.loadInventory(variantId);
-        if (available === null || available < quantity) return { status: 409, body: { error: "A product does not have verified availability." } };
+      // A supplier policy describes who fulfils the order. It is not proof of stock.
+      const available = await deps.loadInventory(variantId);
+      if (available === null || !Number.isSafeInteger(available) || available < quantity) {
+        return { status: 409, body: { error: "A product does not have verified availability." } };
       }
       lines.push({ variantId, sku: variant.sku, productName: String(product.name || "Product"), quantity, unitAmount: variant.price_amount!, currency: variant.currency.toUpperCase() });
     }
@@ -102,7 +105,17 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     const currency = lines[0].currency;
     if (lines.some((line) => line.currency !== currency)) return { status: 409, body: { error: "Mixed currencies are not supported in one checkout." } };
     const subtotal = lines.reduce((sum, line) => sum + line.unitAmount * line.quantity, 0);
+    if ((body.expectedSubtotal !== undefined && body.expectedSubtotal !== subtotal) ||
+        (body.expectedCurrency !== undefined && String(body.expectedCurrency).toUpperCase() !== currency)) {
+      return { status: 409, body: { error: "Review the updated total before checkout." } };
+    }
     const address = normalizeAddress(body.shippingAddress);
+    if (!address.name || !address.line1 || !address.city || !/^[A-Z]{2}$/.test(address.country || "")) {
+      return { status: 400, body: { error: "A complete delivery address is required." } };
+    }
+    if (!await deps.reconciliationReady().catch(() => false)) {
+      return { status: 503, body: { code: "checkout_unavailable", error: "Checkout is temporarily unavailable. Your bag is saved on this device." } };
+    }
     const checkoutFingerprint = fingerprint(email, address, lines);
     let order: Order;
     try {
@@ -171,8 +184,13 @@ export function realDependencies(supabase: any, stripeSecret: string): CheckoutD
     return session;
   };
   return {
+    async reconciliationReady() {
+      if (!process.env.STRIPE_WEBHOOK_SECRET?.trim()) return false;
+      const { data, error } = await supabase.rpc("shop_payment_processing_ready");
+      return !error && data === true;
+    },
     async loadVariants(ids) { const { data, error } = await supabase.from("commerce_variants").select("id,sku,price_amount,currency,status,inventory_policy,product_id,commerce_products!inner(id,name,slug,lifecycle_status,merchandising_status,publication_state)").in("id", ids); return required(data as Variant[] | null, error, "Variant read failed"); },
-    async loadInventory(variantId) { const { data, error } = await supabase.from("commerce_inventory").select("available").eq("variant_id", variantId).maybeSingle(); if (error) throw new PersistenceError("Inventory read failed"); return data ? Number((data as { available: number }).available) : null; },
+    async loadInventory(variantId) { const { data, error } = await supabase.from("commerce_inventory").select("available").eq("variant_id", variantId).maybeSingle(); if (error) throw new PersistenceError("Inventory read failed"); return typeof data?.available === "number" ? data.available : null; },
     async insertOrder(value) { const { data, error } = await supabase.from("commerce_orders").insert(value).select("id,order_number,total_amount,currency,status,checkout_fingerprint").single(); return required(data as Order | null, error, "Order insert failed"); },
     async findOrder(attemptId) { const { data, error } = await supabase.from("commerce_orders").select("id,order_number,total_amount,currency,status,checkout_fingerprint").eq("checkout_attempt_id", attemptId).maybeSingle(); if (error) throw new PersistenceError("Order lookup failed"); return data as Order | null; },
     async upsertItems(values) { const { error } = await supabase.from("commerce_order_items").upsert(values, { onConflict: "order_id,variant_id" }); if (error) throw new PersistenceError("Order item persistence failed"); },

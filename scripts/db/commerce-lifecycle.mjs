@@ -173,6 +173,19 @@ const purchase = { method: "POST", body: {
   email: "qs018@example.invalid", checkoutAttemptId: attempt, items: [{ variantId: variant, quantity: 2 }],
   total: 1, currency: "EUR", paymentStatus: "paid",
 } };
+await handle(checkout, purchase, 400);
+purchase.body.shippingAddress = { name:"Local QA", line1:"Test street", city:"Lagos", country:"NG" };
+await handle(checkout, {...purchase, body:{...purchase.body,items:[{variantId:variant,quantity:4}]}}, 409);
+delete process.env.STRIPE_WEBHOOK_SECRET;
+try {
+  const blocked = await handle(checkout, purchase, 503);
+  assert.equal(blocked.code,"checkout_unavailable");
+} finally {
+  process.env.STRIPE_WEBHOOK_SECRET = webhookKey;
+}
+assert.equal(query(`select count(*) from commerce_orders where checkout_attempt_id='${attempt}'`), "0");
+assert.equal(creates,0);
+console.log("Invalid delivery, unavailable stock and missing webhook denied before order creation");
 const firstCheckout = await handle(checkout, purchase, 200);
 assert.equal(firstCheckout.checkoutUrl, session.url);
 assert.deepEqual(await handle(checkout, purchase, 200), firstCheckout);
@@ -237,3 +250,22 @@ if (ui) {
   await ui.finish();
   console.log("Restored instance passed authenticated browser, private Storage and simulated payment checks.");
 }
+
+function refund(suffix, amount, offset) {
+  return { ...event, id:"evt_qs018_refund_"+suffix, type:"refund.created", created:timestamp+offset,
+    data:{object:{id:"re_qs018_"+suffix,object:"refund",payment_intent:"pi_qs018",currency:"usd",amount,status:"succeeded"}} };
+}
+const refundState=()=>query(`select o.status,p.status,p.provider_amount_refunded,f.status
+  from commerce_orders o join commerce_payments p on p.order_id=o.id
+  join commerce_fulfillments f on f.order_id=o.id where o.id='${orderId}'`);
+const partial=refund("partial",2000,1);
+await deliver(partial);
+assert.match(refundState(),/\|partially_refunded\|2000\|required$/);
+assert.equal((await deliver(partial)).duplicate,true);
+assert.match(refundState(),/\|partially_refunded\|2000\|required$/);
+const balance=refund("balance",3000,2);
+await deliver(balance);
+assert.equal(refundState(),"refunded|refunded|5000|cancelled");
+assert.equal((await deliver(balance)).duplicate,true);
+assert.equal(refundState(),"refunded|refunded|5000|cancelled");
+console.log("Signed partial and full refunds reconciled once. Unstarted fulfillment cancelled.");

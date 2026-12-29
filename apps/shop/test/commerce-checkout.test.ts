@@ -4,12 +4,13 @@ import { DuplicateError, PersistenceError, StripeError, checkoutPublicOrigin, pr
 const attemptId = "11111111-1111-4111-8111-111111111111";
 const variantId = "22222222-2222-4222-8222-222222222222";
 const product = { lifecycle_status: "active", merchandising_status: "published", publication_state: "published", name: "Trusted product" };
-const request = { checkoutAttemptId: attemptId, email: "buyer@example.com", items: [{ variantId, quantity: 2 }] };
+const request = { shippingAddress: { name: "Buyer", line1: "Test street", city: "Lagos", country: "NG" }, checkoutAttemptId: attemptId, email: "buyer@example.com", items: [{ variantId, quantity: 2 }] };
 
 function dependencies(overrides: Partial<CheckoutDependencies> = {}) {
   let order: Awaited<ReturnType<CheckoutDependencies["insertOrder"]>> | undefined;
   let payment: Awaited<ReturnType<CheckoutDependencies["insertPayment"]>> | undefined;
   const deps: CheckoutDependencies = {
+    reconciliationReady: vi.fn(async () => true),
     loadVariants: vi.fn(async () => [{ id: variantId, sku: "SKU-1", price_amount: 2500, currency: "usd", status: "active", inventory_policy: "tracked", commerce_products: product }]),
     loadInventory: vi.fn(async () => 10),
     insertOrder: vi.fn(async (value) => (order = { id: "order-1", order_number: 42, total_amount: value.total_amount as number, currency: value.currency as string, status: "pending_payment", checkout_fingerprint: value.checkout_fingerprint as string })),
@@ -239,5 +240,60 @@ describe("checkout payment session binding", () => {
     const store = paymentStore("cs_test_first", failure);
     await expect(store.deps.recordSession("payment-1", "cs_test_first")).rejects.toBeInstanceOf(PersistenceError);
     expect(store.writes).toEqual([]);
+  });
+});
+
+it("requires renewed review when the displayed price or currency has changed", async () => {
+  for (const change of [{expectedSubtotal: 4999}, {expectedCurrency: "EUR"}]) {
+    const deps = dependencies();
+    const response = await processCheckout({...request,...change}, "https://shop.example", deps);
+    expect(response.status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  }
+});
+
+describe("checkout prerequisites", () => {
+  it.each([null, 0, 1, NaN, Infinity, 2.5])("requires verified supplier inventory, received %s", async available => {
+    const deps = dependencies({loadInventory: vi.fn(async () => available)});
+    vi.mocked(deps.loadVariants).mockResolvedValueOnce([{ id: variantId, sku: "SKU", price_amount: 2500, currency: "USD", status: "active", inventory_policy: "supplier", commerce_products: product }]);
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, {...request.shippingAddress, city:"  "}, {...request.shippingAddress,country:"Nigeria"}])("requires usable delivery information", async shippingAddress => {
+    const deps = dependencies();
+    expect((await processCheckout({...request,shippingAddress}, "https://shop.example", deps)).status).toBe(400);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+  });
+
+  it.each(["unavailable","offline"])("makes no writes if reconciliation is %s", async state => {
+    const deps = dependencies({reconciliationReady:async () => {
+      if(state==="offline") throw new Error("network unavailable");
+      return false;
+    }});
+    const result = await processCheckout(request, "https://shop.example", deps);
+    expect(result.status).toBe(503);
+    expect(result.body.code).toBe("checkout_unavailable");
+    for(const write of [deps.insertOrder,deps.upsertItems,deps.insertPayment,deps.createStripeSession,deps.recordSession]) expect(write).not.toHaveBeenCalled();
+  });
+
+  it("requires webhook configuration and an explicit true response from the database", async () => {
+    const rpc = vi.fn();
+    const deps = realDependencies({rpc}, "test");
+    try {
+      vi.stubEnv("STRIPE_WEBHOOK_SECRET", "");
+      expect(await deps.reconciliationReady()).toBe(false);
+      expect(rpc).not.toHaveBeenCalled();
+      vi.stubEnv("STRIPE_WEBHOOK_SECRET", "isolated-fixture");
+      for(const data of [false,null,"true",true]){
+        rpc.mockResolvedValueOnce({data,error:null});
+        expect(await deps.reconciliationReady()).toBe(data===true);
+      }
+      rpc.mockResolvedValueOnce({data:true,error:{code:"PGRST202"}});
+      expect(await deps.reconciliationReady()).toBe(false);
+      expect(rpc).toHaveBeenCalledWith("shop_payment_processing_ready");
+    } finally { vi.unstubAllEnvs(); }
   });
 });
