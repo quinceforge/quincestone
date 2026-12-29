@@ -102,8 +102,36 @@ jobs:
           patch="$RUNNER_TEMP/candidate/codex.patch"
           test -s "$patch"
           test "$(wc -c < "$patch")" -le 500000
+          python3 - "$patch" <<'PY'
+          import pathlib, re, subprocess, sys
+          patch = pathlib.Path(sys.argv[1])
+          data = patch.read_bytes()
+          if not data or len(data) > 500000 or b"\\x00" in data:
+              sys.exit("Invalid candidate patch")
+          headers = re.findall(rb"^diff --git a/(.+?) b/(.+?)$", data, re.M)
+          if not headers or len(headers) > 60:
+              sys.exit("Invalid changed-file count")
+          allowed = ("apps/", "packages/", "docs/", "tests/")
+          for left, right in headers:
+              for raw in (left, right):
+                  p = raw.decode("utf-8", "strict")
+                  parts = pathlib.PurePosixPath(p).parts
+                  if (not p.startswith(allowed) or
+                      any(x in (".", "..") for x in parts) or
+                      any(x.startswith(".") for x in parts) or
+                      any(x in p.lower() for x in ("secret", "credential", ".pem", ".key", "token", ".env"))):
+                      sys.exit("Disallowed path: " + p)
+              if left != right:
+                  sys.exit("Renames or copies are not permitted")
+          if re.search(rb"^(new file mode|old mode|new mode|deleted file mode|index [0-9a-f]+\\.\\.[0-9a-f]+) (120000|160000)", data, re.M):
+              sys.exit("Symlinks and gitlinks are forbidden")
+          if re.search(rb"^(GIT binary patch|Binary files |rename (from|to) |copy (from|to) |literal [0-9]+)", data, re.M):
+              sys.exit("Binary patches, renames and copies are forbidden")
+          if re.search(rb"^\\+[^+].*(BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,})", data, re.M):
+              sys.exit("Possible credential in candidate patch")
+          PY
           git apply --check "$patch"
-          git apply "$patch"
+          git -c core.hooksPath=/dev/null apply "$patch"
           git add -N -- .
           git diff --name-only -z | python3 -c '
           import sys
@@ -117,7 +145,7 @@ jobs:
           git diff --check
           branch="codex/candidate-$RUN_ID"
           git switch -c "$branch"
-          git add -A
+          git add -- apps packages docs tests
           git diff --cached --name-only -z | python3 -c '
           import sys
           paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\0") if p]
