@@ -65,8 +65,10 @@ async function rpc<T>(admin: AdminClient, fn: string, args: Record<string, unkno
     }
     throw edgeIntakeErrorFromSqlState(error.code) ?? new Error(`${fn.toUpperCase()}_FAILED`);
   }
+  if (Array.isArray(data) && data.length > 1) throw new Error(`${fn.toUpperCase()}_AMBIGUOUS`);
   const row = Array.isArray(data) ? data[0] : data;
   if (row === undefined || row === null) throw new Error(`${fn.toUpperCase()}_EMPTY`);
+  if (typeof row !== "object" || Array.isArray(row)) throw new Error(`${fn.toUpperCase()}_INVALID`);
   return row as T;
 }
 
@@ -119,6 +121,9 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
       target_customer_id: customerId,
     });
   }
+  if (typeof received.interaction_id !== "string" || !received.interaction_id.trim() || typeof received.duplicate !== "boolean") {
+    throw new Error("INTAKE_RECEIPT_UNCONFIRMED");
+  }
   const interactionId = received.interaction_id;
   const replay = async () => {
     const { data, error } = await admin.from("interactions")
@@ -132,6 +137,11 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
   const claim = await rpc<Claimed>(admin, "edge_intake_claim", {
     target_interaction_id: interactionId, target_workspace_id: workspace.id, lease_seconds: LEASE_SECONDS,
   });
+  // A malformed claim cannot authorize processing. Let its lease expire rather than
+  // guessing ownership or trying to release an unconfirmed token.
+  if (claim.claim_token !== null && (typeof claim.claim_token !== "string" || !claim.claim_token.trim() || claim.state !== "processing")) {
+    throw new Error("INTAKE_CLAIM_UNCONFIRMED");
+  }
   if (!claim.claim_token) {
     if (claim.state === "processed") return replay();
     if (claim.state === "processing") throw new EdgeIntakeError("interaction_in_progress", 409);
