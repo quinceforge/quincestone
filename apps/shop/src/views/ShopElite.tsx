@@ -42,12 +42,20 @@ function useCatalog() {
   useEffect(() => {
     let active = true;
     void (async () => {
-      if (!supabase) { setLoading(false); return; }
-      const { data, error: queryError } = await supabase.from("commerce_catalog").select("*").order("slug").order("sort_order");
-      if (!active) return;
-      setError(Boolean(queryError));
-      setRows((data || []) as CatalogRow[]);
-      setLoading(false);
+      try {
+        if (!supabase) {
+          setError(true);
+          return;
+        }
+        const { data, error: queryError } = await supabase.from("commerce_catalog").select("*").order("slug").order("sort_order");
+        if (!active) return;
+        if (queryError || !Array.isArray(data)) setError(true);
+        else setRows(data as CatalogRow[]);
+      } catch {
+        if (active) setError(true);
+      } finally {
+        if (active) setLoading(false);
+      }
     })();
     return () => { active = false; };
   }, []);
@@ -98,11 +106,24 @@ export function ShopEliteHome() {
     <section className="qs-elite-worlds"><p className="eyebrow">SHOP BY HOW YOU MOVE</p><h2>Four worlds. One standard.</h2><div>{worlds.map(([title, copy, to]) => <Link key={title} to={to}><strong>{title}</strong><span>{copy}</span><small>Explore →</small></Link>)}</div></section>
     <section className="qs-elite-readiness" aria-labelledby="ready-lab-heading"><div><p className="eyebrow">READY LAB / FOUNDATION</p><h2 id="ready-lab-heading">Understand the system before personalizing it.</h2><p>Phase 1 establishes the language for purpose, scenario, capability, components and replacement intervals. Recommendations, readiness scoring and lifecycle reminders are not active yet.</p></div><dl><div><dt>Now</dt><dd>Browse published products and inspect truthful specifications.</dd></div><div><dt>Next phase</dt><dd>Build, register and maintain a preparedness system with explicit consent.</dd></div></dl></section>
     <section className="qs-elite-business" aria-labelledby="business-entry-heading"><div><p className="eyebrow">BUSINESS + FLEET</p><h2 id="business-entry-heading">Standardize the requirement before ordering at scale.</h2></div><div><p>Business discovery begins with context, quantity, operating conditions and human review. Phase 1 does not imply bulk availability or fleet-ordering capability.</p><Link className="text-link" to="/contact">Discuss a business requirement →</Link></div></section>
-    <section className="qs-elite-catalog"><div className="qs-elite-section-head"><div><p className="eyebrow">THE COLLECTION</p><h2>Selected, not filled.</h2></div><Link className="text-link" to="/products">View all →</Link></div>{error ? <Empty title="The catalog is unavailable." body="Quincestone does not substitute placeholder commerce data for a failed catalog connection." /> : loading ? <Empty title="Checking what has earned publication." body="The Shop is verifying the published catalog." /> : products.length ? <div className="qs-elite-grid">{products.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} />)}</div> : <Empty title="The next release is being prepared." body="No product is shown until the Commerce OS says it has earned publication." />}</section>
+    <section className="qs-elite-catalog"><div className="qs-elite-section-head"><div><p className="eyebrow">THE COLLECTION</p><h2>Selected, not filled.</h2></div><Link className="text-link" to="/products">View all →</Link></div>{products.length ? <div className="qs-elite-grid">{products.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} />)}</div> : <CatalogNotice loading={loading} error={error} /> }</section>
   </div>;
 }
 
-function Empty({ title, body }: { title: string; body: string }) { return <div className="qs-elite-empty"><p className="eyebrow">NOTHING TO INVENT</p><h3>{title}</h3><p>{body}</p></div>; }
+function Empty({ title, body }: { title: string; body: string }) {
+  return <div className="qs-elite-empty" role="status"><h3>{title}</h3><p>{body}</p></div>;
+}
+
+function CatalogNotice({ loading, error, noMatches = false }: {
+  loading: boolean;
+  error: boolean;
+  noMatches?: boolean;
+}) {
+  if (loading) return <Empty title="Loading products…" body="Please wait while we load the catalog." />;
+  if (error) return <Empty title="The catalog is unavailable." body="Refresh the page or try again later." />;
+  if (noMatches) return <Empty title="No matching products." body="Try a different search or browse all products." />;
+  return <Empty title="No products are listed yet." body="Please check back later." />;
+}
 
 export function ShopEliteCollection({ collection }: { collection?: string }) {
   const { products, loading, error } = useCatalog();
@@ -115,23 +136,32 @@ export function ShopEliteCollection({ collection }: { collection?: string }) {
     return list;
   }, [collection, products, query, sort]);
   const title = collection === "travel" ? "Things worth taking with you." : collection === "drive" ? "Things that make movement better." : collection === "companion" ? "Things designed to stay close." : collection === "home-outdoor" ? "Things that earn their space." : "The collection.";
-  return <div className="qs-elite-page"><section className="qs-elite-collection-head"><p className="eyebrow">SHOP / {collection === "products" || !collection ? "ALL PRODUCTS" : collection.toUpperCase()}</p><h1>{title}</h1><p>Every result below is drawn from the published Commerce OS catalog. No internal candidates are exposed.</p></section><div className="qs-elite-tools"><label><span className="sr-only">Search products</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the collection" /></label><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort products"><option value="curated">Curated</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select><span role="status">{loading ? "Checking…" : `${filtered.length} ${filtered.length === 1 ? "product" : "products"}`}</span></div>{error ? <Empty title="The catalog is unavailable." body="No placeholder results are shown." /> : filtered.length ? <div className="qs-elite-grid">{filtered.map((p) => <ProductCard key={p.id} product={p} />)}</div> : <Empty title={loading ? "Checking the published catalog." : "Nothing matched."} body={loading ? "Published products are verified before they appear here." : "Try another term or collection."} />}</div>;
+  return <div className="qs-elite-page"><section className="qs-elite-collection-head"><p className="eyebrow">SHOP / {collection === "products" || !collection ? "ALL PRODUCTS" : collection.toUpperCase()}</p><h1>{title}</h1><p>Search by product name or description.</p></section><div className="qs-elite-tools"><label><span className="sr-only">Search products</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the collection" /></label><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort products"><option value="curated">Curated</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select>{products.length > 0 && <span role="status">{filtered.length} {filtered.length === 1 ? "product" : "products"}</span>}</div>
+    {filtered.length ? <div className="qs-elite-grid">{filtered.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+      : <CatalogNotice loading={loading} error={error} noMatches={products.length > 0} />}
+  </div>;
 }
 
 export function ShopEliteSearch() {
   const [query, setQuery] = useState("");
-  const { products, loading } = useCatalog();
+  const { products, loading, error } = useCatalog();
   const results = useMemo(() => products.filter((p) => `${p.name} ${p.collection} ${p.description || ""}`.toLowerCase().includes(query.trim().toLowerCase())), [products, query]);
-  return <div className="qs-elite-page"><section className="qs-elite-search"><p className="eyebrow">DISCOVER / SEARCH</p><h1>Find something considered.</h1><input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Travel, driving, organization…" aria-label="Search Quincestone Shop" />{query && <p role="status">{loading ? "Searching…" : `${results.length} result${results.length === 1 ? "" : "s"}`}</p>}{query && <div className="qs-elite-grid">{results.map((p) => <ProductCard key={p.id} product={p} />)}</div>}{!query && <div className="qs-elite-suggestions">{["Travel", "Everyday carry", "Outdoor", "Organization", "Driving", "Companion"].map((term) => <button key={term} onClick={() => setQuery(term)}>{term} →</button>)}</div>}</section></div>;
+  return <div className="qs-elite-page"><section className="qs-elite-search"><p className="eyebrow">DISCOVER / SEARCH</p><h1>Find something considered.</h1><input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Travel, driving, organization…" aria-label="Search Quincestone Shop" />
+    {!products.length ? <CatalogNotice loading={loading} error={error} />
+      : query.trim() ? results.length ? <>
+        <p role="status">{results.length} result{results.length === 1 ? "" : "s"}</p>
+        <div className="qs-elite-grid">{results.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+      </> : <CatalogNotice loading={loading} error={error} noMatches />
+      : <div className="qs-elite-suggestions">{["Travel", "Everyday carry", "Outdoor", "Organization", "Driving", "Companion"].map((term) => <button key={term} onClick={() => setQuery(term)}>{term} →</button>)}</div>}</section></div>;
 }
 
 export function ShopEliteProduct({ slug }: { slug: string }) {
-  const { products, loading } = useCatalog();
+  const { products, loading, error } = useCatalog();
   const product = products.find((p) => p.slug === slug);
   const [active, setActive] = useState(0);
   const [variantId, setVariantId] = useState("");
-  if (loading) return <div className="qs-elite-page"><Empty title="Checking product publication." body="Only published products can be displayed." /></div>;
-  if (!product) return <div className="qs-elite-page"><Empty title="This product is not published." body="Quincestone does not expose internal sourcing candidates as public products." /><Link className="button" to="/products">Return to the collection</Link></div>;
+  if (loading || error) return <div className="qs-elite-page"><CatalogNotice loading={loading} error={error} /></div>;
+  if (!product) return <div className="qs-elite-page"><Empty title="This product is not published." body="Browse the collection to see available products." /><Link className="button" to="/products">Return to the collection</Link></div>;
   const variant = product.variants.find((item) => item.variant_id === variantId) || product.variants[0];
   const image = product.media[active] || product.media[0];
   const benefits = blocks(product.benefit_blocks);
@@ -145,4 +175,4 @@ export function ShopEliteStandard() { return <div className="qs-elite-page"><sec
 
 export function ShopEliteFieldNotes() { return <div className="qs-elite-page"><section className="qs-elite-collection-head"><p className="eyebrow">FIELD NOTES</p><h1>What we learn while choosing what belongs here.</h1><p>No article is presented as research until the underlying work exists. Draft subjects remain clearly marked.</p></section><section className="qs-elite-notes">{["What actually belongs in a carry-on?", "Five things we stopped buying.", "How we evaluate outdoor gear.", "What makes a good everyday bag?", "Why we rejected products before publishing one."].map((title, i) => <article key={title}><span>EDITORIAL QUEUE / {String(i + 1).padStart(2, "0")}</span><h2>{title}</h2><p>Draft subject — source material required before publication.</p></article>)}</section></div>; }
 
-export function ShopEliteCompare() { const { products } = useCatalog(); const [selected, setSelected] = useState<string[]>([]); const toggle = (id: string) => setSelected((current) => current.includes(id) ? current.filter((x) => x !== id) : current.length < 4 ? [...current, id] : current); const compared = products.filter((p) => selected.includes(p.id)); return <div className="qs-elite-page"><section className="qs-elite-collection-head"><p className="eyebrow">DISCOVER / COMPARE</p><h1>Compare what actually differs.</h1><p>Select up to four published products. Missing attributes remain unavailable rather than being guessed.</p></section><div className="qs-elite-compare-picker">{products.map((p) => <label key={p.id}><input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} />{p.name}</label>)}</div>{compared.length > 0 && <div className="qs-elite-compare-table"><table><thead><tr><th>ATTRIBUTE</th>{compared.map((p) => <th key={p.id}>{p.name}</th>)}</tr></thead><tbody>{["Purpose", "Collection", "Price", "Materials", "Dimensions", "Weight", "Compatibility", "Warranty"].map((label) => <tr key={label}><th>{label}</th>{compared.map((p) => <td key={p.id}>{label === "Collection" ? p.collection : label === "Price" ? (p.variants[0]?.price_amount ? money(p.variants[0].price_amount, p.variants[0].currency) : "Not available") : "Not provided in the published record"}</td>)}</tr>)}</tbody></table></div>}</div>; }
+export function ShopEliteCompare() { const { products, loading, error } = useCatalog(); const [selected, setSelected] = useState<string[]>([]); const toggle = (id: string) => setSelected((current) => current.includes(id) ? current.filter((x) => x !== id) : current.length < 4 ? [...current, id] : current); const compared = products.filter((p) => selected.includes(p.id)); return <div className="qs-elite-page"><section className="qs-elite-collection-head"><p className="eyebrow">DISCOVER / COMPARE</p><h1>Compare what actually differs.</h1><p>Select up to four published products. Missing attributes remain unavailable rather than being guessed.</p></section>{!products.length && <CatalogNotice loading={loading} error={error} />}<div className="qs-elite-compare-picker">{products.map((p) => <label key={p.id}><input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} />{p.name}</label>)}</div>{compared.length > 0 && <div className="qs-elite-compare-table"><table><thead><tr><th>ATTRIBUTE</th>{compared.map((p) => <th key={p.id}>{p.name}</th>)}</tr></thead><tbody>{["Purpose", "Collection", "Price", "Materials", "Dimensions", "Weight", "Compatibility", "Warranty"].map((label) => <tr key={label}><th>{label}</th>{compared.map((p) => <td key={p.id}>{label === "Collection" ? p.collection : label === "Price" ? (p.variants[0]?.price_amount ? money(p.variants[0].price_amount, p.variants[0].currency) : "Not available") : "Not provided in the published record"}</td>)}</tr>)}</tbody></table></div>}</div>; }
