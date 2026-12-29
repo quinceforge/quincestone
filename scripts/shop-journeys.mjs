@@ -25,6 +25,7 @@ for(const width of [320,390,768,1024,1440]){
     return route.fulfill({status:409,json:{error:"Test rejection"}});
   });
   const check=async name=>{
+    if(name!=="menu")await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:"shop-evidence/"+width+"-"+name+".png",fullPage:name!=="menu"});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+" overflow "+name);
   };
@@ -36,7 +37,12 @@ for(const width of [320,390,768,1024,1440]){
   await page.getByRole("button",{name:"Menu",exact:true}).click();
   const dialog=page.getByRole("dialog");
   assert((await dialog.boundingBox()).height>=770);
+  await dialog.locator("img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
   await check("menu");
+  await dialog.locator("summary").filter({hasText:"Account"}).click();
+  await dialog.getByText("Addresses").waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"Menu",exact:true}).click();
   await dialog.getByText("Work",{exact:true}).click();
   await page.waitForURL(origin+"/work");
   await page.getByRole("heading",{name:"Work",exact:true}).waitFor();
@@ -76,6 +82,13 @@ for(const width of [320,390,768,1024,1440]){
   await page.goto(origin);
   await page.getByText("There are no products available right now.").waitFor();
   await check("empty");
+  await page.getByText("Browse departments").click();
+  await page.waitForURL(origin+"/#departments");
+  assert(await page.locator("#departments h2").evaluate(el=>el.getBoundingClientRect().top>=0));
+  if(width<761){
+    await page.locator("footer summary").filter({hasText:"Help"}).click();
+    await page.locator("footer").getByText("Shipping").waitFor();
+  }
   assert.equal(await page.locator(".tiles article").count(),0);
   catalog=[{...rows[0],media_id:"fixture",media_type:"image",asset_url:"/qa-image.png",alt_text:"Test image"}];
   await page.goto(origin);
@@ -119,7 +132,10 @@ for(const width of [320,390,768,1024,1440]){
     await page.getByText("Request received").waitFor();
     await page.route("**/rest/v1/commerce_catalog*",async route=>{await new Promise(r=>setTimeout(r,12000));await route.abort().catch(()=>{});});
     await page.goto(origin);
-    await page.getByText("Try again").waitFor({timeout:11500});
+    await page.locator("main").getByRole("link",{name:/Request a quote/}).waitFor();
+    assert.equal(await page.getByText("Loading products…").count(),0);
+    await page.getByText("Try again").waitFor({timeout:8500});
+    await check("timeout");
   }
   await page.goto(origin+"/contact");
   await page.getByText("Send message").waitFor();

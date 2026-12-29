@@ -6,8 +6,8 @@ body{margin:0;background:#fafafa;color:var(--qs-stone-950);font:16px/1.5 var(--f
 .store :focus-visible{outline:3px solid #238574;outline-offset:3px}
 .store a:hover,.store button:hover,.store [aria-current]{text-decoration:underline}
 .store button:disabled{opacity:.6;cursor:default}
-.store .skip{position:fixed;top:-100px;background:white;z-index:5}
-.store .skip:focus{top:0}
+.store .skip{position:fixed;clip-path:inset(100%);top:0;background:white;z-index:5}
+.store .skip:focus{clip-path:none}
 .store header,.store footer{background:var(--qs-carbon);color:white;padding:0 var(--g)}
 .store header,.store header nav,.qs-lockup{display:flex;align-items:center;gap:clamp(.6rem,2vw,2rem)}
 .store header{position:sticky;top:0;min-height:70px;z-index:3;font-size:.9rem}
@@ -121,9 +121,6 @@ html:has(.store dialog[open]){overflow:hidden}
 .store footer a{font-size:.91rem}
 .store footer small{color:#bec4c6;margin:0}
 .store dialog{padding:12px clamp(18px,4vw,50px) 3rem}
-.store dialog nav{display:grid;grid-template-columns:1fr 1fr;column-gap:1rem}
-.store dialog nav a{font-size:1rem}
-.store dialog nav a:first-child{grid-column:1/-1}
 .store dialog button{position:sticky;top:0;background:var(--qs-carbon);text-decoration:none}
 .store .tiles img{object-fit:contain}
 .store .pair>div>img{height:auto}
@@ -149,4 +146,32 @@ html:has(.store dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
 .store .gallery img{transition:filter .22s ease}
 .store .gallery a:hover img{filter:brightness(.93)}
+}
+
+.store dialog{padding-top:0;overscroll-behavior:contain}
+.store .menuTop{position:sticky;top:0;display:flex;align-items:center;background:var(--qs-carbon);min-height:64px;border-bottom:1px solid #424544;z-index:1}
+.store .menuTop button{width:44px;justify-content:center;font-size:1.7rem;margin-right:-9px}
+.store dialog nav a{font-size:1rem;border:none}
+.store .menuAll,.store .menuQuote,.store summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:50px;font-weight:600}
+.store dialog nav .menuAll{font-size:1.25rem;min-height:68px}
+.store .menuDepartments,.store .menuTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.store .menuDepartments a{gap:10px;background:#171b19;padding:6px}
+.store .menuDepartments img{width:42px;height:42px;object-fit:cover}
+.store .menuTools{margin:18px 0 0;border-block:1px solid #424544}
+.store dialog nav .menuTools a{font-size:.9rem}
+.store :is(dialog,footer) details{border-bottom:1px solid #424544}
+.store summary::-webkit-details-marker{display:none}
+.store summary::after{content:"+";color:#bec4c6}
+.store details[open] summary::after{content:"−"}
+.store details a{color:#d9dddb;min-height:44px}
+.store dialog nav .menuQuote{margin-top:22px;background:#f3f5f4;color:#101312;padding:0 18px;border-radius:6px}
+.store .bulk .availability{font-size:.92rem;margin-top:1em}
+.store .bulk .availability button{padding-left:0}
+@media(max-width:760px){
+.store header{position:relative}
+.store #departments{scroll-margin-top:0}
+.store footer nav{display:block;border-top:1px solid #424544}
+.store footer{padding-block:26px}
+.store footer small{margin-top:20px}
+.store .campaign h1{letter-spacing:-.042em}
 }

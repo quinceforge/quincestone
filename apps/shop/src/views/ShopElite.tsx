@@ -28,7 +28,7 @@ function useCatalog() {
     const controller=new AbortController();
     const timer=window.setTimeout(()=>{
       if(active){active=false;controller.abort();setError(true);setLoading(false);}
-    },9000);
+    },5500);
     void (async () => {
       if (!supabase) { setError(true); setLoading(false); return; }
       const { data, error: queryError } = await supabase.from("commerce_catalog").select("*").order("slug").order("sort_order").abortSignal(controller.signal);
@@ -137,17 +137,23 @@ export function ShopEliteHome() {
     <section className="hero campaign">
       <div><small>Quincestone Shop</small>
         <h1>Everyday essentials,<br/><em>carefully chosen.</em></h1>
-        <Link className="action" to={available?"/products":"#departments"}>{available?"Shop all products":"Browse departments"} <span aria-hidden="true">→</span></Link>
+        <a className="action" href="#departments">Browse departments <span aria-hidden="true">↓</span></a>
       </div>
       <img src="/editorial/weekend.webp" width="508" height="508" alt="Editorial still life of travel essentials in forest green and titanium"/>
     </section>
     <section id="departments"><h2>Shop by department</h2><div className="gallery">
       {departments.map(d=><Link key={d.id} to={"/"+d.id}><img src={"/editorial/"+d.id+".webp"} width="508" height="508" alt=""/><strong>{d.label}<span aria-hidden="true">↗</span></strong></Link>)}
     </div></section>
-    <section className="shelf"><h2>{available?"In the shop":"Product availability"}</h2>
-      {available?<><Grid items={state.products.slice(0,8)}/><Link to="/products">Browse the full collection →</Link></>:<Notice {...state} empty="There are no products available right now."/>}
-    </section>
-    <section className="bulk"><div><h2>Buying in quantity?</h2><p>Share your specifications, quantity and destination. Availability and pricing require a separate quote.</p></div>
+    {available&&<section className="shelf"><h2>In the shop</h2>
+      <Grid items={state.products.slice(0,8)}/><Link to="/products">Browse the full collection →</Link>
+    </section>}
+    <section className="bulk"><div>
+      <h2>Buying in quantity?</h2>
+      <p>Tell us what you need, how many and where to deliver.</p>
+      {!available&&!state.loading&&<div className="availability">
+        <Notice {...state} empty="There are no products available right now."/>
+      </div>}
+    </div>
       <Link className="action" to="/sourcing">Request a quote →</Link></section>
   </>;
 }
