@@ -6,7 +6,7 @@ const reference="cf8a7b61-947b-46f2-ba35-c3a894114770";
 const submitFixture=(kind:"contact_messages"|"assessment_requests"|"implementation_applications"="contact_messages")=>submit(kind,payload,"fixture-challenge",reference);
 describe("public submission transport (isolated fixture, no hosted requests)",()=>{
   beforeEach(()=>{network.mockReset();vi.stubGlobal("fetch",network);});
-  afterEach(()=>vi.unstubAllGlobals());
+  afterEach(()=>{vi.unstubAllGlobals();});
   it("accepts only the exact submitted UUID receipt",async()=>{
     network.mockResolvedValue({ok:true,status:200,json:async()=>({reference})});
     expect(await submitFixture()).toEqual({ok:true,reference});
