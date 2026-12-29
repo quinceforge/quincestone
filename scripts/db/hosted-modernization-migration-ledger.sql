@@ -15,6 +15,8 @@
 -- 2026-12-29: the governed-review alias is exactly three tracked migrations
 -- concatenated with two LF bytes between each file. Full-bundle equality is
 -- additional source provenance, not permission to modify migration history.
+-- 2026-12-30: Dev Corporate alias matches the archived, non-executable source
+-- byte-for-byte (33565 bytes). This is NOT canonical candidate equivalence.
 -- Expected SHA-256 values are of the exact UTF-8 migration files at 59241a7f9298613eb1dce02395e0eb01eee74fdf.
 -- Only a single non-null recorded statement is comparable byte-for-byte; split
 -- statements are deliberately UNVERIFIABLE rather than treated as a mismatch.
@@ -34,6 +36,8 @@ with expected(version, name, historical_version, historical_name, expected_sha25
     ('20261226154308','corporate_intake_reconciliation','20261220122136','qs_edge_005_dev_invited_discovery_intake','3facb451414783173bfe836de4cb4c996c6468ce8004cd63c90b76a595fcff7b')
 ), bundle_expected as (
   select '7859df3d614f4e42b9f13935f68bd88190116a20b60b4bb943ee3129273bf760'::text as digest
+), corporate_archive_expected as (
+  select 'a30760f5df3bc74de331ab6ddccffe1441dcaf3c19f0639a4016381b9c58a13e'::text as digest
 )
 select e.version as canonical_version, e.name as canonical_name,
        c.name as recorded_canonical_name,
@@ -65,6 +69,12 @@ select e.version as canonical_version, e.name as canonical_name,
             when h.name is distinct from e.historical_name then 'VERSION_NAME_MISMATCH'
             when encode(sha256(convert_to(h.statements[1],'UTF8')),'hex')=b.digest then 'CANONICAL_BUNDLE_MATCH'
             else 'BUNDLE_MISMATCH' end as governed_review_bundle_status,
+       case when e.version <> '20261226154308' then 'NOT_APPLICABLE'
+            when h.version is null then 'NOT_RECORDED'
+            when cardinality(h.statements) is distinct from 1 or h.statements[1] is null then 'UNVERIFIABLE'
+            when h.name is distinct from e.historical_name then 'VERSION_NAME_MISMATCH'
+            when encode(sha256(convert_to(h.statements[1],'UTF8')),'hex')=ca.digest then 'DEV_ARCHIVE_MATCH_NOT_CANONICAL'
+            else 'DEV_ARCHIVE_MISMATCH' end as corporate_archive_status,
        case
          when c.version is not null and c.name is distinct from e.name then 'VERSION_NAME_MISMATCH'
          when h.version is not null and h.name is distinct from e.historical_name then 'VERSION_NAME_MISMATCH'
@@ -73,7 +83,7 @@ select e.version as canonical_version, e.name as canonical_name,
          when h.version is not null then 'HISTORICAL_VERSION_PRESENT_REVIEW_REQUIRED'
          else 'NOT_RECORDED'
        end as status
-from expected e cross join bundle_expected b
+from expected e cross join bundle_expected b cross join corporate_archive_expected ca
 left join supabase_migrations.schema_migrations c on c.version=e.version
 left join supabase_migrations.schema_migrations h on h.version=e.historical_version
 order by e.version;

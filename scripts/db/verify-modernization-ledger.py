@@ -31,6 +31,10 @@ BUNDLE_PATHS = (
     "20261220024500_governed_human_review_decision.sql",
 )
 BUNDLE_DIGEST = re.compile(r"bundle_expected as \(\s*select '([0-9a-f]{64})'::text as digest\s*\)")
+CORPORATE_ARCHIVE = ROOT / "docs/reference-engineering/recovered-dev-only/20261220122136_qs_edge_005_dev_invited_discovery_intake.sql.txt"
+CORPORATE_ARCHIVE_DIGEST = re.compile(
+    r"corporate_archive_expected as \(\s*select '([0-9a-f]{64})'::text as digest\s*\)"
+)
 EXPECTED_ALIASES = {
     "20261206150000": ("20261220030258", "revoke_unused_api_role_table_privileges"),
     "20261207020000": ("20261220025547", "edge_intake_processing_state"),
@@ -47,6 +51,15 @@ def verify_governed_bundle(source, read_migration):
     if len(digests) != 1 or sha256(bundle).hexdigest() != digests[0]:
         raise ValueError("governed review bundle SHA-256 mismatch")
     return len(bundle)
+
+
+def verify_corporate_archive(source, archive, canonical):
+    digests = CORPORATE_ARCHIVE_DIGEST.findall(source)
+    if len(digests) != 1 or sha256(archive).hexdigest() != digests[0]:
+        raise ValueError("Corporate Dev archive SHA-256 mismatch")
+    if sha256(archive).digest() == sha256(canonical).digest():
+        raise ValueError("Dev archive must not be treated as the canonical migration")
+    return len(archive)
 
 
 def verify_ledger(source, read_migration):
@@ -87,6 +100,29 @@ class LedgerEvidenceTests(unittest.TestCase):
         digest = BUNDLE_DIGEST.search(self.source).group(1)
         with self.assertRaisesRegex(ValueError, "bundle SHA-256 mismatch"):
             verify_governed_bundle(self.source.replace(digest, "0" * 64, 1), self.read)
+
+    def test_corporate_archive_matches_recovered_source(self):
+        archive = CORPORATE_ARCHIVE.read_bytes()
+        canonical = self.read("20261226154308_corporate_intake_reconciliation.sql")
+        self.assertEqual(verify_corporate_archive(self.source, archive, canonical), 33565)
+
+    def test_corporate_archive_changed_bytes_rejected(self):
+        archive = CORPORATE_ARCHIVE.read_bytes()
+        canonical = self.read("20261226154308_corporate_intake_reconciliation.sql")
+        with self.assertRaisesRegex(ValueError, "archive SHA-256 mismatch"):
+            verify_corporate_archive(self.source, archive + b"\n", canonical)
+
+    def test_corporate_archive_canonical_equivalence_rejected(self):
+        archive = CORPORATE_ARCHIVE.read_bytes()
+        with self.assertRaisesRegex(ValueError, "must not be treated as the canonical"):
+            verify_corporate_archive(self.source, archive, archive)
+
+    def test_corporate_archive_stale_digest_rejected(self):
+        archive = CORPORATE_ARCHIVE.read_bytes()
+        canonical = self.read("20261226154308_corporate_intake_reconciliation.sql")
+        digest = CORPORATE_ARCHIVE_DIGEST.search(self.source).group(1)
+        with self.assertRaisesRegex(ValueError, "archive SHA-256 mismatch"):
+            verify_corporate_archive(self.source.replace(digest, "0" * 64, 1), archive, canonical)
 
     def test_historical_alias_remap_rejected(self):
         with self.assertRaisesRegex(ValueError, "alias mapping mismatch"):
