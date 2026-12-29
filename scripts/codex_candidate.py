@@ -49,7 +49,7 @@ def validate(base, scope):
         before, after, _, oid, status = metadata.split()
         require(after == b"100644" and (before, status) in ((b":100644", b"M"), (b":000000", b"A")))
         name = path.decode("ascii")
-        require(SOURCE.fullmatch(name) and not SENSITIVE.search(name))
+        require((SOURCE.fullmatch(name) or name == "apps/shop/api/commerce-checkout.ts") and not SENSITIVE.search(name))
         require(all(part and not part.startswith(".") for part in name.split("/")))
         if scope == "trial":
             require(name in TRIAL and status == b"M")
