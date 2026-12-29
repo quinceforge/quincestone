@@ -83,6 +83,6 @@ export function CorporatePillarPage({ pillar }: { pillar: Pillar }) {
 
     <CorporateEditorial page={pillar} />
     <section className="pillar-principle"><p className="eyebrow">OPERATING PRINCIPLE</p><blockquote>{page.principle}</blockquote></section>
-    <section className="pillar-next"><div><p className="eyebrow">NEXT IN THE MODEL</p><h2>{page.next[0]}.</h2></div><div className="actions"><Link className="button" to={page.next[1]}>{page.next[0]}</Link><Link className="text-link" to="/assessment">Start with an assessment →</Link></div></section>
+    <section className="pillar-next"><div><p className="eyebrow">NEXT IN THE MODEL</p><h2>{page.next[0]}.</h2></div><div className="actions"><Link className="button" to={page.next[1]}>{page.next[0]}</Link>{page.next[1]!=="/assessment"&&<Link className="text-link" to="/assessment">Start with an assessment →</Link>}</div></section>
   </div>;
 }

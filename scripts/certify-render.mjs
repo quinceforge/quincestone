@@ -41,6 +41,20 @@ try {
     const context=await browser.newContext({ viewport: {width,height}, reducedMotion:"reduce", serviceWorkers:"block" });
     // Deny external requests: this suite never creates accounts or submits production data.
     await isolate(context);
+    await context.addInitScript(() => {
+      const metrics = { lcpMs: null, cls: 0, supported: [] };
+      window.__qsLabVitals = metrics;
+      for (const type of ["largest-contentful-paint", "layout-shift"]) {
+        if (!PerformanceObserver.supportedEntryTypes.includes(type)) continue;
+        metrics.supported.push(type);
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) {
+            if (type === "largest-contentful-paint") metrics.lcpMs = entry.startTime;
+            else if (!entry.hadRecentInput) metrics.cls += entry.value;
+          }
+        }).observe({ type, buffered: true });
+      }
+    });
     const page=await context.newPage();
     const errors=[]; page.on("pageerror",error=>errors.push(error.message));
     for(const path of ["/","/platform","/discover","/build","/operate","/scale","/edge","/business","/commerce","/deal","/opportunities","/research","/careers","/about","/security","/privacy","/terms","/cookies","/assessment","/demo/experience","/demo/operations","/contact","/outside-the-map","/intelligence","/knowledge","/policies","/workflows","/escalations","/integrations","/qualification","/operations","/workflow-routing","/industries","/industries/roofing","/industries/solar","/industries/dental","/industries/professional-services","/process","/apply","/pricing","/onboarding","/product-discovery"]) {
@@ -98,7 +112,32 @@ try {
           if(/Start.*assessment/i.test(link.text)) assert.equal(link.href,"/assessment","Invalid assessment CTA");
           assert.ok(!/^javascript:/i.test(link.href),"Unsafe link");
         }
-        return g;
+        const editorialQuality=await page.evaluate(()=>{
+          const brokenWords=[];
+          for(const heading of document.querySelectorAll(".detail-rule h2,.p6-page h1")){
+            const walker=document.createTreeWalker(heading,NodeFilter.SHOW_TEXT);
+            while(walker.nextNode()){
+              const node=walker.currentNode;
+              for(const word of node.textContent.matchAll(/\S+/g)){
+                const range=document.createRange();
+                range.setStart(node,word.index);range.setEnd(node,word.index+word[0].length);
+                const rows=new Set([...range.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.top)));
+                if(rows.size>1)brokenWords.push(word[0]);
+              }
+            }
+          }
+          const cards=[...document.querySelectorAll(".corporate-content-card")];
+          const rows=cards.reduce((acc,card)=>{
+            const top=Math.round(card.getBoundingClientRect().top);
+            acc[top]=(acc[top]||0)+1;return acc;
+          },{});
+          return {brokenWords,cardMinimums:cards.map(card=>getComputedStyle(card).minHeight),cardRows:Object.values(rows)};
+        });
+        assert.deepEqual(editorialQuality.brokenWords,[],"Editorial heading splits words");
+        assert.ok(editorialQuality.cardMinimums.every(value=>value==="0px"),"Generic content cards have forced empty height");
+        if(path==="/platform")assert.deepEqual(editorialQuality.cardRows,width<=640?[1,1,1,1]:[2,2],"Platform card grid has an orphan");
+        const labVitals=await page.evaluate(()=>({ ...window.__qsLabVitals, environment:"unthrottled CI localhost; diagnostic only; no field INP" }));
+        return {...g,editorialQuality,labVitals};
       });
     }
     await record(width+" navigation",async()=>{

@@ -37,6 +37,12 @@ describe("QS-PROD-015 Corporate acceptance",()=>{
     fireEvent.click(within(results).getByRole("link",{name:/^Opportunities /}));
     expect(screen.getByRole("heading",{level:1,name:"Explore what is commercially possible."})).toBeTruthy();
   });
+  it("keeps one assessment destination at the end of the Scale journey",()=>{
+    render(<MemoryRouter initialEntries={["/scale"]}><App/></MemoryRouter>);
+    const next=screen.getByText("NEXT IN THE MODEL").closest("section")!;
+    expect(within(next).getAllByRole("link")).toHaveLength(1);
+    expect(within(next).getByRole("link").getAttribute("href")).toBe("/assessment");
+  });
   it("provides concrete editorial context for all pillar and generic routes",()=>{
     expect(Object.keys(editorial)).toHaveLength(22);
     const paths=new Set(publicDestinations.map(item=>item.to).concat(["/demo/experience","/demo/operations"]));

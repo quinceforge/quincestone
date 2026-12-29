@@ -295,3 +295,32 @@
     --qs-motion-reconcile: 0ms;
   }
 }
+
+/* QVS Institutional mode — Corporate only. Reuse the canonical stone family;
+   functional success, warning and error colors remain unchanged. */
+.corporate-shell {
+  --qs-bg-subtle: var(--qs-stone-950);
+  --qs-bg-surface: var(--qs-stone-950);
+  --qs-bg-raised: var(--qs-stone-900);
+  --qs-bg-elevated: var(--qs-stone-900);
+  --qs-border-subtle: var(--qs-stone-800);
+  --qs-border-default: var(--qs-stone-800);
+  --qs-border-strong: var(--qs-stone-500);
+  --qs-text-accent: var(--qs-stone-100);
+  --qs-accent: var(--qs-stone-100);
+  --qs-accent-hover: var(--qs-stone-0);
+  --qs-accent-active: var(--qs-stone-200);
+  --qs-accent-subtle: var(--qs-stone-800);
+  --qs-accent-text: var(--qs-stone-100);
+  --qs-action-disabled: var(--qs-stone-800);
+  --qs-surface-interactive: var(--qs-stone-800);
+  --qs-focus-color: var(--qs-stone-100);
+  --qs-brand-background: var(--qs-bg-canvas);
+  --qs-brand-surface: var(--qs-bg-surface);
+  --qs-brand-surface-elevated: var(--qs-bg-elevated);
+  --qs-brand-border: var(--qs-border-default);
+  --qs-brand-border-strong: var(--qs-border-strong);
+  --qs-brand-focus: var(--qs-focus-color);
+  --qs-brand-hover: var(--qs-accent-hover);
+  --qs-brand-active: var(--qs-accent-active);
+}
