@@ -5,6 +5,7 @@ import "../p2-interaction.css";
 import "../web-reconciliation.css";
 import "../footer-mobile-architecture.css";
 import { CorporateFooter } from "./CorporateFooter";
+import { activateMobileNavigation } from "../lib/mobile-navigation";
 import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
 type Item={label:string;to:string;description:string;external?:boolean};
@@ -40,22 +41,17 @@ export function Layout(){
   const searchButtonRef=useRef<ComponentRef<"button">>(null);
   const searchResults=searchItems.filter(item=>!searchQuery.trim()||`${item.label} ${item.description}`.toLowerCase().includes(searchQuery.toLowerCase()));
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(open==="search")searchButtonRef.current?.focus();if(open==="platform")platformButtonRef.current?.focus();if(mobile)mobileButtonRef.current?.focus();setOpen(null);setMobile(false)}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[open,mobile]);
-  useEffect(()=>{
-    if(!mobile)return;
-    const previousOverflow=document.body.style.overflow;
-    document.body.style.overflow="hidden";
-    mobilePanelRef.current?.querySelector<ComponentRef<"a">>("a")?.focus();
-    const key=(event:KeyboardEvent)=>{
-      if(event.key!=="Tab")return;
-      const controls=[mobileButtonRef.current,...Array.from(mobilePanelRef.current?.querySelectorAll<ComponentRef<"a">>("a")??[])].filter((node):node is ComponentRef<"button">|ComponentRef<"a">=>!!node);
-      const first=controls[0],last=controls[controls.length-1];
-      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
-      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
-    };
-    const resize=()=>{if(window.innerWidth>1100)setMobile(false);};
-    window.addEventListener("keydown",key);window.addEventListener("resize",resize);
-    return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener("keydown",key);window.removeEventListener("resize",resize);};
-  },[mobile]);
+  useEffect(() => {
+    if (!mobile) return;
+    const shell = mobilePanelRef.current?.closest<HTMLElement>(".site-shell");
+    const header = mobilePanelRef.current?.closest<HTMLElement>("header");
+    const panel = mobilePanelRef.current;
+    if (!shell || !header || !panel) return;
+    const release = activateMobileNavigation(shell, header, panel);
+    const resize = () => { if (window.innerWidth > 1100) setMobile(false); };
+    window.addEventListener("resize", resize);
+    return () => { release(); window.removeEventListener("resize", resize); };
+  }, [mobile]);
   const close=()=>{setOpen(null);setMobile(false)};
   return <div className="site-shell corporate-shell">
     <a className="skip-link" href="#content">Skip to content</a>
@@ -70,8 +66,8 @@ export function Layout(){
       </nav>
       <div className="marketing-actions header-utilities">
         <div className="header-search"><button ref={searchButtonRef} className="header-icon" type="button" aria-label="Search" aria-expanded={open==="search"} aria-controls="corporate-search" onClick={()=>setOpen(open==="search"?null:"search")}><SearchIcon/></button>{open==="search"&&<div id="corporate-search" className="search-popover"><label htmlFor="site-search">Search Quincestone</label><input id="site-search" autoFocus value={searchQuery} onChange={(event)=>setSearchQuery(event.target.value)} placeholder="Platform, Edge, Business…" /> <div>{searchResults.map(item=><NavLink key={item.label} to={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></NavLink>)}</div>{searchResults.length===0&&<p role="status">No destinations found. Try Platform, Edge, or Business.</p>}</div>}</div>
-        <a className="header-icon" href="https://account.quincestone.com" aria-label="Account"><AccountIcon/></a>
-        <a className="header-signup" href="https://account.quincestone.com/sign-up">Create account</a>
+        <a className="header-icon" href="https://app.quincestone.com" aria-label="Account"><AccountIcon/></a>
+        <a className="header-signup" href="https://app.quincestone.com/sign-up">Create account</a>
       </div>
       <button ref={mobileButtonRef} className="marketing-menu" aria-label={mobile?"Close menu":"Open menu"} aria-expanded={mobile} aria-controls="mobile-panel" onClick={()=>setMobile(v=>!v)}><span/></button>
       <div ref={mobilePanelRef} id="mobile-panel" className="mobile-panel" data-open={mobile} aria-hidden={!mobile}>
@@ -81,8 +77,8 @@ export function Layout(){
         <NavLink to="/business" onClick={close}>Business</NavLink>
         <NavLink to="/commerce" onClick={close}>Commerce</NavLink>
         <NavLink to="/deal" onClick={close}>Deal</NavLink>
-        <a href="https://account.quincestone.com">Account</a>
-        <a href="https://account.quincestone.com/sign-up">Create account</a>
+        <a href="https://app.quincestone.com">Account</a>
+        <a href="https://app.quincestone.com/sign-up">Create account</a>
       </div>
     </header>
     <main id="content" tabIndex={-1} onKeyDown={(event)=>{const tab=(event.target as HTMLElement).closest<ComponentRef<"button">>('button[role="tab"]');if(!tab||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key))return;const tabs=Array.from(tab.parentElement?.querySelectorAll<ComponentRef<"button">>('button[role="tab"]')??[]);const index=tabs.indexOf(tab);const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(index+(["ArrowLeft","ArrowUp"].includes(event.key)?-1:1)+tabs.length)%tabs.length;event.preventDefault();tabs[next]?.focus();tabs[next]?.click();}}><Outlet/></main>

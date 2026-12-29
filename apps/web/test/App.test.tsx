@@ -35,14 +35,12 @@ describe("Quincestone application", () => {
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("https://www.quincestone.com/assessment");
   });
 
-  it("renders the canonical homepage positioning", () => {
+  it("renders the new institutional homepage and direct product pathways", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getByRole("heading", { name: /Intent into outcomes\./i })).toBeTruthy();
-    expect(screen.getByText("Quincestone is a technology and commerce company building digital experiences, products and business infrastructure. Across Commerce, Edge, Business and Deal, we help people and organizations discover, build and improve what moves them forward.")).toBeTruthy();
-    expect(screen.getByText("INTENT", { exact: true })).toBeTruthy();
-    expect(screen.getAllByText("OUTCOME", { exact: true }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Explore Commerce" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Business services" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Building what moves people and businesses forward." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Different needs. One connected company." })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Visit the Shop" }).getAttribute("href")).toBe("https://shop.quincestone.com");
+    expect(screen.getByRole("link", { name: "Explore Quincestone" }).getAttribute("href")).toBe("/platform");
   });
 
   it("renders a functional not-found route", () => {
@@ -51,9 +49,9 @@ describe("Quincestone application", () => {
     expect(screen.getByRole("link", { name: "Return home" }).getAttribute("href")).toBe("/");
   });
 
-  it("hands individual identity to the canonical Account surface", () => {
+  it("hands individual identity to the unified App surface", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getAllByRole("link", { name: "Sign in" }).some((link) => link.getAttribute("href") === "https://account.quincestone.com/sign-in")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "Sign in" }).some((link) => link.getAttribute("href") === "https://app.quincestone.com/sign-in")).toBe(true);
   });
 
   it.each([
@@ -67,10 +65,10 @@ describe("Quincestone application", () => {
     expect(screen.getByRole("tablist", { name: /capabilities/i })).toBeTruthy();
   });
 
-  it("lets a visitor inspect the homepage authority boundary", () => {
+  it("keeps human authority and trust visible on the homepage", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("tab", { name: /03 Apply policy/i }));
-    expect(screen.getByText("Human review required where authority is insufficient.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Clarity before action." })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /How we approach security/i }).getAttribute("href")).toBe("/security");
   });
 
   it.each([
