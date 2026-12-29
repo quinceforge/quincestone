@@ -1,0 +1,32 @@
+
+name: Quincestone Codex Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Quincestone
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Verify Codex API access
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":read-only"
+          prompt: |
+            Inspect the Quincestone repository.
+            Identify the application structure.
+            Confirm repository files are readable.
+            Report the findings briefly.
+            Do not modify any files.
+            Do not deploy or merge.
