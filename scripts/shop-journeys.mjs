@@ -105,7 +105,9 @@ for(const width of [320,390,768,1024,1440]){
   await page.getByText("Add to bag").waitFor();
   await page.getByText("Compare options →").click();
   await page.getByText("Sample").waitFor();
-  assert(await page.getByLabel("Fixture drive").isChecked());
+  await page.waitForURL(origin+"/compare?product=drive");
+  await page.locator("table").getByText("Sample").waitFor();
+  assert(await page.getByRole("checkbox",{name:"Fixture drive",exact:true}).isChecked());
   await page.goto(origin+"/bag?checkout=cancelled");
   await page.getByText(/Checkout cancelled/).first().waitFor();
   await page.getByRole("button",{name:"Remove",exact:true}).click();
