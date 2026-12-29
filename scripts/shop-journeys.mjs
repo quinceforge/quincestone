@@ -17,11 +17,14 @@ for(const width of [320,390,768,1024,1440]){
   page.on("pageerror",e=>errors.push(e.message));
   page.setDefaultTimeout(8000);
   let payload;
+  let checkoutState="conflict";
   let catalog=rows;
   await page.route("**/qa-image.png",route=>route.fulfill({contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=","base64")}));
   await page.route("https://certification.invalid/**",route=>route.fulfill({json:catalog,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"*"}}));
   await page.route("**/api/commerce-checkout",route=>{
     payload=route.request().postDataJSON();
+    if(checkoutState==="disabled")return route.fulfill({status:503,json:{code:"checkout_unavailable"}});
+    if(checkoutState==="open")return route.fulfill({status:200,json:{checkoutUrl:"https://checkout.stripe.com/isolated-fixture"}});
     return route.fulfill({status:409,json:{error:"Test rejection"}});
   });
   const check=async name=>{
@@ -63,6 +66,24 @@ for(const width of [320,390,768,1024,1440]){
   await page.getByText("Continue to secure checkout").click();
   await page.getByText(/Your selection needs review/).first().waitFor();
   assert.deepEqual(payload.items,[{variantId:"variant-4",quantity:2}]);
+  if(width===390){
+    const attempt=payload.checkoutAttemptId;
+    checkoutState="disabled";
+    await page.getByText("Continue to secure checkout").click();
+    await page.getByText(/Checkout is temporarily unavailable/).waitFor();
+    assert.equal(payload.checkoutAttemptId,attempt);
+    await check("payment-unavailable");
+    await page.route("https://checkout.stripe.com/isolated-fixture",route=>route.fulfill({status:200,contentType:"text/html",body:"Isolated checkout fixture"}));
+    checkoutState="open";
+    await page.getByText("Continue to secure checkout").click();
+    await page.waitForURL("https://checkout.stripe.com/isolated-fixture");
+    assert.equal(payload.checkoutAttemptId,attempt);
+    await page.goto(origin+"/order/42?session_id=isolated-fixture");
+    await page.getByText("Check your payment status.").waitFor();
+    await check("payment-return");
+    await page.goto(origin+"/bag");
+    await page.getByText("Subtotal $25.00").waitFor();
+  }
   await page.evaluate(()=>localStorage.setItem("qs-commerce-cart",'[{"variantId":"missing","quantity":1}]'));
   await page.reload();
   await page.getByText(/remove to continue/).waitFor();

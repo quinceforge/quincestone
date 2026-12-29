@@ -390,6 +390,9 @@ export function ShopBag(){
           const checkoutAttemptId=await checkoutAttempt(String(email),items,JSON.stringify({shippingAddress,total,currency:lines[0].v?.currency}));
           const response=await fetch("/api/commerce-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,items,shippingAddress,checkoutAttemptId,expectedSubtotal:total,expectedCurrency:lines[0].v?.currency})});
           const result=await response.json();
+          if(response.status===503&&result.code==="checkout_unavailable"){
+            wait(false);say("Checkout is temporarily unavailable. Your bag is saved on this device.");return;
+          }
           if(response.status===409){wait(false);say("Your selection needs review. Refresh the bag to check current prices and availability.");return;}
           if(!response.ok||!result.checkoutUrl||new URL(result.checkoutUrl).origin!=="https://checkout.stripe.com")throw Error();
           location.assign(result.checkoutUrl);
