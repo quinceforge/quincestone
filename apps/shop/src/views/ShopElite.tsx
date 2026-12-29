@@ -6,8 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { ShopLink as Link } from "../lib/navigation";
 import { departmentLabel, departments, matchesDepartment, normalizeDepartment } from "../lib/departments";
 import { supabase } from "../lib/supabase";
-import "../shop-elite-experience.css";
-import "../shop-navigation.css";
 
 type Json = Record<string, unknown>;
 type CatalogRow = {
@@ -21,16 +19,6 @@ type CatalogRow = {
 };
 type Product = Omit<CatalogRow, "variant_id" | "sku" | "option_values" | "price_amount" | "currency" | "media_id" | "asset_url" | "media_type" | "alt_text" | "sort_order"> & { variants: CatalogRow[]; media: CatalogRow[] };
 
-const worlds = departments.map(({ label, headline, id }) => [label.toUpperCase(), headline, `/${id}`] as const);
-const standards = [
-  ["Demand", "A real customer problem comes first."],
-  ["Quality", "Samples and specifications must stand up."],
-  ["Utility", "The product must genuinely help."],
-  ["Economics", "True variable cost must support the admission gate."],
-  ["Reliability", "Fulfillment and support must be verifiable."],
-  ["Experience", "The customer outcome remains part of the product."],
-] as const;
-
 function useCatalog() {
   const [rows, setRows] = useState<CatalogRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,13 +26,13 @@ function useCatalog() {
   useEffect(() => {
     let active = true;
     void (async () => {
-      if (!supabase) { setLoading(false); return; }
+      if (!supabase) { setError(true); setLoading(false); return; }
       const { data, error: queryError } = await supabase.from("commerce_catalog").select("*").order("slug").order("sort_order");
       if (!active) return;
       setError(Boolean(queryError));
       setRows((data || []) as CatalogRow[]);
       setLoading(false);
-    })();
+    })().catch(() => { if (active) { setError(true); setLoading(false); } });
     return () => { active = false; };
   }, []);
   const products = useMemo(() => {
@@ -71,74 +59,241 @@ function money(amount: number, currency: string) { return new Intl.NumberFormat(
 function value(v: unknown) { return typeof v === "string" ? v : ""; }
 function blocks(v: Json[] | null) { return Array.isArray(v) ? v : []; }
 
-function Media({ product, className = "" }: { product: Product; className?: string }) {
-  const image = product.media[0];
-  return <div className={`qs-elite-media ${className}`}>
-    {image?.asset_url ? <img src={image.asset_url} alt={image.alt_text || product.name} loading="lazy" /> : <div className="qs-elite-media-pending" aria-label="Verified product media not available">MEDIA PENDING</div>}
-  </div>;
+
+type Item = { variantId:string; quantity:number };
+const cartKey = "qs-commerce-cart";
+const savedKey = "qs-shop-saved";
+
+export function readBag(): Item[] {
+  const items:unknown = JSON.parse(localStorage.getItem(cartKey) ?? "[]");
+  if (!Array.isArray(items) || items.some(x => !x || typeof x.variantId !== "string" || !Number.isInteger(x.quantity) || x.quantity < 1 || x.quantity > 20)
+    || new Set(items.map(x => x.variantId)).size !== items.length) throw Error("Invalid bag");
+  return items;
 }
 
-function ProductCard({ product }: { product: Product }) {
-  const variant = product.variants[0];
-  return <Link className="qs-elite-card" to={`/product/${product.slug}`}>
-    <Media product={product} />
-    <div className="qs-elite-card-meta"><span>{departmentLabel(product.collection).toUpperCase()}</span><strong>{product.name}</strong><p>{product.content_short_description || product.description || "A considered product selected through the Quincestone Standard."}</p>{variant?.price_amount ? <b>{money(variant.price_amount, variant.currency)}</b> : null}</div>
-  </Link>;
+function writeBag(items:Item[]) {
+  localStorage.setItem(cartKey, JSON.stringify(items));
+  window.dispatchEvent(new Event("qs-cart-change"));
+}
+
+function readSaved():string[] {
+  const ids:unknown = JSON.parse(localStorage.getItem(savedKey) ?? "[]");
+  return Array.isArray(ids) ? ids.filter(id => typeof id === "string") : [];
+}
+
+function useSaved() {
+  const [ids,set] = useState<string[]>([]);
+  useEffect(() => {
+    const sync = () => { try { set(readSaved()); } catch { set([]); } };
+    sync();
+    window.addEventListener("storage",sync);
+    window.addEventListener("shop-saved",sync);
+    return () => { window.removeEventListener("storage",sync); window.removeEventListener("shop-saved",sync); };
+  },[]);
+  return ids;
+}
+
+function Save({product}:{product:Product}) {
+  const active = useSaved().includes(product.id);
+  const [failed,set] = useState(false);
+  return <><button aria-label={(active?"Unsave ":"Save ")+product.name} aria-pressed={active} onClick={()=>{
+    try {
+      const ids = readSaved();
+      localStorage.setItem(savedKey,JSON.stringify(ids.includes(product.id)?ids.filter(x=>x!==product.id):[...ids,product.id]));
+      window.dispatchEvent(new Event("shop-saved"));
+      set(false);
+    } catch { set(true); }
+  }}>{active?"Saved on device":"Save on device"}</button>{failed && <small role="alert">Device storage unavailable.</small>}</>;
+}
+
+function picture(p:Product) { return p.media.find(m=>m.asset_url && m.media_type!=="video"); }
+function Photo({p}:{p:Product}) {
+  const m = picture(p);
+  return m?.asset_url ? <img loading="lazy" src={m.asset_url} alt={m.alt_text||p.name}/> : <span className="blank">No photo available</span>;
+}
+function price(p:Product) {
+  const v=p.variants[0];
+  return v?.price_amount ? money(v.price_amount,v.currency) : "Price unavailable";
+}
+function Grid({items}:{items:Product[]}) {
+  return <div className="tiles">{items.map(p=><article key={p.id}>
+    <Link to={"/product/"+p.slug}><Photo p={p}/><small>{departmentLabel(p.collection)}</small><strong>{p.name}</strong>{price(p)}</Link>
+    <Save product={p}/>
+  </article>)}</div>;
+}
+function Notice({loading,error,empty}:{loading:boolean;error:boolean;empty:string}) {
+  return <div role="status"><p>{loading?"Loading products…":error?"We couldn’t load the collection.":empty}</p>
+    {!loading && error && <button onClick={()=>window.location.reload()}>Try again</button>}</div>;
 }
 
 export function ShopEliteHome() {
-  const { products, loading, error } = useCatalog();
-  return <div className="qs-elite-page">
-    <section className="qs-elite-hero"><div className="qs-elite-hero-copy"><p className="eyebrow">QUINCESTONE SHOP</p><h1>BETTER THINGS<br />FOR HOW YOU MOVE,<br />LIVE AND EXPLORE.</h1><p>A deliberately considered collection of useful products selected for quality, utility and the way they perform in the real world.</p><div className="qs-elite-actions"><Link className="button" to="/products">Explore the collection →</Link><Link className="text-link" to="/standard">How we choose →</Link></div></div><div className="qs-elite-hero-art" aria-hidden="true"><div className="qs-elite-orbit"/><span>CONSIDERED / VERIFIED / USEFUL</span></div></section>
-    <section className="qs-elite-release"><div><p className="eyebrow">ONE THING WORTH KNOWING</p><h2>{products[0]?.name || "Products earn publication."}</h2><p>{products[0] ? (products[0].content_short_description || products[0].description || "Selected through the Quincestone Standard.") : "The Shop only exposes products that have earned publication through evidence, economics, fulfillment verification and human authorization."}</p>{products[0] && <Link className="text-link" to={`/product/${products[0].slug}`}>Explore →</Link>}</div><div className="qs-elite-release-visual"><Media product={products[0] || { media: [], variants: [], id: "", slug: "", name: "", description: null, collection: "", content_eyebrow: null, content_headline: null, content_subheadline: null, content_short_description: null, content_story: null, benefit_blocks: null, feature_blocks: null, specs: null, included_items: null, usage_steps: null, faq: null, content_shipping: null, content_returns_policy: null }} /></div></section>
-    <section className="qs-elite-worlds"><p className="eyebrow">SHOP BY DEPARTMENT</p><h2>Five departments. One standard.</h2><div>{worlds.map(([title, copy, to]) => <Link key={title} to={to}><strong>{title}</strong><span>{copy}</span><small>Explore →</small></Link>)}</div></section>
-    <section className="qs-elite-readiness" aria-labelledby="ready-lab-heading"><div><p className="eyebrow">READY LAB / FOUNDATION</p><h2 id="ready-lab-heading">Understand the system before personalizing it.</h2><p>Phase 1 establishes the language for purpose, scenario, capability, components and replacement intervals. Recommendations, readiness scoring and lifecycle reminders are not active yet.</p></div><dl><div><dt>Now</dt><dd>Browse published products and inspect truthful specifications.</dd></div><div><dt>Next phase</dt><dd>Build, register and maintain a preparedness system with explicit consent.</dd></div></dl></section>
-    <section className="qs-elite-business" aria-labelledby="business-entry-heading"><div><p className="eyebrow">BUSINESS + FLEET</p><h2 id="business-entry-heading">Standardize the requirement before ordering at scale.</h2></div><div><p>Business discovery begins with context, quantity, operating conditions and human review. Phase 1 does not imply bulk availability or fleet-ordering capability.</p><Link className="text-link" to="/contact">Discuss a business requirement →</Link></div></section>
-    <section className="qs-elite-catalog"><div className="qs-elite-section-head"><div><p className="eyebrow">THE COLLECTION</p><h2>Selected, not filled.</h2></div><Link className="text-link" to="/products">View all →</Link></div>{error ? <Empty title="The catalog is unavailable." body="Quincestone does not substitute placeholder commerce data for a failed catalog connection." /> : loading ? <Empty title="Checking what has earned publication." body="The Shop is verifying the published catalog." /> : products.length ? <div className="qs-elite-grid">{products.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} />)}</div> : <Empty title="The next release is being prepared." body="No product is shown until the Commerce OS says it has earned publication." />}</section>
-  </div>;
+  const state=useCatalog();
+  const hero=state.products.find(p=>picture(p));
+  return <>
+    <section className="hero"><div><small>Quincestone Shop</small>
+      <h1>Everyday essentials, carefully chosen.</h1>
+      <Link className="action" to="/products">Shop all products</Link>
+    </div>{hero ? <Link to={"/product/"+hero.slug}><Photo p={hero}/><strong>{hero.name} · {price(hero)}</strong></Link> :
+    <form action="/search"><label>What are you looking for?<input type="search" name="q" placeholder="Search the shop"/></label><button>Search →</button></form>}</section>
+    <section><h2>Five departments. One standard.</h2><div className="worlds">
+      {departments.map(d=><Link key={d.id} to={"/"+d.id}><strong>{d.label} ↗</strong><span>{d.description}</span></Link>)}
+    </div></section>
+    <section><h2>Explore the collection</h2>{state.products.length ? <Grid items={state.products.slice(0,8)}/> : <Notice {...state} empty="There are no products available right now."/>}</section>
+    <section className="pair"><div><h2>Buying in quantity?</h2><p>Tell us what you need, how many and where it needs to go. Availability and pricing require a separate quote.</p><a href="https://www.quincestone.com/contact">Discuss a sourcing request →</a></div>
+    <details><summary>How we choose</summary><p>We look at usefulness, product details and delivery options. Recommendations, readiness scoring and lifecycle reminders are not active yet.</p><Link to="/standard">Our selection process</Link></details></section>
+  </>;
 }
 
-function Empty({ title, body }: { title: string; body: string }) { return <div className="qs-elite-empty"><p className="eyebrow">NOTHING TO INVENT</p><h3>{title}</h3><p>{body}</p></div>; }
+export function ShopEliteCollection({collection,search=false,saved=false}:{collection?:string;search?:boolean;saved?:boolean}) {
+  const state=useCatalog();
+  const ids=useSaved();
+  const dept=departments.find(d=>d.id===normalizeDepartment(collection||""));
+  const [query,setQuery]=useState("");
+  const [filter,setFilter]=useState("");
+  const [order,setOrder]=useState("");
+  useEffect(()=>{ setQuery(new URLSearchParams(window.location.search).get("q")||""); },[]);
+  const items=state.products.filter(p=>(!saved||ids.includes(p.id)) && matchesDepartment(p.collection,dept?.id||filter)
+    && query.trim().toLowerCase().split(/\s+/).every(token=>[p.name,departmentLabel(p.collection),p.description,p.content_short_description,...p.variants.map(v=>v.sku)].join(" ").toLowerCase().includes(token)));
+  const single=new Set(items.map(p=>p.variants[0]?.currency)).size<=1;
+  if(order==="name") items.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(order && single) items.sort((a,b)=>{
+    const x=a.variants[0]?.price_amount,y=b.variants[0]?.price_amount;
+    return !x||!y ? Number(!x)-Number(!y) : order==="low"?x-y:y-x;
+  });
+  return <section><h1>{saved?"Saved on this device":search?"Search":dept?.label||"All products"}</h1>
+    {dept && <p>{dept.description}</p>}
+    <div className="filters"><label>Search products<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      {!dept&&<label>Department<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All departments</option>{departments.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>}
+      <label>Sort by<select value={!single&&order!=="name"?"":order} onChange={e=>setOrder(e.target.value)}><option value="">Collection order</option><option value="name">Name</option>{single&&<><option value="low">Price, low first</option><option value="high">Price, high first</option></>}</select></label>
+      <Link to="/compare">Compare products</Link></div>
+    {items.length ? <><p role="status">{items.length} {items.length===1?"product":"products"}</p><Grid items={items}/></> :
+    <><Notice {...state} empty={query||filter?"No matching products.":saved?"No saved products available.":"No products available here yet."}/>
+    {(query||filter)&&<button onClick={()=>{setQuery("");setFilter("");}}>Clear filters</button>} <Link to="/products">Browse all products</Link></>}
+  </section>;
+}
+export function ShopEliteSearch(){return <ShopEliteCollection search/>;}
 
-export function ShopEliteCollection({ collection }: { collection?: string }) {
-  const { products, loading, error } = useCatalog();
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("curated");
-  const filtered = useMemo(() => {
-    const list = products.filter((p) => matchesDepartment(p.collection, collection) && `${p.name} ${p.description || ""}`.toLowerCase().includes(query.trim().toLowerCase()));
-    if (sort === "price-low") return [...list].sort((a,b) => (a.variants[0]?.price_amount || 0) - (b.variants[0]?.price_amount || 0));
-    if (sort === "price-high") return [...list].sort((a,b) => (b.variants[0]?.price_amount || 0) - (a.variants[0]?.price_amount || 0));
-    return list;
-  }, [collection, products, query, sort]);
-  const title = departments.find(({ id }) => id === normalizeDepartment(collection ?? ""))?.headline ?? "The collection.";
-  return <div className="qs-elite-page"><section className="qs-elite-collection-head"><p className="eyebrow">SHOP / {collection === "products" || !collection ? "ALL PRODUCTS" : collection.toUpperCase()}</p><h1>{title}</h1><p>Browse the collection or search by product name.</p></section><div className="qs-elite-tools"><label><span className="sr-only">Search products</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the collection" /></label><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort products"><option value="curated">Curated</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select><span role="status">{loading ? "Checking…" : `${filtered.length} ${filtered.length === 1 ? "product" : "products"}`}</span></div>{error ? <Empty title="The catalog is unavailable." body="No placeholder results are shown." /> : filtered.length ? <div className="qs-elite-grid">{filtered.map((p) => <ProductCard key={p.id} product={p} />)}</div> : <Empty title={loading ? "Checking the published catalog." : "Nothing matched."} body={loading ? "Published products are verified before they appear here." : "Try another term or collection."} />}</div>;
+function details(p:Product) {
+  return [...blocks(p.specs),...blocks(p.feature_blocks),...blocks(p.benefit_blocks),...blocks(p.included_items),...blocks(p.usage_steps),...blocks(p.faq)]
+    .filter(Boolean).map(x=>[value(x.title)||value(x.label)||value(x.name)||value(x.question),value(x.value)||value(x.text)||value(x.description)||value(x.answer)||value(x)]).filter(x=>x.some(Boolean));
 }
 
-export function ShopEliteSearch() {
-  const [query, setQuery] = useState("");
-  const { products, loading } = useCatalog();
-  const results = useMemo(() => products.filter((p) => `${p.name} ${departmentLabel(p.collection)} ${p.collection} ${p.description || ""}`.toLowerCase().includes(query.trim().toLowerCase())), [products, query]);
-  return <div className="qs-elite-page"><section className="qs-elite-search"><p className="eyebrow">DISCOVER / SEARCH</p><h1>Find something considered.</h1><input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Travel, driving, organization…" aria-label="Search Quincestone Shop" />{query && <p role="status">{loading ? "Searching…" : `${results.length} result${results.length === 1 ? "" : "s"}`}</p>}{query && <div className="qs-elite-grid">{results.map((p) => <ProductCard key={p.id} product={p} />)}</div>}{!query && <div className="qs-elite-suggestions">{departments.map(({ label: term }) => <button key={term} onClick={() => setQuery(term)}>{term} →</button>)}</div>}</section></div>;
+export function ShopEliteCompare(){
+  const state=useCatalog();
+  const [ids,set]=useState<string[]>([]);
+  const chosen=state.products.filter(p=>ids.includes(p.id));
+  const labels=[...new Set(chosen.flatMap(p=>details(p).map(x=>x[0]).filter(Boolean)))];
+  return <section><h1>Compare products</h1><p>Choose up to four products.</p>
+    {!state.products.length&&<Notice {...state} empty="No products to compare yet."/>}
+    {state.products.map(p=><label key={p.id} className="check"><input type="checkbox" checked={ids.includes(p.id)} disabled={ids.length>=4&&!ids.includes(p.id)} onChange={e=>set(e.target.checked?[...ids,p.id]:ids.filter(id=>id!==p.id))}/>{p.name}</label>)}
+    {!!chosen.length&&<div className="scroll" tabIndex={0}><table><thead><tr><th>Product</th>{chosen.map(p=><th key={p.id}><Link to={"/product/"+p.slug}>{p.name}</Link></th>)}</tr></thead>
+    <tbody>{["Price","Department",...labels].map((title,i)=><tr key={i}><th>{title}</th>{chosen.map(p=><td key={p.id}>{i===0?price(p):i===1?departmentLabel(p.collection):details(p).find(x=>x[0]===title)?.[1]||"Unspecified"}</td>)}</tr>)}</tbody></table></div>}
+    <Link to="/products">All products</Link></section>;
 }
 
-export function ShopEliteProduct({ slug }: { slug: string }) {
-  const { products, loading } = useCatalog();
-  const product = products.find((p) => p.slug === slug);
-  const [active, setActive] = useState(0);
-  const [variantId, setVariantId] = useState("");
-  if (loading) return <div className="qs-elite-page"><Empty title="Checking product publication." body="Only published products can be displayed." /></div>;
-  if (!product) return <div className="qs-elite-page"><Empty title="This product is not published." body="Quincestone does not expose internal sourcing candidates as public products." /><Link className="button" to="/products">Return to the collection</Link></div>;
-  const variant = product.variants.find((item) => item.variant_id === variantId) || product.variants[0];
-  const image = product.media[active] || product.media[0];
-  const benefits = blocks(product.benefit_blocks);
-  const features = blocks(product.feature_blocks);
-  const specs = blocks(product.specs);
-  const included = blocks(product.included_items);
-  return <div className="qs-elite-page qs-elite-product"><div className="qs-elite-product-hero"><div className="qs-elite-gallery"><div className="qs-elite-gallery-stage">{image?.asset_url ? <img src={image.asset_url} alt={image.alt_text || product.name} /> : <div className="qs-elite-media-pending">VERIFIED MEDIA NOT AVAILABLE</div>}</div>{product.media.length > 1 && <div className="qs-elite-thumbs">{product.media.map((m, i) => <button key={m.media_id} type="button" aria-label={`View image ${i + 1}`} aria-pressed={active === i} onClick={() => setActive(i)}><img src={m.asset_url || ""} alt="" /></button>)}</div>}</div><aside className="qs-elite-purchase"><p className="eyebrow">{product.content_eyebrow || departmentLabel(product.collection).toUpperCase()}</p><h1>{product.content_headline || product.name}</h1><p>{product.content_subheadline || product.content_short_description || product.description}</p>{variant?.price_amount ? <strong className="qs-elite-price">{money(variant.price_amount, variant.currency)}</strong> : <span>PRICE NOT AVAILABLE</span>}{product.variants.length > 1 && <label className="qs-elite-variant"><span>Variant</span><select value={variant?.variant_id || ""} onChange={(event) => setVariantId(event.target.value)}>{product.variants.map((item) => <option key={item.variant_id} value={item.variant_id}>{Object.values(item.option_values || {}).filter(Boolean).join(" / ") || item.sku}</option>)}</select></label>}<div className="qs-elite-availability"><span>PUBLICATION</span><strong>{variant ? "Published product record" : "No sellable variant"}</strong><small>Checkout revalidates availability, price and order state server-side.</small></div><button className="button" type="button" disabled={!variant || variant.price_amount == null} onClick={() => { if (!variant) return; const raw = localStorage.getItem("qs-commerce-cart") || "[]"; let cart: { variantId: string; quantity: number }[] = []; try { cart = JSON.parse(raw); } catch { cart = []; } const found = cart.find((x) => x.variantId === variant.variant_id); const next = found ? cart.map((x) => x.variantId === variant.variant_id ? { ...x, quantity: x.quantity + 1 } : x) : [...cart, { variantId: variant.variant_id, quantity: 1 }]; localStorage.setItem("qs-commerce-cart", JSON.stringify(next)); window.dispatchEvent(new Event("qs-cart-change")); }}>{variant?.price_amount == null ? "Purchase unavailable" : "Add to bag"}</button><Link className="text-link" to="/bag">View bag →</Link></aside></div><section className="qs-elite-standard"><div><p className="eyebrow">THE QUINCESTONE STANDARD</p><h2>Why Quincestone chose this.</h2><p>The product is visible because the Commerce OS authorized publication. The public record below distinguishes disclosed evidence from internal controls.</p></div><div>{standards.map(([name, body]) => <details key={name}><summary><span>{name}</span><b>Publication gate</b></summary><p>{body} Supporting supplier identities, private economics and restricted evidence remain behind the operating boundary.</p></details>)}</div></section><section className="qs-elite-two-col"><article><p className="eyebrow">WHAT WE LIKE</p><h2>Evidence-backed strengths.</h2>{benefits.length ? <ul>{benefits.map((x,i)=><li key={i}>{value(x.title) || value(x.text) || value(x.description)}</li>)}</ul> : <p>Published product content does not currently include additional strengths.</p>}</article><article><p className="eyebrow">WHAT THE PUBLIC RECORD SUPPORTS</p><h2>Structured product detail.</h2>{features.length ? <ul>{features.map((x,i)=><li key={i}>{value(x.title)}{value(x.text) ? ` — ${value(x.text)}` : ""}</li>)}</ul> : <p>Additional product detail will appear only when it is present in the published record.</p>}</article></section>{(specs.length || included.length) ? <section className="qs-elite-specs"><p className="eyebrow">DETAILS</p><div>{[...specs, ...included].map((x,i)=><div key={i}><span>{value(x.title) || value(x.name) || `Detail ${i + 1}`}</span><strong>{value(x.value) || value(x.text) || value(x.description)}</strong></div>)}</div></section> : null}<section className="qs-elite-product-note"><p className="eyebrow">WHAT YOU SHOULD KNOW</p><p>{product.content_story || "Product context is presented from the published record. Unsupported claims are deliberately omitted."}</p></section></div>;
+export function ShopEliteProduct({slug}:{slug:string}){
+  const state=useCatalog();
+  const p=state.products.find(x=>x.slug===slug);
+  const [id,set]=useState("");
+  const [index,show]=useState(0);
+  const [message,say]=useState("");
+  if(!p)return <section><Notice {...state} empty="This product is not published."/><Link to="/products">Browse all products</Link></section>;
+  const v=p.variants.find(x=>x.variant_id===id)||p.variants[0];
+  const photos=p.media.filter(x=>x.asset_url&&x.media_type!=="video");
+  const photo=photos[index]||photos[0];
+  function add(){
+    try {
+      const items=readBag();
+      const item=items.find(x=>x.variantId===v.variant_id);
+      if(item && item.quantity>=20)return say("Limit of 20 per option.");
+      if(item)item.quantity++;
+      else if(items.length<50)items.push({variantId:v.variant_id,quantity:1});
+      else return say("Your bag has reached the 50 option limit.");
+      writeBag(items);
+      say("Added to your bag.");
+    }catch{say("Couldn’t update your bag. Check device storage.");}
+  }
+  return <section><Link to="/products">All products</Link><div className="pair">
+    <div>{photo?.asset_url?<img src={photo.asset_url} alt={photo.alt_text||p.name}/>:<Photo p={p}/>}
+      {photos.length>1&&photos.map((m,i)=><button key={m.media_id} aria-label={"Image "+(i+1)} aria-pressed={index===i} onClick={()=>show(i)}>{i+1}</button>)}</div>
+    <div><small>{departmentLabel(p.collection)}</small><h1>{p.name}</h1>
+      <strong>{v?.price_amount?money(v.price_amount,v.currency):"Price unavailable"}</strong>
+      <p>{p.content_subheadline||p.content_short_description||p.description}</p>
+      {p.variants.length>1&&<label>Choose an option<select value={v.variant_id} onChange={e=>{set(e.target.value);say("");}}>{p.variants.map(x=><option key={x.variant_id} value={x.variant_id}>{Object.values(x.option_values||{}).join(" / ")||x.sku}</option>)}</select></label>}
+      <button className="action" disabled={!v?.price_amount} onClick={add}>Add to bag</button> <Save product={p}/>
+      <div role="status">{message}</div><Link to="/bag">View bag →</Link>
+      {p.content_story&&<p>{p.content_story}</p>}
+      {!!details(p).length&&<details open><summary>Product details</summary>{details(p).map(([k,d],i)=><p key={i}><b>{k}</b> {d}</p>)}</details>}
+      <details><summary>Delivery and returns</summary><p>{value(p.content_shipping?.text)||value(p.content_shipping?.description)||"Check delivery options before ordering."}</p>
+      <p>{value(p.content_returns_policy?.text)||value(p.content_returns_policy?.description)}</p><Link to="/returns">Return help</Link></details>
+    </div></div></section>;
 }
 
-export function ShopEliteStandard() { return <div className="qs-elite-page"><section className="qs-elite-collection-head"><p className="eyebrow">THE STANDARD</p><h1>Commerce should earn trust before asking for the transaction.</h1><p>Products move from demand to research, sourcing, sample evaluation, true economics, reliability and fulfillment, then human approval before publication.</p></section><section className="qs-elite-standard-page">{standards.map(([title, body], i) => <article key={title}><span>0{i + 1}</span><h2>{title}</h2><p>{body}</p></article>)}</section></div>; }
+export function ShopEliteStandard(){return <section><h1>How we choose</h1><p>We look for products that solve a specific everyday problem. We review specifications, supplier information, pricing and fulfilment before listing an item.</p><Link to="/products">Explore the collection</Link></section>;}
+export function ShopEliteFieldNotes(){return <section><h1>Choosing the right product</h1><p>Check the dimensions, materials and compatibility against what you already own. Compare options and confirm delivery requirements before you buy.</p><Link to="/compare">Compare products</Link></section>;}
 
-export function ShopEliteFieldNotes() { return <div className="qs-elite-page"><section className="qs-elite-collection-head"><p className="eyebrow">FIELD NOTES</p><h1>What we learn while choosing what belongs here.</h1><p>No article is presented as research until the underlying work exists. Draft subjects remain clearly marked.</p></section><section className="qs-elite-notes">{["What actually belongs in a carry-on?", "Five things we stopped buying.", "How we evaluate outdoor gear.", "What makes a good everyday bag?", "Why we rejected products before publishing one."].map((title, i) => <article key={title}><span>EDITORIAL QUEUE / {String(i + 1).padStart(2, "0")}</span><h2>{title}</h2><p>Draft subject — source material required before publication.</p></article>)}</section></div>; }
+async function checkoutAttempt(email: string, items: Item[], address:string) {
+  const raw = JSON.stringify({ address, email: email.trim().toLowerCase(), items: [...items].sort((a, b) => a.variantId.localeCompare(b.variantId)) });
+  const identity = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)))).join("-");
+  try {
+    const stored = JSON.parse(sessionStorage.getItem("qs-commerce-checkout-attempt") || "null") as { identity?: string; id?: string } | null;
+    if (stored?.identity === identity && stored.id) return stored.id;
+  } catch { /* A new bounded attempt is safer than accepting malformed browser storage. */ }
+  const id = crypto.randomUUID();
+  sessionStorage.setItem("qs-commerce-checkout-attempt", JSON.stringify({ identity, id }));
+  return id;
+}
 
-export function ShopEliteCompare() { const { products } = useCatalog(); const [selected, setSelected] = useState<string[]>([]); const toggle = (id: string) => setSelected((current) => current.includes(id) ? current.filter((x) => x !== id) : current.length < 4 ? [...current, id] : current); const compared = products.filter((p) => selected.includes(p.id)); return <div className="qs-elite-page"><section className="qs-elite-collection-head"><p className="eyebrow">DISCOVER / COMPARE</p><h1>Compare what actually differs.</h1><p>Select up to four published products. Missing attributes remain unavailable rather than being guessed.</p></section><div className="qs-elite-compare-picker">{products.map((p) => <label key={p.id}><input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} />{p.name}</label>)}</div>{compared.length > 0 && <div className="qs-elite-compare-table"><table><thead><tr><th>ATTRIBUTE</th>{compared.map((p) => <th key={p.id}>{p.name}</th>)}</tr></thead><tbody>{["Purpose", "Collection", "Price", "Materials", "Dimensions", "Weight", "Compatibility", "Warranty"].map((label) => <tr key={label}><th>{label}</th>{compared.map((p) => <td key={p.id}>{label === "Collection" ? p.collection : label === "Price" ? (p.variants[0]?.price_amount ? money(p.variants[0].price_amount, p.variants[0].currency) : "Not available") : "Not provided in the published record"}</td>)}</tr>)}</tbody></table></div>}</div>; }
+export function ShopBag(){
+  const state=useCatalog();
+  const [items,set]=useState<Item[]|null>(null);
+  const [busy,wait]=useState(false);
+  const [message,say]=useState("");
+  const [failed,fail]=useState(false);
+  useEffect(()=>{
+    function sync(){try{set(readBag());fail(false);}catch{fail(true);}}
+    sync();
+    if(new URLSearchParams(location.search).get("checkout")==="cancelled"){
+      say("Checkout cancelled. Your bag is still here.");
+      try{sessionStorage.removeItem("qs-commerce-checkout-attempt");}catch{fail(true);}
+    }
+    window.addEventListener("storage",sync);
+    window.addEventListener("qs-cart-change",sync);
+    return ()=>{window.removeEventListener("storage",sync);window.removeEventListener("qs-cart-change",sync);};
+  },[]);
+  function update(next:Item[]){try{writeBag(next);say("");}catch{say("Unable to save changes on this device.");}}
+  if(failed)return <section><h1>Bag unavailable</h1><p>Check browser storage or clear your bag.</p><button onClick={()=>update([])}>Clear bag</button></section>;
+  if(!items||state.loading||state.error&&items.length)return <section><h1>Your bag</h1><Notice {...state} loading={!items||state.loading} empty=""/></section>;
+  const lines=items.map(item=>{
+    const p=state.products.find(x=>x.variants.some(v=>v.variant_id===item.variantId));
+    return {item,p,v:p?.variants.find(x=>x.variant_id===item.variantId)};
+  });
+  const valid=lines.every(l=>l.v?.price_amount && l.v.currency===lines[0].v?.currency)&&items.length<=50;
+  const total=lines.reduce((sum,l)=>sum+(l.v?.price_amount||0)*l.item.quantity,0);
+  return <section><h1>Your bag</h1><div role="status">{message}</div>
+    {!items.length?<p>Your bag is empty.</p>:<div className="pair"><div>{lines.map(({p,v,item})=><article className="line" key={item.variantId}>
+      {p&&<Link to={"/product/"+p.slug}><Photo p={p}/>{p.name}</Link>}
+      <p>{v?.price_amount?v.sku+" · "+money(v.price_amount,v.currency):"Unavailable — remove to continue"}</p>
+      <label>Quantity<select disabled={busy} value={item.quantity} onChange={e=>update(items.map(x=>x===item?{...x,quantity:Number(e.target.value)}:x))}>{Array.from({length:20},(_,i)=><option key={i}>{i+1}</option>)}</select></label>
+      <button disabled={busy} onClick={()=>update(items.filter(x=>x!==item))}>Remove</button></article>)}</div>
+      {!valid?<p role="alert">Remove unavailable items, keep one currency and choose up to 50 options.</p>:
+      <form onSubmit={async e=>{
+        e.preventDefault();
+        if(busy)return;
+        const {email,...shippingAddress}=Object.fromEntries(new FormData(e.currentTarget));
+        wait(true);say("");
+        try{
+          const checkoutAttemptId=await checkoutAttempt(String(email),items,JSON.stringify(shippingAddress));
+          const response=await fetch("/api/commerce-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,items,shippingAddress,checkoutAttemptId})});
+          const result=await response.json();
+          if(!response.ok||!result.checkoutUrl)throw Error();
+          location.assign(result.checkoutUrl);
+        }catch{wait(false);say("Checkout unavailable. Review your bag and try again.");}
+      }}>
+      <h2>Subtotal {money(total,lines[0].v!.currency)}</h2><p>Price and availability are checked again at checkout.</p>
+      {["email","name","line1","line2","city","state","postal_code","country"].map((key,i)=><label key={key}>{["Email","Full name","Delivery address","Apartment (optional)","City","State or region (optional)","Postal code (optional)","Country code (two letters)"][i]}
+      <input name={key} type={i===0?"email":"text"} autoComplete={["email","name","address-line1","address-line2","address-level2","address-level1","postal-code","country"][i]} maxLength={[254,120,200,200,120,120,32,2][i]} pattern={i===7?"[A-Za-z]{2}":undefined} required={![3,5,6].includes(i)}/></label>)}
+      <button className="action" disabled={busy}>{busy?"Opening checkout…":"Continue to secure checkout"}</button>
+      {message&&<p role="alert">{message}</p>}</form>}</div>}
+    <Link to="/products">Continue shopping</Link></section>;
+}
