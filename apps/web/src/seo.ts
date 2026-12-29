@@ -35,6 +35,7 @@ export function applySeo({ title, description, path, image = "/og/quincestone.pn
   ensureLink("canonical").href = canonicalUrl;
   ensureMeta('meta[name="description"]', { name: "description" }).content = description;
   ensureMeta('meta[name="robots"]', { name: "robots" }).content = noindex ? "noindex,nofollow" : "index,follow,max-image-preview:large";
+  ensureMeta('meta[property="og:image:alt"]', { property: "og:image:alt" }).content = title;
   ensureMeta('meta[property="og:title"]', { property: "og:title" }).content = title;
   ensureMeta('meta[property="og:description"]', { property: "og:description" }).content = description;
   ensureMeta('meta[property="og:url"]', { property: "og:url" }).content = canonicalUrl;

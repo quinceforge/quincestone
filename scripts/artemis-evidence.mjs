@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 const target = "exact-source production builds on CI localhost; auth network fixture; no live submissions";
-const checks = ["route /","route /platform","route /discover","route /build","route /operate","route /scale","route /edge","route /business","route /commerce","route /about","route /security","route /privacy","route /terms","route /cookies","route /assessment","route /demo/experience","route /demo/operations","route /contact","route /outside-the-map","route /intelligence","route /knowledge","route /policies","route /workflows","route /escalations","route /integrations","route /qualification","route /operations","route /workflow-routing","route /industries","route /industries/roofing","route /industries/solar","route /industries/dental","route /industries/professional-services","route /process","route /apply","route /pricing","route /onboarding","route /product-discovery","navigation","decision states","assessment","signup","normal-motion content visibility","contact client validation","Corporate JavaScript errors"];
+const checks = ["route /","route /platform","route /discover","route /build","route /operate","route /scale","route /edge","route /business","route /commerce","route /deal","route /opportunities","route /research","route /careers","route /about","route /security","route /privacy","route /terms","route /cookies","route /assessment","route /demo/experience","route /demo/operations","route /contact","route /outside-the-map","route /intelligence","route /knowledge","route /policies","route /workflows","route /escalations","route /integrations","route /qualification","route /operations","route /workflow-routing","route /industries","route /industries/roofing","route /industries/solar","route /industries/dental","route /industries/professional-services","route /process","route /apply","route /pricing","route /onboarding","route /product-discovery","navigation","decision states","assessment","signup","normal-motion content visibility","contact client validation","Corporate JavaScript errors"];
 export function verify(report, sha) {
   assert.match(sha ?? "", /^[a-f0-9]{40}$/);
   assert.ok(report && typeof report === "object");
@@ -26,7 +26,7 @@ export function verify(report, sha) {
     }
   }
   assert.ok(names.has("native browser zoom 200%"), "Missing zoom evidence");
-  assert.equal(names.size, 361, "Unexpected check inventory");
+  assert.equal(names.size, 393, "Unexpected check inventory");
   return names.size;
 }
 if (process.argv[2] === "--self-test") {
@@ -39,7 +39,7 @@ if (process.argv[2] === "--self-test") {
   assert.throws(()=>verify({...good,results:results.map(({name,status})=>({name,status}))},sha));
   assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:{}}))},sha));
   assert.throws(()=>verify({...good,results:results.map(r=>({...r,detail:[]}))},sha));
-  assert.equal(verify(good,sha),361);
+  assert.equal(verify(good,sha),393);
   assert.throws(()=>verify({...good,results:results.filter(r=>r.name!=="320 route /platform")},sha));
   for (const bad of [null,{}, {...good,source:"b".repeat(40)}, {...good,failures:[{name:"deliberate failure"}]}, {...good,results:[]}, {...good,results:results.slice(1)}, {...good,results:[...results,results[0]]}, {...good,results:[...results.slice(0,-1),{name:"native browser zoom 200%",status:"FAIL"}]}]) assert.throws(()=>verify(bad,sha));
   assert.throws(()=>verify(good,""));
