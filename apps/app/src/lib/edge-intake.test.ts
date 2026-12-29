@@ -159,6 +159,30 @@ describe("Edge recoverable intake pipeline", () => {
     await expect(runEdgePipeline(f.input)).resolves.toMatchObject({ duplicate: true, interaction: { id: "int-1" } });
     expect(f.called()).toEqual(["edge_intake_receive"]);
   });
+  it.each([
+    { interaction_id: "", state: "received", duplicate: false },
+    { interaction_id: "int-1", state: "received", duplicate: "false" },
+  ])("rejects malformed intake receipts before claiming: %j", async (receipt) => {
+    const f = fixture({ edge_intake_receive: { data: [receipt], error: null } });
+    await expect(runEdgePipeline(f.input)).rejects.toThrow("INTAKE_RECEIPT_UNCONFIRMED");
+    expect(f.called()).toEqual(["edge_intake_receive"]);
+  });
+  it("rejects an ambiguous multi-row receipt before claiming", async () => {
+    const receipt = { interaction_id: "int-1", state: "received", duplicate: false };
+    const f = fixture({ edge_intake_receive: { data: [receipt, receipt], error: null } });
+    await expect(runEdgePipeline(f.input)).rejects.toThrow("EDGE_INTAKE_RECEIVE_AMBIGUOUS");
+    expect(f.called()).toEqual(["edge_intake_receive"]);
+  });
+  it.each([
+    { claim_token: "claim-1", attempt: 1, state: "processed" },
+    { claim_token: 42, attempt: 1, state: "processing" },
+    { claim_token: "", attempt: 1, state: "processing" },
+  ])("never processes or releases an unconfirmed claim: %j", async (claim) => {
+    const f = fixture({ edge_intake_claim: { data: [claim], error: null } });
+    await expect(runEdgePipeline(f.input)).rejects.toThrow("INTAKE_CLAIM_UNCONFIRMED");
+    expect(f.called()).toEqual(["edge_intake_receive", "edge_intake_claim"]);
+    expect(f.from).not.toHaveBeenCalled();
+  });
   it("maps an idempotency collision to 409 without processing", async () => {
     const f = fixture({ edge_intake_receive: { data: null, error: { code: "QE409" } } });
     await expect(runEdgePipeline(f.input)).rejects.toMatchObject({ status: 409, code: "idempotency_conflict" });
