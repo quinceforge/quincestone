@@ -120,7 +120,7 @@ jobs:
           git add -A
           git diff --cached --name-only -z | python3 -c '
           import sys
-          paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\\0") if p]
+          paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\0") if p]
           assert paths and len(paths) <= 60
           blocked = (".github/", "supabase/", ".env", "vercel.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "scripts/release", "scripts/deploy")
           for p in paths:
