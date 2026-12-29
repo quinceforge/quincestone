@@ -202,6 +202,13 @@ try {
       await page.getByRole("tab",{name:/Facts/}).focus();
       await page.keyboard.press("ArrowRight");await page.keyboard.press("ArrowRight");
       assert.equal(await page.getByRole("tab",{name:/Policy/}).getAttribute("aria-selected"),"true");
+      for(const root of [".edge-layer-tabs"]){
+        assert.equal(await page.locator(root).locator('[role="tab"][tabindex="0"]').count(),1,"Expected one keyboard tab stop");
+        const selected=page.locator(root).locator('[aria-selected="true"]');
+        const panel=page.getByRole("tabpanel");
+        assert.equal(await panel.getAttribute("aria-labelledby"),await selected.getAttribute("id"));
+        assert.equal(await panel.getAttribute("id"),await selected.getAttribute("aria-controls"));
+      }
       assert.ok(await page.getByText("Human review required",{exact:true}).isVisible());
       await capture(page,width+"-edge-policy");
       await page.goto("http://127.0.0.1:4173/business");

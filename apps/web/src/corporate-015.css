@@ -114,3 +114,17 @@
 /* Keep the Business comparison surround inside the QVS neutral roles. */
 .corporate-shell .business-split{background:var(--qs-bg-canvas);gap:var(--qs-space-4)}
 .corporate-shell .business-split article{background:var(--qs-bg-surface);padding:clamp(24px,4vw,64px);border:1px solid var(--qs-border-default)}
+
+/* QS-PROD-015.3: decision-led editorial content and keyboard focus. */
+.corporate-shell .qs015-decision-guide{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--qs-space-6);margin-top:clamp(28px,4vw,56px);padding:clamp(20px,3vw,40px);background:var(--qs-bg-raised);border:1px solid var(--qs-border-default)}
+.corporate-shell .qs015-decision-guide h3{font-size:clamp(1.3rem,2.3vw,2rem);line-height:1.2;font-weight:var(--qs-weight-medium);margin:0 0 var(--qs-space-3)}
+.corporate-shell .qs015-decision-guide p{margin:0}
+.corporate-shell .qs015-decision-guide a{display:inline-flex;align-items:center;min-height:44px;justify-self:start;white-space:normal}
+.corporate-shell .qs015-brief--industry .qs015-editorial-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(28px,5vw,70px)}
+.corporate-shell .qs015-brief--industry .qs015-editorial-list{border-left:1px solid var(--qs-border-default);padding-left:clamp(16px,2vw,32px)}
+.corporate-shell .qs015-brief--company .qs015-decision-guide{background:transparent;border-width:1px 0;padding-inline:0}
+.corporate-shell [role="tabpanel"]:focus-visible{outline:2px solid var(--qs-text-primary);outline-offset:-3px}
+@media(max-width:700px){
+ .corporate-shell .qs015-decision-guide,.corporate-shell .qs015-brief--industry .qs015-editorial-grid{grid-template-columns:minmax(0,1fr)}
+ .corporate-shell .qs015-brief--industry .qs015-editorial-list{border-left:0;padding-left:0}
+}

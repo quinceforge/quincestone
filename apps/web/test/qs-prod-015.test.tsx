@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "../src/App";
 import { groups, publicDestinations } from "../src/corporate-directory";
-import { editorial } from "../src/corporate-editorial";
+import { editorial, preparation } from "../src/corporate-editorial";
 describe("QS-PROD-015 Corporate acceptance",()=>{
   it("has exactly the canonical indexable destinations and no private or demo sitemap entries",()=>{
     const sitemap=readFileSync("public/sitemap-canonical.xml","utf8");
@@ -57,11 +57,30 @@ describe("QS-PROD-015 Corporate acceptance",()=>{
   });
   it("provides concrete editorial context for all pillar and generic routes",()=>{
     expect(Object.keys(editorial)).toHaveLength(22);
+    expect(Object.keys(preparation).sort()).toEqual(Object.keys(editorial).sort());
     const paths=new Set(publicDestinations.map(item=>item.to).concat(["/demo/experience","/demo/operations"]));
+    for(const guide of Object.values(preparation)){
+      expect(guide.question.endsWith("?")).toBe(true);
+      expect(guide.context.length).toBeGreaterThan(40);
+      expect(paths.has(guide.next)).toBe(true);
+    }
     for(const item of Object.values(editorial)){
       expect(item.outputs.length).toBeGreaterThanOrEqual(3);
       for(const path of item.related)expect(paths.has(path)).toBe(true);
     }
+  });
+  it("connects the selected Edge tab to its accessible panel and supports arrow focus",()=>{
+    render(<MemoryRouter initialEntries={["/edge"]}><App/></MemoryRouter>);
+    const tabs=screen.getAllByRole("tab");
+    expect(tabs.filter(tab=>tab.tabIndex===0)).toHaveLength(1);
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0],{key:"ArrowRight"});
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs[1].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[1].tabIndex).toBe(0);
+    const panel=screen.getByRole("tabpanel");
+    expect(panel.id).toBe(tabs[1].getAttribute("aria-controls"));
+    expect(panel.getAttribute("aria-labelledby")).toBe(tabs[1].id);
   });
   it("excludes missing routes from indexing and restores index metadata on home",()=>{
     render(<MemoryRouter initialEntries={["/not-a-page"]}><App/></MemoryRouter>);

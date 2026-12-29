@@ -76,8 +76,8 @@ export function CorporatePillarPage({ pillar }: { pillar: Pillar }) {
     <section className="pillar-interface" aria-labelledby={`${pillar}-interface-title`}>
       <div className="pillar-interface__heading"><p className="eyebrow">SYSTEM NAVIGATOR</p><h2 id={`${pillar}-interface-title`}>Explore what {pillar} means in practice.</h2><p>Select a layer. The interface explains the work it performs inside the operating model.</p></div>
       <div className="pillar-console">
-        <div className="pillar-tabs" role="tablist" aria-label={`${page.eyebrow} capabilities`}>{page.capabilities.map(([title], index) => <button type="button" role="tab" aria-selected={selected === index} className={selected === index ? "is-active" : ""} onClick={() => setSelected(index)} key={title}><span>{String(index + 1).padStart(2, "0")}</span><strong>{title}</strong></button>)}</div>
-        <div className="pillar-console__detail" role="tabpanel"><p className="eyebrow">ACTIVE LAYER</p><h3>{active[0]}</h3><p>{active[1]}</p><div className="pillar-trace"><span>INPUT</span><i>→</i><strong>{active[0].toUpperCase()}</strong><i>→</i><span>USEFUL NEXT STATE</span></div></div>
+        <div className="pillar-tabs" role="tablist" aria-label={`${page.eyebrow} capabilities`}>{page.capabilities.map(([title], index) => <button type="button" role="tab" id={pillar+"-layer-"+index} aria-controls={pillar+"-layer-panel"} tabIndex={selected === index ? 0 : -1} aria-selected={selected === index} className={selected === index ? "is-active" : ""} onClick={() => setSelected(index)} key={title}><span>{String(index + 1).padStart(2, "0")}</span><strong>{title}</strong></button>)}</div>
+        <div className="pillar-console__detail" role="tabpanel" id={pillar+"-layer-panel"} aria-labelledby={pillar+"-layer-"+selected} tabIndex={0}><p className="eyebrow">ACTIVE LAYER</p><h3>{active[0]}</h3><p>{active[1]}</p><div className="pillar-trace"><span>INPUT</span><i>→</i><strong>{active[0].toUpperCase()}</strong><i>→</i><span>USEFUL NEXT STATE</span></div></div>
       </div>
     </section>
 
