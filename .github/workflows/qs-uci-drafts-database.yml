@@ -4,7 +4,7 @@ on:
     paths:
       - 'supabase/migrations/**'
       - 'supabase/migrations_pending/qs_uci_storefront_drafts.sql'
-      - 'supabase/tests/storefront_private_drafts.sql'
+      - 'supabase/tests_pending/storefront_private_drafts.sql'
       - 'supabase/tests/bootstrap/rls_auto_enable.sql'
       - '.github/workflows/qs-uci-drafts-database.yml'
 permissions:
@@ -42,4 +42,4 @@ jobs:
             psql "$db" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$migration"
           done
           psql "$db" -X -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations_pending/qs_uci_storefront_drafts.sql
-          psql "$db" -X -v ON_ERROR_STOP=1 -f supabase/tests/storefront_private_drafts.sql
+          psql "$db" -X -v ON_ERROR_STOP=1 -f supabase/tests_pending/storefront_private_drafts.sql

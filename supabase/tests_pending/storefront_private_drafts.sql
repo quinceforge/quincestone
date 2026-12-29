@@ -19,7 +19,8 @@ end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','f2710000-0000-4000-8000-000000000001',true);
 insert into public.workspace_storefront_revisions(workspace_id,revision,template,headline,introduction) values
- ('f2710000-0000-4000-8000-000000000010',1,'editorial','Alpha','Alpha draft content'),
+ ('f2710000-0000-4000-8000-000000000010',1,'editorial','Alpha','Alpha draft content');
+insert into public.workspace_storefront_revisions(workspace_id,revision,template,headline,introduction) values
  ('f2710000-0000-4000-8000-000000000010',2,'compact','Alpha two','Second draft content');
 do $$ begin
   if (select count(*) from public.workspace_storefront_revisions) <> 2 then raise exception 'Expected two private revisions'; end if;
