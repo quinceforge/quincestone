@@ -1,0 +1,45 @@
+name: QS UCI private drafts database
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/migrations_pending/qs_uci_storefront_drafts.sql'
+      - 'supabase/tests/storefront_private_drafts.sql'
+      - 'supabase/tests/bootstrap/rls_auto_enable.sql'
+      - '.github/workflows/qs-uci-drafts-database.yml'
+permissions:
+  contents: read
+jobs:
+  private-draft-database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install pinned local Supabase CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qs-supabase-cli" --no-audit --no-fund supabase@3.5.0
+          echo "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Start disposable database only
+        run: |
+          mkdir -p "$RUNNER_TEMP/qs-uci" && cd "$RUNNER_TEMP/qs-uci"
+          supabase init --force
+          supabase db start
+      - name: Replay exact tracked migrations and private draft candidate
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          # Constant loopback fixture; never accepts a hosted URL or credential.
+          db='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+          psql "$db" -X -v ON_ERROR_STOP=1 --single-transaction -f supabase/tests/bootstrap/rls_auto_enable.sql
+          for migration in supabase/migrations/*.sql; do
+            echo "Replay $(basename "$migration")"
+            psql "$db" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$migration"
+          done
+          psql "$db" -X -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations_pending/qs_uci_storefront_drafts.sql
+          psql "$db" -X -v ON_ERROR_STOP=1 -f supabase/tests/storefront_private_drafts.sql
