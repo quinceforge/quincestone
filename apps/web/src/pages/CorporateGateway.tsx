@@ -74,7 +74,7 @@ export function CorporateGateway() {
         <div className="qs-gateway-hero-grid">
           <div><h1 id="gateway-title">Intent<br /><span>into outcomes.</span></h1>
             <p className="qs-gateway-lede">A technology and commerce company. Discover useful products, build digital experiences and improve how your business operates.</p>
-            <div className="qs-gateway-actions"><Link className="qs-gateway-primary" to="/business">Explore Business services<Arrow /></Link><a className="qs-gateway-secondary" href="https://shop.quincestone.com">Visit the Shop<Arrow /></a></div>
+            <div className="qs-gateway-actions"><Link className="qs-gateway-primary" to="/business">Business services<Arrow /></Link><a className="qs-gateway-secondary" href="https://shop.quincestone.com">Visit the Shop<Arrow /></a></div>
           </div>
           <div className="qs-gateway-material"><EditorialVisual name="hero" eager /></div>
         </div>

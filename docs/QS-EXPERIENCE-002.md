@@ -18,3 +18,6 @@ Home: eight existing sections with tighter editorial rhythm, practical descripti
 
 ## Acceptance
 Run all existing exact-head CI/Artemis, including route geometry, a11y, keyboard, interactions, imagery and security. Additional 390px homepage height budget and sampled review images supplement the existing checks. Review the protected preview and exact SHA; owner approval and separate release/integration decision remain required. No result is asserted before evidence exists.
+
+### First candidate review
+Exact SHA 912e5dacfb726288f3001ea921b5c8a0db81c9e1: protected preview READY; eight sampled routes and four approved artwork assets HTTP 200; security workflow success. Browser matrix identified 10 stale exact-heading assertions (intentional Commerce heading change), not hidden content; update the expected public copy without dropping the visibility assertion. 390px rendered homepage height 4692px with zero detected heading/control overflow. Mobile screenshot review also showed a three-line primary CTA; use a shorter action label with compact presets. Rerun every gate on the corrected head. First candidate does not qualify for release.

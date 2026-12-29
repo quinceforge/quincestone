@@ -105,3 +105,10 @@
  .corporate-shell .qs-gateway-commerce {grid-template-columns:1fr}
  .corporate-shell .qs-gateway-actions>a {flex-basis:100%}
 }
+
+/* Final visual-review refinements: hero actions stay compact; presets remain readable. */
+@media(max-width:760px){
+ .corporate-shell .qs-gateway-hero .qs-gateway-actions>a {font-size:.875rem;min-height:48px;gap:6px;padding:10px 8px}
+ .corporate-shell .business-demo__presets {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:1rem}
+ .corporate-shell .business-demo__presets button {min-width:0;width:100%;padding:10px;font-family:var(--qs-font-body);font-size:.875rem;line-height:1.35}
+}

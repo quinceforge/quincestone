@@ -223,7 +223,7 @@ try {
       const hidden=await page.locator(".qs-reveal").evaluateAll(nodes=>nodes.filter(el=>getComputedStyle(el).opacity!=="1"||getComputedStyle(el).visibility==="hidden").map(el=>el.className));
       assert.deepEqual(hidden,[],"Editorial content hidden without reduced motion");
       await page.locator("#gateway-commerce").scrollIntoViewIfNeeded();
-      assert.ok(await page.getByRole("heading",{name:"Better products. Better value."}).isVisible());
+      assert.ok(await page.getByRole("heading",{name:"Products for life and work."}).isVisible());
       assert.ok(await page.getByRole("link",{name:/Explore the Shop/}).first().isVisible());
       await capture(page,width+"-commerce-normal-motion");
       await page.emulateMedia({reducedMotion:"reduce"});
