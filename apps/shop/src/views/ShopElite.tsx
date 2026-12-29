@@ -149,7 +149,7 @@ export function ShopEliteHome() {
     </section>}
     <section className="bulk"><div>
       <h2>Buying in quantity?</h2>
-      <p>Tell us what you need, how many and where to deliver.</p>
+      <p>Tell us what you need, how many and where to deliver. Availability and pricing require a separate quote.</p>
       {!available&&!state.loading&&<div className="availability">
         <Notice {...state} empty="There are no products available right now."/>
       </div>}

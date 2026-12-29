@@ -53,7 +53,7 @@ export function ShopLayout({ children }: { children: ReactNode }) {
         <details><summary>Account</summary>
           <a href={account+"/account"}>Overview</a><a href={account+"/account/orders"}>Orders</a>
           <a href={account+"/account/addresses"}>Addresses</a><a href={account+"/account/profile"}>Profile</a>
-          <a href={account+"/account/businesses"}>Businesses</a>
+          <a href="https://app.quincestone.com/account/businesses">Businesses</a>
         </details>
         <details><summary>Help</summary><Link to="/support">Shop support</Link><Link to="/shipping">Shipping</Link><Link to="/returns">Returns</Link><Link to="/contact">Contact Shop</Link></details>
         <Link className="menuQuote" to="/sourcing">Request a quote <span aria-hidden="true">→</span></Link>
