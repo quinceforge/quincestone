@@ -150,6 +150,15 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
       target_trace: decision.trace,
       target_review: decision.review,
     });
+    // A successful HTTP/RPC response is not itself proof of durable completion.
+    // Unknown or malformed results are retryable reconciliation failures, not receipts.
+    // The database's claim-aware failure RPC is a no-op if completion already committed.
+    if (completed.state !== "failed_terminal" && (
+      completed.state !== "processed" || typeof completed.duplicate !== "boolean" ||
+      (!completed.duplicate && completed.trace_id !== `qn_${interactionId}`)
+    )) {
+      throw new Error("INTAKE_COMPLETION_UNCONFIRMED");
+    }
   } catch (error) {
     if (!(error instanceof EdgeIntakeError)) {
       // Release the claim so a retry can resume. If this also fails, the lease expires.
