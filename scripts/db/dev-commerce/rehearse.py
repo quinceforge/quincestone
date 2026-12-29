@@ -40,6 +40,7 @@ FORWARD = """
 20261221181203
 20261228130000
 """
+PAYMENT_READY = "20261229070000"
 ABORT = "QS019 injected abort"
 
 
@@ -218,16 +219,25 @@ def main():
         and policyname='commerce_private_media_no_client_access';
     """
     require(not sql(storage), "Storage fixture already exists")
+    payment_rpc_absent = "select to_regprocedure('public.shop_payment_processing_ready()') is null;"
+    require(sql(payment_rpc_absent) == ["t"], "Unexpected checkout readiness function in historical baseline")
     prior, last = FORWARD.strip().rsplit("\n", 1)
     require(last == "20261228130000", "Re-review final migration order")
-    changes = "begin;\n" + ddl(prior) + "\n" + audit_conflicts() + "\n"
+    # Preserve the historical conflict-routine audit, then add the later checkout
+    # prerequisite in the same transaction, on both fresh and restored paths.
+    changes = "begin;\n" + ddl(prior) + "\n" + audit_conflicts() + "\n" + ddl(PAYMENT_READY) + "\n"
     sql(changes + f"do $$ begin raise exception '{ABORT}'; end $$;", abort=True)
     require(sql(manifest) == schema and sql(readiness) == gaps and not sql(storage)
-            and snapshot() == before, "Abort left changes behind")
+            and snapshot() == before and sql(payment_rpc_absent) == ["t"], "Abort left changes behind")
     sql(authority)
     print("Forced rollback restored schema, findings, storage checks and 18 public records")
     sql(changes + "commit;")
     print("Verified three installed routine diffs, unchanged owners and ACLs")
+    require(sql(payment_rpc_absent) == ["f"], "Checkout readiness migration missing")
+    # Verify success, denied public execution and fail-closed reconciliation loss;
+    # the existing SQL regression rolls back its own temporary changes.
+    sql((ROOT / "supabase/tests/shop_payment_processing_ready.sql").read_text())
+    print("Verified server-only checkout readiness and reconciliation denial")
     remaining = sql(readiness)
     require(not remaining, f"Unresolved issues: {remaining}")
     require(len(sql(storage)) == 2, "Missing storage controls")

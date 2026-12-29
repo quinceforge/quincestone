@@ -83,19 +83,21 @@ try {
     await page.setViewportSize({ width, height: 900 });
     await visit(shop);
     await page.locator("main a[href='/product/drive']").first().waitFor();
-    assert.deepEqual(await page.locator(".qs-elite-worlds a").evaluateAll(links => links.map(a => a.pathname)), departments.map(d => "/" + d));
+    const departmentLinks = page.locator("#departments").getByRole("link");
+    assert.deepEqual(await departmentLinks.evaluateAll(links => links.map(a => a.pathname)), departments.map(d => "/" + d));
     await capture("home", width);
     const menu = page.getByRole("button", { name: "Menu", exact: true });
-    const compact = await menu.isVisible();
-    if (compact) {
-      await menu.focus();
-      await page.keyboard.press("Enter");
-      await page.locator("#shop-mobile-menu").waitFor();
-      await page.keyboard.press("Escape");
-      await page.locator("#shop-mobile-menu").waitFor({ state: "hidden" });
-      await menu.click();
-    }
-    const work = page.locator(compact ? "#shop-mobile-menu a[href='/work']" : "header nav a[href='/work']");
+    const dialog = page.getByRole("dialog", { name: "Shop menu" });
+    await menu.focus();
+    await page.keyboard.press("Enter");
+    await dialog.waitFor();
+    assert.equal(await dialog.locator(".menuDepartments a[href='/work']").count(), 1);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    const desktopNav = page.getByRole("navigation", { name: "Departments", exact: true });
+    const wide = await desktopNav.isVisible();
+    if (!wide) await menu.click();
+    const work = (wide ? desktopNav : dialog).getByRole("link", { name: "Work", exact: true });
     await work.focus();
     await page.keyboard.press("Enter");
     await page.waitForURL(shop + "/work");
@@ -112,7 +114,7 @@ try {
     await visit(shop + "/" + slug);
     await page.waitForURL(shop + "/" + canonical);
     await page.locator("main a[href='/product/" + canonical + "']").waitFor();
-    assert.equal(await page.locator("main .qs-elite-card").count(), 1);
+    assert.equal(await page.locator("main .tiles article").count(), 1);
     report.checks.push([slug, canonical]);
   }
   await page.locator("main a[href='/product/work']").click();
