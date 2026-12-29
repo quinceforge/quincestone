@@ -71,6 +71,20 @@ class CandidateTest(unittest.TestCase):
                 git("add", path)
                 self.rejected("standard")
 
+    def test_checkout_api_scope(self):
+        checkout = Path("apps/shop/api/commerce-checkout.ts")
+        checkout.parent.mkdir(parents=True, exist_ok=True)
+        checkout.write_text("safe checkout boundary\\n")
+        git("add", ".")
+        self.round_trip("standard")
+
+    def test_unrelated_api_rejected(self):
+        other = Path("apps/shop/api/unsafe-endpoint.ts")
+        other.parent.mkdir(parents=True, exist_ok=True)
+        other.write_text("unreviewed endpoint\\n")
+        git("add", ".")
+        self.rejected("standard")
+
     def test_standard_source(self):
         self.round_trip("standard")
 
