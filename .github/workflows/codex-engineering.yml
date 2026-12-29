@@ -145,7 +145,7 @@ jobs:
           git diff --check
           branch="codex/candidate-$RUN_ID"
           git switch -c "$branch"
-          git add -- apps packages docs tests
+          git add -A -- .
           git diff --cached --name-only -z | python3 -c '
           import sys
           paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\0") if p]
