@@ -81,3 +81,11 @@ html:has(.store dialog[open]){overflow:hidden}
 .store .hero form{border-top:1px solid #abb2b5}
 }
 @media(max-width:360px){.store header{gap:9px}.store .filters{display:block}}
+
+.store .line .blank{width:76px;margin-right:1rem;font-size:.8rem;text-align:center}
+.store .line a{text-decoration:none}
+.store header>a[aria-label="Search"]{min-width:36px;justify-content:center}
+.store header button{min-width:44px;justify-content:center}
+.store .hero>a{width:100%;min-width:0}
+.store .hero img{height:auto}
+@media(max-width:360px){.store header{gap:6px}}

@@ -17,7 +17,9 @@ for(const width of [320,390,768,1024,1440]){
   page.on("pageerror",e=>errors.push(e.message));
   page.setDefaultTimeout(8000);
   let payload;
-  await page.route("https://certification.invalid/**",route=>route.fulfill({json:rows,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"*"}}));
+  let catalog=rows;
+  await page.route("**/qa-image.png",route=>route.fulfill({contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=","base64")}));
+  await page.route("https://certification.invalid/**",route=>route.fulfill({json:catalog,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"*"}}));
   await page.route("**/api/commerce-checkout",route=>{
     payload=route.request().postDataJSON();
     return route.fulfill({status:409,json:{error:"Test rejection"}});
@@ -28,7 +30,7 @@ for(const width of [320,390,768,1024,1440]){
   };
   await page.goto(origin);
   await page.getByText("Fixture drive",{exact:true}).waitFor();
-  await check("home");
+  await check("storefront");
   await page.getByRole("button",{name:"Menu",exact:true}).click();
   const dialog=page.getByRole("dialog");
   assert((await dialog.boundingBox()).height>=770);
@@ -64,9 +66,27 @@ for(const width of [320,390,768,1024,1440]){
   await page.getByText("Sample").waitFor();
   await check("compare");
   for(const path of ["products","search?q=drive","returns","shipping","support","standard","field-notes","order/test","checkout","home","pet","travel"]){
-    await page.goto(origin+"/"+path,{waitUntil:"networkidle"});
+    await page.goto(origin+"/"+path,{waitUntil:"load"});
+    await page.getByText("Loading products…").waitFor({state:"hidden"});
     await check(path.split(/[/?]/)[0]);
   }
+  catalog=[];
+  await page.goto(origin);
+  await page.getByText("There are no products available right now.").waitFor();
+  await check("empty");
+  assert.equal(await page.locator(".tiles article").count(),0);
+  catalog=[{...rows[0],media_id:"fixture",media_type:"image",asset_url:"/qa-image.png",alt_text:"Test image"}];
+  await page.goto(origin);
+  await page.locator(".hero img").waitFor();
+  await page.locator(".hero img").evaluate(img=>img.decode());
+  await check("media");
+  await page.goto(origin+"/products/drive");
+  await page.waitForURL(origin+"/product/drive");
+  await page.getByText("Add to bag").waitFor();
+  await page.goto(origin+"/bag?checkout=cancelled");
+  await page.getByText(/Checkout cancelled/).first().waitFor();
+  await page.getByRole("button",{name:"Remove",exact:true}).click();
+  await page.getByText("Your bag is empty.").waitFor();
   assert.deepEqual(errors,[]);
   console.log("Verified",width);
   await page.close();
