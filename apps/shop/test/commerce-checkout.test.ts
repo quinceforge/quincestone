@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DuplicateError, PersistenceError, StripeError, checkoutPublicOrigin, processCheckout, type CheckoutDependencies } from "../api/commerce-checkout";
+import { DuplicateError, PersistenceError, StripeError, checkoutPublicOrigin, processCheckout, realDependencies, type CheckoutDependencies } from "../api/commerce-checkout";
 
 const attemptId = "11111111-1111-4111-8111-111111111111";
 const variantId = "22222222-2222-4222-8222-222222222222";
@@ -65,9 +65,81 @@ describe("commerce checkout", () => {
     expect(deps.loadVariants).not.toHaveBeenCalled();
   });
 
-  it("rejects insufficient tracked inventory", async () => {
-    const deps = dependencies({ loadInventory: vi.fn(async () => 1) });
+  it("rejects serialized null before catalog access", async () => {
+    const deps = dependencies();
+    expect((await processCheckout("null", "https://shop.example", deps)).status).toBe(400);
+    expect(deps.loadVariants).not.toHaveBeenCalled();
+  });
+
+  it.each([null, 1, 2.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])("rejects insufficient or invalid stock %p", async (available) => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => available) });
     expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.insertPayment).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { currency: "U$D", price_amount: 2500 },
+    { currency: "USD", price_amount: 1_073_741_824 },
+  ])("rejects invalid currency or overflowing subtotal %p", async (amount) => {
+    const deps = dependencies();
+    const [variant] = await deps.loadVariants([variantId]);
+    vi.mocked(deps.loadVariants).mockResolvedValue([{ ...variant, ...amount }]);
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.insertPayment).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+
+  it("checks combined duplicate quantities against stock", async () => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => 3) });
+    const cart = { ...request, items: [...request.items, ...request.items] };
+    expect((await processCheckout(cart, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+  });
+
+  it.each([null, 0, 1, 2.5, NaN, Infinity])("rejects supplier stock without verified availability %p", async (available) => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => available) });
+    const [variant] = await deps.loadVariants([variantId]);
+    vi.mocked(deps.loadVariants).mockResolvedValue([{ ...variant, inventory_policy: "supplier" }]);
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+
+  it("allows supplier checkout only with verified sufficient stock", async () => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => 2) });
+    const [variant] = await deps.loadVariants([variantId]);
+    vi.mocked(deps.loadVariants).mockResolvedValue([{ ...variant, inventory_policy: "supplier" }]);
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(200);
+    expect(deps.loadInventory).toHaveBeenCalledWith(variantId);
+  });
+
+  it.each(["10", true, null, undefined])("does not coerce malformed inventory %p", async available => {
+    const deps = realDependencies({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { available }, error: null }) }) }) }) }, "isolated-test");
+    expect(await deps.loadInventory(variantId)).toBeNull();
+  });
+
+  it("canonicalizes UUID case before combining quantities or computing retry identity", async () => {
+    const id = "abcdefab-2222-4222-8222-222222222222";
+    const attempt = "abcdefab-1111-4111-8111-111111111111";
+    const deps = dependencies({ loadInventory: vi.fn(async () => 3) });
+    const [variant] = await deps.loadVariants([variantId]);
+    vi.mocked(deps.loadVariants).mockResolvedValue([{ ...variant, id }]);
+    const cart = { ...request, checkoutAttemptId: attempt.toUpperCase(), items: [{ variantId: id, quantity: 2 }, { variantId: id.toUpperCase(), quantity: 2 }] };
+    expect((await processCheckout(cart, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.loadVariants).toHaveBeenLastCalledWith([id]);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    vi.mocked(deps.loadInventory).mockResolvedValue(4);
+    expect((await processCheckout(cart, "https://shop.example", deps)).status).toBe(200);
+    expect(deps.insertOrder).toHaveBeenCalledWith(expect.objectContaining({ checkout_attempt_id: attempt, total_amount: 10000 }));
+    expect(deps.createStripeSession).toHaveBeenCalledWith(expect.any(URLSearchParams), expect.stringContaining(attempt));
+  });
+
+  it("allows exactly the available quantity", async () => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => 2) });
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(200);
   });
 
   it("handles order insert failure without creating Stripe state", async () => {
