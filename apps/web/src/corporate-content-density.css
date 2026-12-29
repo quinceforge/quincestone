@@ -1,0 +1,37 @@
+/* QS-PROD-022: bounded Corporate content density; preserves QVS token authority. */
+.corporate-content-hero {
+  min-height: auto;
+  padding-block: clamp(4.5rem, 9vw, 8rem);
+}
+.corporate-content-hero h1 {
+  max-width: 15ch;
+  font-size: clamp(2.75rem, 6vw, 5.75rem);
+  line-height: 1.02;
+  overflow-wrap: break-word;
+}
+.corporate-content-hero .lede {
+  max-width: 65ch;
+  line-height: 1.65;
+}
+.corporate-content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: clamp(1rem, 2vw, 1.5rem);
+  padding-block: clamp(3rem, 6vw, 6rem);
+}
+.corporate-content-card {
+  min-height: 0;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+}
+.corporate-content-card h2 {
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  line-height: 1.2;
+}
+.corporate-content-card p {
+  max-width: 60ch;
+  line-height: 1.65;
+}
+@media (max-width: 640px) {
+  .corporate-content-hero { padding-block: 4rem; }
+  .corporate-content-grid { grid-template-columns: minmax(0, 1fr); }
+}

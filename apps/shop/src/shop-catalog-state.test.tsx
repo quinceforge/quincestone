@@ -21,8 +21,8 @@ describe("Shop catalog messages", () => {
     expect(await screen.findByText("This product is not published.")).toBeTruthy();
   });
 
-  it("distinguishes loading and an empty catalog from a failed search", async () => {
-    render(<ShopEliteSearch />);
+  it.each([ShopEliteCollection, ShopEliteSearch])("distinguishes loading and an empty catalog from a failed search in %s", async View => {
+    render(<View />);
     expect(screen.getByText("Loading products…")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "missing" } });
     expect(await screen.findByText("No products available here yet.")).toBeTruthy();
@@ -37,9 +37,9 @@ describe("Shop catalog messages", () => {
     expect(screen.queryByText("No products available here yet.")).toBeNull();
   });
 
-  it("does not report zero results when search fails", async () => {
+  it.each([ShopEliteCollection, ShopEliteSearch])("does not report zero results when search fails in %s", async View => {
     catalog.mockResolvedValueOnce({data:null,error:{message:"offline"}});
-    render(<ShopEliteSearch />);
+    render(<View />);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "missing" } });
     expect(await screen.findByText("We couldn’t load the collection.")).toBeTruthy();
     expect(screen.queryByText("No matching products.")).toBeNull();
