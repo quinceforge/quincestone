@@ -159,9 +159,17 @@ describe("Edge recoverable intake pipeline", () => {
     await expect(runEdgePipeline(f.input)).resolves.toMatchObject({ duplicate: true, interaction: { id: "int-1" } });
     expect(f.called()).toEqual(["edge_intake_receive"]);
   });
+  it("does not return a replay row that does not match the requested receipt", async () => {
+    const f = fixture({ edge_intake_receive: { data: [{ interaction_id: "int-other", state: "processed", duplicate: true }], error: null } });
+    await expect(runEdgePipeline(f.input)).rejects.toThrow("INTERACTION_LOOKUP_FAILED");
+    expect(f.called()).toEqual(["edge_intake_receive"]);
+  });
   it.each([
     { interaction_id: "", state: "received", duplicate: false },
     { interaction_id: "int-1", state: "received", duplicate: "false" },
+    { interaction_id: "int-1", state: "unknown_state", duplicate: true },
+    { interaction_id: "int-1", duplicate: true },
+    { interaction_id: "int-1", state: "processed", duplicate: false },
   ])("rejects malformed intake receipts before claiming: %j", async (receipt) => {
     const f = fixture({ edge_intake_receive: { data: [receipt], error: null } });
     await expect(runEdgePipeline(f.input)).rejects.toThrow("INTAKE_RECEIPT_UNCONFIRMED");
@@ -177,6 +185,9 @@ describe("Edge recoverable intake pipeline", () => {
     { claim_token: "claim-1", attempt: 1, state: "processed" },
     { claim_token: 42, attempt: 1, state: "processing" },
     { claim_token: "", attempt: 1, state: "processing" },
+    { claim_token: "claim-1", attempt: 0, state: "processing" },
+    { claim_token: "claim-1", attempt: 1.5, state: "processing" },
+    { claim_token: "claim-1", attempt: "1", state: "processing" },
   ])("never processes or releases an unconfirmed claim: %j", async (claim) => {
     const f = fixture({ edge_intake_claim: { data: [claim], error: null } });
     await expect(runEdgePipeline(f.input)).rejects.toThrow("INTAKE_CLAIM_UNCONFIRMED");
@@ -267,8 +278,8 @@ describe("atomic Business customer intake pipeline", () => {
       expect(f.called()).toEqual([]);
     }
   });
-  it("fails closed if the atomic receipt omits the resolved customer", async () => {
-    const f = fixture({ edge_intake_receive_customer: { data: [{ interaction_id: "int-1", state: "received", duplicate: false }], error: null } });
+  it.each([undefined, "   "])("fails closed if the atomic receipt omits a usable customer: %s", async (customer_id) => {
+    const f = fixture({ edge_intake_receive_customer: { data: [{ interaction_id: "int-1", state: "received", duplicate: false, customer_id }], error: null } });
     await expect(runEdgePipeline(businessInput(f))).rejects.toThrow("CUSTOMER_RECEIPT_INVALID");
     expect(f.called()).toEqual(["edge_intake_receive_customer"]);
   });

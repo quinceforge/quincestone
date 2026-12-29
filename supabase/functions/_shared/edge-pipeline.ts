@@ -51,6 +51,7 @@ function overlapScore(message: string, content: string) {
 
 const EXECUTION_VERSION = "edge-workspace-5";
 const LEASE_SECONDS = 60;
+const RECEIPT_STATES = new Set(["received", "processing", "processed", "failed_retryable", "failed_terminal"]);
 
 type Received = { interaction_id: string; state: string; duplicate: boolean };
 type Claimed = { claim_token: string | null; attempt: number; state: string };
@@ -99,7 +100,7 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
       target_idempotency_key: idempotencyKey,
       target_message: message,
     });
-    if (typeof atomic.customer_id !== "string" || !atomic.customer_id) throw new Error("CUSTOMER_RECEIPT_INVALID");
+    if (typeof atomic.customer_id !== "string" || !atomic.customer_id.trim()) throw new Error("CUSTOMER_RECEIPT_INVALID");
     customerId = atomic.customer_id;
     received = atomic;
   } else if (source === "app") {
@@ -121,7 +122,8 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
       target_customer_id: customerId,
     });
   }
-  if (typeof received.interaction_id !== "string" || !received.interaction_id.trim() || typeof received.duplicate !== "boolean") {
+  if (typeof received.interaction_id !== "string" || !received.interaction_id.trim() || typeof received.duplicate !== "boolean" ||
+    !RECEIPT_STATES.has(received.state) || (!received.duplicate && received.state !== "received")) {
     throw new Error("INTAKE_RECEIPT_UNCONFIRMED");
   }
   const interactionId = received.interaction_id;
@@ -129,7 +131,7 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
     const { data, error } = await admin.from("interactions")
       .select("id, customer_id, trace_id, status, outcome")
       .eq("id", interactionId).eq("workspace_id", workspace.id).maybeSingle();
-    if (error || !data) throw new Error("INTERACTION_LOOKUP_FAILED");
+    if (error || !data || data.id !== interactionId) throw new Error("INTERACTION_LOOKUP_FAILED");
     return { duplicate: true as const, interaction: data as { id: string; customer_id: string | null; trace_id: string | null; status: string; outcome: unknown } };
   };
   if (received.state === "processed") return replay();
@@ -139,7 +141,8 @@ export async function runEdgePipeline(input: EdgePipelineInput) {
   });
   // A malformed claim cannot authorize processing. Let its lease expire rather than
   // guessing ownership or trying to release an unconfirmed token.
-  if (claim.claim_token !== null && (typeof claim.claim_token !== "string" || !claim.claim_token.trim() || claim.state !== "processing")) {
+  if (claim.claim_token !== null && (typeof claim.claim_token !== "string" || !claim.claim_token.trim() || claim.state !== "processing" ||
+    !Number.isInteger(claim.attempt) || claim.attempt < 1)) {
     throw new Error("INTAKE_CLAIM_UNCONFIRMED");
   }
   if (!claim.claim_token) {
