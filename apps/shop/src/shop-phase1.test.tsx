@@ -25,13 +25,14 @@ describe("QEU Phase 1 Shop boundaries", () => {
   it("shows Phase 2 seams without claiming readiness capabilities", () => {
     render(<ShopEliteHome />);
 
-    expect(screen.getByText(/Recommendations, readiness scoring and lifecycle reminders are not active yet/i)).toBeTruthy();
+    expect(screen.queryByText(/personalized recommendations/i)).toBeNull();
+    expect(screen.getByRole("link", {name:/Request a quote/i}).getAttribute("href")).toBe("/sourcing");
     expect(screen.getByText(/Availability and pricing require a separate quote/i)).toBeTruthy();
   });
 
   it("links each department directly from the shop home", () => {
     const { container } = render(<ShopEliteHome />);
-    const section = within(container).getByRole("heading", { name: "Five departments. One standard." }).closest("section");
+    const section = within(container).getByRole("heading", { name: "Shop by department" }).closest("section");
     expect(Array.from(section?.querySelectorAll("a") ?? [], a => a.getAttribute("href")))
       .toEqual(["/drive", "/home", "/pet", "/travel", "/work"]);
   });

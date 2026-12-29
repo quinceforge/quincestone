@@ -30,6 +30,8 @@ for(const width of [320,390,768,1024,1440]){
   };
   await page.goto(origin);
   await page.getByText("Fixture drive",{exact:true}).waitFor();
+  assert.equal(await page.locator('main img[src^="/editorial/"]').count(),6);
+  await page.locator('main img[src^="/editorial/"]').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
   await check("storefront");
   await page.getByRole("button",{name:"Menu",exact:true}).click();
   const dialog=page.getByRole("dialog");
@@ -77,8 +79,8 @@ for(const width of [320,390,768,1024,1440]){
   assert.equal(await page.locator(".tiles article").count(),0);
   catalog=[{...rows[0],media_id:"fixture",media_type:"image",asset_url:"/qa-image.png",alt_text:"Test image"}];
   await page.goto(origin);
-  await page.locator(".hero img").waitFor();
-  await page.locator(".hero img").evaluate(img=>img.decode());
+  await page.locator(".tiles img").waitFor();
+  await page.locator(".tiles img").evaluate(img=>img.decode());
   await check("media");
   await page.goto(origin+"/products/drive");
   await page.waitForURL(origin+"/product/drive");
@@ -87,6 +89,37 @@ for(const width of [320,390,768,1024,1440]){
   await page.getByText(/Checkout cancelled/).first().waitFor();
   await page.getByRole("button",{name:"Remove",exact:true}).click();
   await page.getByText("Your bag is empty.").waitFor();
+  await page.goto(origin);
+  await page.getByText("Request a quote",{exact:false}).first().click();
+  await page.waitForURL(origin+"/sourcing");
+  await page.locator("input[name=item]").fill("Sample");
+  await page.locator("input[name=quantity]").fill("100");
+  await page.locator("input[name=destination]").fill("Test city");
+  await page.locator("input[name=name]").fill("Shop QA");
+  await page.locator("input[name=email]").fill("qa@example.invalid");
+  await page.locator("textarea").fill("Sample requirements");
+  await check("sourcing");
+  if(width===390){
+    let sent=0;
+    await page.route("**/rpc/submit_public_form*",route=>{
+      if(route.request().method()!=="POST")return route.fallback();
+      const data=route.request().postDataJSON();
+      assert(data.payload.message.includes("Quantity: 100"));
+      sent++;
+      return route.fulfill({status:sent===1?400:200,body:sent===1?'{"message":"test"}':'"qa-reference"',headers:{"content-type":"application/json","access-control-allow-origin":"*"}});
+    });
+    await page.waitForTimeout(2700);
+    await page.getByText("Send quote request").click();
+    await page.getByText(/couldn’t confirm receipt/).waitFor();
+    await page.getByText("Send quote request").click();
+    await page.getByText("Request received").waitFor();
+    await page.route("**/rest/v1/commerce_catalog*",async route=>{await new Promise(r=>setTimeout(r,12000));await route.abort().catch(()=>{});});
+    await page.goto(origin);
+    await page.getByText("Try again").waitFor({timeout:11500});
+  }
+  await page.goto(origin+"/contact");
+  await page.getByText("Send message").waitFor();
+  await check("contact");
   assert.deepEqual(errors,[]);
   console.log("Verified",width);
   await page.close();

@@ -32,8 +32,8 @@ export function ShopLayout({ children }: { children: ReactNode }) {
     <header><Link to="/" aria-label="Quincestone Shop home"><Lockup/></Link>
       <nav aria-label="Departments"><NavLink to="/products">Shop</NavLink>{worlds.map(([name,to])=><NavLink key={name} to={to}>{name}</NavLink>)}</nav>
       <Link to="/search" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></Link>
-      <Link to="/bag">Bag{count?" ("+count+")":""}</Link>
-      <button aria-haspopup="dialog" onClick={()=>menu.current?.showModal()}>Menu</button>
+      <Link to="/bag" aria-label={"Bag, "+count+" items"}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7h16l1 14H3L4 7ZM8 9V6a4 4 0 0 1 8 0v3"/></svg>{count||null}</Link>
+      <button aria-haspopup="dialog" onClick={()=>menu.current?.showModal()} aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" strokeWidth="1.6"><path d="M1 7h20M1 15h20"/></svg></button>
     </header>
     <dialog aria-label="Shop menu" ref={menu}>
       <button onClick={()=>menu.current?.close()}>Close ×</button>
@@ -42,10 +42,10 @@ export function ShopLayout({ children }: { children: ReactNode }) {
         <Link to="/saved">Saved on device</Link><Link to="/compare">Compare</Link>
         <a href={account+"/account"}>Account</a><a href={account+"/account/orders"}>Orders</a>
         <a href={account+"/account/addresses"}>Addresses</a><a href={account+"/account/profile"}>Profile</a>
-        <a href="https://app.quincestone.com/account/businesses">Businesses</a><Link to="/support">Help</Link>
+        <a href="https://app.quincestone.com/account/businesses">Businesses</a><Link to="/sourcing">Request a quote</Link><Link to="/support">Help</Link>
       </nav>
     </dialog>
     <main id="shop-content">{children}</main>
-    <footer className="qs-shop-footer"><div><Lockup /><p>Better things, chosen carefully.</p></div><nav aria-label="Shop footer"><div><strong>SHOP</strong><Link to="/products">All products</Link><Link to="/saved">Saved on device</Link><Link to="/field-notes">Buying guide</Link><Link to="/standard">How we choose</Link></div><div><strong>ACCOUNT</strong><a href={`${account}/sign-in?next=%2Faccount`}>Sign in</a><a href={`${account}/sign-up?next=%2Faccount`}>Create account</a><a href={`${account}/account/orders`}>Orders</a><a href={`${account}/account/saved`}>Account saves</a></div><div><strong>HELP</strong><Link to="/shipping">Shipping</Link><Link to="/returns">Returns</Link><Link to="/support">Support</Link></div><div><strong>QUINCESTONE</strong><a href="https://www.quincestone.com">Company</a><a href="https://www.quincestone.com/security">Security</a><a href="https://www.quincestone.com/contact">Contact</a></div></nav><small>© Quincestone</small></footer>
+    <footer className="qs-shop-footer"><div><Lockup /></div><nav aria-label="Shop footer"><div><strong>SHOP</strong><Link to="/products">All products</Link><Link to="/saved">Saved on device</Link><Link to="/sourcing">Request a quote</Link><Link to="/standard">How we choose</Link></div><div><strong>ACCOUNT</strong><a href={`${account}/sign-in?next=%2Faccount`}>Sign in</a><a href={`${account}/sign-up?next=%2Faccount`}>Create account</a><a href={`${account}/account/orders`}>Orders</a><a href={`${account}/account/saved`}>Account saves</a></div><div><strong>HELP</strong><Link to="/shipping">Shipping</Link><Link to="/returns">Returns</Link><Link to="/support">Support</Link></div><div><strong>QUINCESTONE</strong><a href="https://www.quincestone.com">Company</a><a href="https://www.quincestone.com/security">Security</a><Link to="/contact">Contact Shop</Link></div></nav><small>© Quincestone</small></footer>
   </div>;
 }

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { departmentLabel, normalizeDepartment } from "../../lib/departments";
 import { redirect } from "next/navigation";
 import { ShopHomeEditorial, ShopStandardPage, ShopFieldNotesPage } from "../../views/ShopEditorialPages";
-import { ShopEliteCollection, ShopEliteProduct, ShopEliteSearch, ShopEliteCompare, ShopBag } from "../../views/ShopElite";
+import { ShopEliteCollection, ShopEliteProduct, ShopEliteSearch, ShopEliteCompare, ShopEnquiry, ShopBag } from "../../views/ShopElite";
 
 type PageProps = { params: Promise<{ slug?: string[] }> };
 
@@ -16,7 +16,7 @@ const collectionRoutes: Record<string, string | undefined> = {
 };
 
 function TruthPage({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
-  return <section className="shop-status-page"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{text}</p><a className="action" href="https://app.quincestone.com/account/support">Open a support request</a> · {eyebrow==="RETURNS" && <a href="https://app.quincestone.com/account/orders/returns">Return status</a>} <a href="https://app.quincestone.com/account/orders">View orders</a> · <a href="https://www.quincestone.com/contact">Contact Quincestone</a> · <Link href="/products">Browse products</Link></section>;
+  return <section className="shop-status-page"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{text}</p><a className="action" href="https://app.quincestone.com/account/support">Open a support request</a> · {eyebrow==="RETURNS" && <a href="https://app.quincestone.com/account/orders/returns">Return status</a>} <a href="https://app.quincestone.com/account/orders">View orders</a> · <Link href="/contact">Contact Shop</Link> · <Link href="/products">Browse products</Link></section>;
 }
 
 function OrderReturn() {
@@ -28,12 +28,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (path[0] === "product" && path[1]) return { title: "Product", alternates: { canonical: `/product/${path[1]}` } };
   const department = path.length === 1 && normalizeDepartment(path[0]);
   if (department) return { title: departmentLabel(department), alternates: { canonical: `/${department}` } };
-  const titles: Record<string, string> = { saved:"Saved on device",compare:"Compare",shipping:"Shipping",returns:"Returns",support:"Support",checkout:"Checkout",search: "Search", bag: "Bag", products: "Products" };
+  const titles: Record<string, string> = { sourcing:"Request a quote",contact:"Contact Shop",saved:"Saved on device",compare:"Compare",shipping:"Shipping",returns:"Returns",support:"Support",checkout:"Checkout",search: "Search", bag: "Bag", products: "Products" };
   return path[0] ? { title: Object.hasOwn(titles, path[0]) ? titles[path[0]] : "Shop", alternates: { canonical: `/${path.join("/")}` } } : {};
 }
 
 export default async function ShopPage({ params }: PageProps) {
   const path = (await params).slug ?? [];
+  if(path[0]==="sourcing") return <ShopEnquiry key="sourcing" bulk/>;
+  if(path[0]==="contact") return <ShopEnquiry key="contact"/>;
   if (!path.length) return <ShopHomeEditorial />;
   if (path[0] === "products" && path[1]) redirect(`/product/${encodeURIComponent(path[1])}`);
   if (path[0] === "shop" && path[1] === "product" && path[2]) redirect(`/product/${path[2]}`);

@@ -25,15 +25,19 @@ function useCatalog() {
   const [error, setError] = useState(false);
   useEffect(() => {
     let active = true;
+    const controller=new AbortController();
+    const timer=window.setTimeout(()=>{
+      if(active){active=false;controller.abort();setError(true);setLoading(false);}
+    },9000);
     void (async () => {
       if (!supabase) { setError(true); setLoading(false); return; }
-      const { data, error: queryError } = await supabase.from("commerce_catalog").select("*").order("slug").order("sort_order");
+      const { data, error: queryError } = await supabase.from("commerce_catalog").select("*").order("slug").order("sort_order").abortSignal(controller.signal);
       if (!active) return;
       setError(Boolean(queryError));
       setRows((data || []) as CatalogRow[]);
       setLoading(false);
-    })().catch(() => { if (active) { setError(true); setLoading(false); } });
-    return () => { active = false; };
+    })().catch(() => { if (active) { setError(true); setLoading(false); } }).finally(()=>clearTimeout(timer));
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, []);
   const products = useMemo(() => {
     const map = new Map<string, Product>();
@@ -128,20 +132,65 @@ function Notice({loading,error,empty}:{loading:boolean;error:boolean;empty:strin
 
 export function ShopEliteHome() {
   const state=useCatalog();
-  const hero=state.products.find(p=>picture(p));
+  const available=state.products.length>0;
   return <>
-    <section className="hero"><div><small>Quincestone Shop</small>
-      <h1>Everyday essentials, carefully chosen.</h1>
-      <Link className="action" to="/products">Shop all products</Link>
-    </div>{hero ? <Link to={"/product/"+hero.slug}><Photo p={hero}/><strong>{hero.name} · {price(hero)}</strong></Link> :
-    <form action="/search"><label>What are you looking for?<input type="search" name="q" placeholder="Search the shop"/></label><button>Search →</button></form>}</section>
-    <section><h2>Five departments. One standard.</h2><div className="worlds">
-      {departments.map(d=><Link key={d.id} to={"/"+d.id}><strong>{d.label} ↗</strong><span>{d.description}</span></Link>)}
+    <section className="hero campaign">
+      <div><small>Quincestone Shop</small>
+        <h1>Everyday essentials,<br/><em>carefully chosen.</em></h1>
+        <Link className="action" to={available?"/products":"#departments"}>{available?"Shop all products":"Browse departments"} <span aria-hidden="true">→</span></Link>
+      </div>
+      <img src="/editorial/weekend.webp" width="508" height="508" alt="Editorial still life of travel essentials in forest green and titanium"/>
+    </section>
+    <section id="departments"><h2>Shop by department</h2><div className="gallery">
+      {departments.map(d=><Link key={d.id} to={"/"+d.id}><img src={"/editorial/"+d.id+".webp"} width="508" height="508" alt=""/><strong>{d.label}<span aria-hidden="true">↗</span></strong></Link>)}
     </div></section>
-    <section><h2>Explore the collection</h2>{state.products.length ? <Grid items={state.products.slice(0,8)}/> : <Notice {...state} empty="There are no products available right now."/>}</section>
-    <section className="pair"><div><h2>Buying in quantity?</h2><p>Tell us what you need, how many and where it needs to go. Availability and pricing require a separate quote.</p><a href="https://www.quincestone.com/contact">Discuss a sourcing request →</a></div>
-    <details><summary>How we choose</summary><p>We look at usefulness, product details and delivery options. Recommendations, readiness scoring and lifecycle reminders are not active yet.</p><Link to="/standard">Our selection process</Link></details></section>
+    <section className="shelf"><h2>{available?"In the shop":"Product availability"}</h2>
+      {available?<><Grid items={state.products.slice(0,8)}/><Link to="/products">Browse the full collection →</Link></>:<Notice {...state} empty="There are no products available right now."/>}
+    </section>
+    <section className="bulk"><div><h2>Buying in quantity?</h2><p>Share your specifications, quantity and destination. Availability and pricing require a separate quote.</p></div>
+      <Link className="action" to="/sourcing">Request a quote →</Link></section>
   </>;
+}
+
+export function ShopEnquiry({bulk=false}:{bulk?:boolean}){
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [reference,setReference]=useState("");
+  const [started]=useState(()=>Date.now());
+  return <section className="enquiry">
+    <div><small>Quincestone Shop</small><h1>{bulk?"Request a quote":"Contact the shop"}</h1>
+      <p>{bulk?"Tell us what you need. We’ll review your request before confirming price or availability.":"Include your order number if you have one. Please leave out card and payment details."}</p>
+      <a href="mailto:hello@quincestone.com">hello@quincestone.com</a></div>
+    {reference?<div role="status"><h2>Request received</h2><p>Reference {reference}</p><Link to="/">Back to Shop</Link></div>:
+    <form onSubmit={async e=>{
+      e.preventDefault();
+      if(busy)return;
+      const f=new FormData(e.currentTarget);
+      const get=(k:string)=>String(f.get(k)||"").trim();
+      if(!started||Date.now()-started<2500||get("company_site")||get("name").length<2||get("message").length<10||(bulk&&(!get("destination")||!get("item")))){
+        setError("Check your details and include at least 10 characters in your message.");return;
+      }
+      const message=bulk?["Shop sourcing request",get("item"),"Quantity: "+get("quantity"),"Destination: "+get("destination"),get("message")].join("\n"):"Shop enquiry\n"+get("message");
+      setBusy(true);setError("");
+      try{
+        if(!supabase)throw Error();
+        const {data,error}=await supabase.rpc("submit_public_form",{submission_kind:"contact_messages",payload:{name:get("name"),email:get("email").toLowerCase(),company:"",website:"",company_site:"",contact_reason:"general",message}});
+        if(error||typeof data!=="string"||!data.trim())throw Error();
+        setReference(data);
+      }catch{setError("We couldn’t confirm receipt. Your details are still here. Contact us by email if needed.");}
+      finally{setBusy(false);}
+    }}>
+      <input type="hidden" name="company_site"/>
+      {bulk&&<><label>Product<input name="item" required maxLength={160}/></label>
+      <label>Quantity<input name="quantity" type="number" min="1" max="999999999" required/></label>
+      <label>Delivery city and country<input name="destination" required maxLength={150}/></label></>}
+      <label>Name<input autoComplete="name" name="name" required minLength={2} maxLength={100}/></label>
+      <label>Email<input autoComplete="email" type="email" name="email" required maxLength={254}/></label>
+      <label>{bulk?"Specifications and timing":"How can we help?"}<textarea name="message" rows={4} minLength={10} maxLength={1400} required/></label>
+      {error&&<p role="alert">{error}</p>}
+      <button disabled={busy} className="action">{busy?"Sending…":bulk?"Send quote request":"Send message"}</button>
+    </form>}
+  </section>;
 }
 
 export function ShopEliteCollection({collection,search=false,saved=false}:{collection?:string;search?:boolean;saved?:boolean}) {
@@ -160,7 +209,7 @@ export function ShopEliteCollection({collection,search=false,saved=false}:{colle
     const x=a.variants[0]?.price_amount,y=b.variants[0]?.price_amount;
     return !x||!y ? Number(!x)-Number(!y) : order==="low"?x-y:y-x;
   });
-  return <section><h1>{saved?"Saved on this device":search?"Search":dept?.label||"All products"}</h1>
+  return <section>{dept&&<div className="category"><img alt="" src={"/editorial/"+dept.id+".webp"}/></div>}<h1>{saved?"Saved on this device":search?"Search":dept?.label||"All products"}</h1>
     {dept && <p>{dept.description}</p>}
     <div className="filters"><label>Search products<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       {!dept&&<label>Department<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All departments</option>{departments.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>}
@@ -168,7 +217,7 @@ export function ShopEliteCollection({collection,search=false,saved=false}:{colle
       <Link to="/compare">Compare products</Link></div>
     {items.length ? <><p role="status">{items.length} {items.length===1?"product":"products"}</p><Grid items={items}/></> :
     <><Notice {...state} empty={query||filter?"No matching products.":saved?"No saved products available.":"No products available here yet."}/>
-    {(query||filter)&&<button onClick={()=>{setQuery("");setFilter("");}}>Clear filters</button>} <Link to="/products">Browse all products</Link></>}
+    {(query||filter)&&<button onClick={()=>{setQuery("");setFilter("");}}>Clear filters</button>} <Link to="/products">Browse all products</Link> · <Link to="/sourcing">Request a quote</Link></>}
   </section>;
 }
 export function ShopEliteSearch(){return <ShopEliteCollection search/>;}
