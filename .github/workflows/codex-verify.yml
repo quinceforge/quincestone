@@ -9,24 +9,41 @@ permissions:
 
 jobs:
   verify:
+    name: Verify Codex API Access
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
       - name: Checkout Quincestone
-        uses: actions/checkout@v5
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
       - name: Verify Codex API access
-        uses: openai/codex-action@v1
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11
         with:
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           permission-profile: ":read-only"
           prompt: |
-            Inspect the Quincestone repository.
-            Identify the application structure.
-            Confirm repository files are readable.
-            Report the findings briefly.
-            Do not modify any files.
-            Do not deploy or merge.
+            You are verifying Codex access to the
+            Quincestone repository.
+
+            Objectives:
+            1. Confirm repository files are readable.
+            2. Identify the monorepo structure.
+            3. Identify the main applications.
+            4. Inspect GitHub Actions configuration.
+            5. Report potential CI or security risks.
+            6. Provide a concise verification report.
+
+            Restrictions:
+            - Read-only inspection.
+            - Do not modify files.
+            - Do not create commits.
+            - Do not merge pull requests.
+            - Do not deploy applications.
+            - Do not access production credentials.
+            - Do not modify databases.
+            - Do not publish anything.
+
+            Report findings only.
