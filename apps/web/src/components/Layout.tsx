@@ -22,7 +22,7 @@ export function Layout(){
   const[searchQuery,setSearchQuery]=useState("");
   const mobileButtonRef=useRef<ComponentRef<"button">>(null);
   const mobilePanelRef=useRef<ComponentRef<"div">>(null);
-  const groupButtons=useRef<Record<string,HTMLButtonElement|null>>({});
+  const groupButtons=useRef<Record<string,ComponentRef<"button">|null>>({});
   const [mobileGroup,setMobileGroup]=useState<string|null>(null);
   const searchButtonRef=useRef<ComponentRef<"button">>(null);
   const searchResults=searchDestinations.filter(item=>!searchQuery.trim()||searchQuery.trim().toLowerCase().split(/\s+/).every(word=>`${item.label} ${item.description}`.toLowerCase().includes(word)));
