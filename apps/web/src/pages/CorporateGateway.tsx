@@ -4,10 +4,10 @@ import "./corporate-gateway.css";
 import { ApprovedVisual, EditorialVisual } from "../components/CorporateVisual";
 
 const capabilities = [
-  { title: "Commerce", description: "Discover products and commercial opportunities.", href: "/commerce" },
-  { title: "Business", description: "Build digital experiences and stronger operations.", href: "/business" },
-  { title: "Edge", description: "Connect customer requests to governed workflows.", href: "/edge" },
-  { title: "Deals", description: "Explore structured sourcing and commercial engagement.", href: "/deal" },
+  { title: "Commerce", description: "Shop for everyday life and work.", href: "/commerce" },
+  { title: "Business", description: "Websites, software and digital operations.", href: "/business" },
+  { title: "Edge", description: "Intelligence with human oversight.", href: "/edge" },
+  { title: "Deals", description: "Sourcing and commercial proposals.", href: "/deal" },
 ] as const;
 
 const outcomes = [
@@ -73,7 +73,7 @@ export function CorporateGateway() {
       <div className="qs-gateway-container">
         <div className="qs-gateway-hero-grid">
           <div><h1 id="gateway-title">Intent<br /><span>into outcomes.</span></h1>
-            <p className="qs-gateway-lede">Discover useful products, build better digital experiences and connect business operations to meaningful outcomes.</p>
+            <p className="qs-gateway-lede">A technology and commerce company. Discover useful products, build digital experiences and improve how your business operates.</p>
             <div className="qs-gateway-actions"><Link className="qs-gateway-primary" to="/business">Explore Business services<Arrow /></Link><a className="qs-gateway-secondary" href="https://shop.quincestone.com">Visit the Shop<Arrow /></a></div>
           </div>
           <div className="qs-gateway-material"><EditorialVisual name="hero" eager /></div>
@@ -85,8 +85,8 @@ export function CorporateGateway() {
     <section className="qs-gateway-section" aria-labelledby="gateway-ecosystem">
       <div className="qs-gateway-container">
         <p className="qs-gateway-eyebrow">One Quincestone</p>
-        <h2 id="gateway-ecosystem">One company. Connected capabilities.</h2>
-        <p className="qs-gateway-intro">Explore the part of Quincestone that meets your needs.</p>
+        <h2 id="gateway-ecosystem">Find your way forward.</h2>
+        <p className="qs-gateway-intro">Four connected capabilities. Choose what you need.</p>
         <div className="qs-gateway-grid">{capabilities.map(item => <Link className="qs-gateway-card" key={item.title} to={item.href}><span className="qs-gateway-card-top"><h3>{item.title}</h3><Arrow /></span><p>{item.description}</p></Link>)}</div>
         <Link className="qs-gateway-link" to="/platform">Explore the operating model <Arrow /></Link>
       </div>
@@ -95,8 +95,8 @@ export function CorporateGateway() {
     <section className="qs-gateway-section qs-gateway-section--subtle" aria-labelledby="gateway-commerce">
       <div className="qs-gateway-container">
         <p className="qs-gateway-eyebrow">Quincestone Commerce</p>
-        <h2 id="gateway-commerce">Better products. Better value.</h2>
-        <p className="qs-gateway-intro">Explore products for everyday life and work, or discuss sourcing and structured commercial opportunities.</p>
+        <h2 id="gateway-commerce">Products for life and work.</h2>
+        <p className="qs-gateway-intro">Shop for useful products or discuss a sourcing opportunity.</p>
         <div className="qs-gateway-commerce">
           <article className="qs-gateway-commerce-card"><EditorialVisual name="commerce" /><div><h3>Shop</h3><p>Discover products across Drive, Home, Pet, Travel and Work.</p><p className="qs-editorial-caption">Editorial illustration; not a product listing.</p><a className="qs-gateway-link" href="https://shop.quincestone.com">Explore Shop <Arrow /></a></div></article>
           <article className="qs-gateway-commerce-card"><ApprovedVisual name="deals" /><div><h3>Deals</h3><p>Discuss sourcing, partnerships and commercial proposals.</p><Link className="qs-gateway-link" to="/deal">Explore Deals <Arrow /></Link></div></article>
@@ -107,26 +107,26 @@ export function CorporateGateway() {
 
     <section className="qs-gateway-section" aria-labelledby="gateway-business">
       <div className="qs-gateway-container qs-gateway-split">
-        <div><p className="qs-gateway-eyebrow">Quincestone Business</p><h2 id="gateway-business">Build and operate a better business.</h2><p>From your first website to connected workflows, we help you establish the right digital foundation and improve how your business operates.</p><Link className="qs-gateway-primary" to="/contact">Discuss your business <Arrow /></Link></div>
+        <div><p className="qs-gateway-eyebrow">Quincestone Business</p><h2 id="gateway-business">Digital systems that move work forward.</h2><p>Build a website, improve customer journeys or connect your business workflows.</p><Link className="qs-gateway-primary" to="/contact">Discuss your business <Arrow /></Link></div>
         <div className="qs-gateway-services">{services.map(([title, text]) => <article key={title}><h3>{title}</h3><p>{text}</p></article>)}</div>
       </div>
     </section>
 
     <section className="qs-gateway-section qs-gateway-dark" aria-labelledby="gateway-edge">
       <div className="qs-gateway-container qs-gateway-split">
-        <div><p className="qs-gateway-eyebrow">Quincestone Edge</p><h2 id="gateway-edge">Intelligence at the point of interaction.</h2><p>Edge is designed to connect customer requests to structured business workflows, with explicit permissions and human review where required.</p><Link className="qs-gateway-link" to="/edge">Explore Edge <Arrow /></Link><Link className="qs-gateway-link" to="/demo/experience">See the full demonstration <Arrow /></Link><div className="qs-gateway-edge-art"><ApprovedVisual name="edge" /></div></div>
+        <div><p className="qs-gateway-eyebrow">Quincestone Edge</p><h2 id="gateway-edge">Make the next step clearer.</h2><p>Edge is designed to turn customer requests into structured next steps, with explicit permission and human review.</p><Link className="qs-gateway-link" to="/edge">Explore Edge <Arrow /></Link><Link className="qs-gateway-link" to="/demo/experience">See the full demonstration <Arrow /></Link><div className="qs-gateway-edge-art"><ApprovedVisual name="edge" /></div></div>
         <EdgeIllustration />
       </div>
     </section>
 
     <section className="qs-gateway-section" aria-labelledby="gateway-outcome">
-      <div className="qs-gateway-container"><p className="qs-gateway-eyebrow">Find your next step</p><h2 id="gateway-outcome">What would you like to achieve?</h2><p className="qs-gateway-intro">Choose a priority to see the most relevant next step.</p><OutcomeSelector /></div>
+      <div className="qs-gateway-container"><p className="qs-gateway-eyebrow">Find your next step</p><h2 id="gateway-outcome">Start with your goal.</h2><p className="qs-gateway-intro">Choose a priority to find the right service.</p><OutcomeSelector /></div>
     </section>
 
     <section className="qs-gateway-section qs-gateway-section--subtle" aria-labelledby="gateway-trust">
       <div className="qs-gateway-container qs-gateway-split"><div><p className="qs-gateway-eyebrow">Trust and responsibility</p><h2 id="gateway-trust">Automation should know <em>when to stop.</em></h2></div><div><p>We distinguish facts from interpretation and proposals from authorized actions. Human judgment remains in control where decisions are consequential or uncertain.</p><div className="qs-gateway-boundary"><span>Request</span><span>Policy</span><strong>Human review</strong></div><Link className="qs-gateway-link" to="/security">How we approach security <Arrow /></Link><Link className="qs-gateway-link" to="/escalations">Explore human review <Arrow /></Link></div></div>
     </section>
 
-    <section className="qs-gateway-final" aria-labelledby="gateway-next"><div className="qs-gateway-container"><h2 id="gateway-next">Let’s move forward.</h2><p>Find the right products or start a conversation about your business.</p><div className="qs-gateway-actions"><Link className="qs-gateway-primary" to="/contact">Start a business conversation <Arrow /></Link><a className="qs-gateway-secondary" href="https://shop.quincestone.com">Explore the Shop <Arrow /></a></div></div></section>
+    <section className="qs-gateway-final" aria-labelledby="gateway-next"><div className="qs-gateway-container"><h2 id="gateway-next">Let’s move forward.</h2><p>Explore products or talk to us about your business.</p><div className="qs-gateway-actions"><Link className="qs-gateway-primary" to="/contact">Start a business conversation <Arrow /></Link><a className="qs-gateway-secondary" href="https://shop.quincestone.com">Explore the Shop <Arrow /></a></div></div></section>
   </div>;
 }

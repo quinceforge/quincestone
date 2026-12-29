@@ -69,15 +69,25 @@ export function Layout(){
       </div>
       <button ref={mobileButtonRef} className="marketing-menu" aria-label={mobile?"Close menu":"Open menu"} aria-expanded={mobile} aria-controls="mobile-panel" onClick={()=>setMobile(v=>!v)}><span/></button>
       <div ref={mobilePanelRef} id="mobile-panel" className="mobile-panel" data-open={mobile} aria-hidden={!mobile}>
-        <NavLink to="/platform" onClick={close}>Platform</NavLink>
-        <NavLink to="/edge" onClick={close}>Edge</NavLink>
-        <NavLink to="/business" onClick={close}>Business</NavLink>
-        <NavLink to="/commerce" onClick={close}>Commerce</NavLink>
-        <NavLink to="/deal" onClick={close}>Deals</NavLink>
-        <NavLink to="/about" onClick={close}>Company</NavLink>
-        <NavLink to="/contact" onClick={close}>Contact</NavLink>
-        <a href="https://shop.quincestone.com">Visit Shop</a>
-        <a href="https://app.quincestone.com">Open Quincestone App</a>
+        <div className="qs-menu-group" role="group" aria-label="Products">
+          <p>Products</p>
+          <NavLink to="/business" onClick={close}>Business</NavLink>
+          <NavLink to="/edge" onClick={close}>Edge</NavLink>
+          <NavLink to="/commerce" onClick={close}>Commerce</NavLink>
+          <NavLink to="/deal" onClick={close}>Deals</NavLink>
+          <a href="https://shop.quincestone.com">Visit Shop</a>
+        </div>
+        <div className="qs-menu-group" role="group" aria-label="Company and platform">
+          <p>Company and platform</p>
+          <NavLink to="/platform" onClick={close}>Platform</NavLink>
+          <NavLink to="/about" onClick={close}>Company</NavLink>
+          <NavLink to="/security" onClick={close}>Security</NavLink>
+          <NavLink to="/research" onClick={close}>Research</NavLink>
+        </div>
+        <div className="qs-menu-destinations">
+          <NavLink to="/contact" onClick={close}>Contact</NavLink>
+          <a href="https://app.quincestone.com">Open Quincestone App</a>
+        </div>
       </div>
     </header>
     <main id="content" tabIndex={-1} onKeyDown={(event)=>{const tab=(event.target as HTMLElement).closest<ComponentRef<"button">>('button[role="tab"]');if(!tab||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key))return;const tabs=Array.from(tab.parentElement?.querySelectorAll<ComponentRef<"button">>('button[role="tab"]')??[]);const index=tabs.indexOf(tab);const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(index+(["ArrowLeft","ArrowUp"].includes(event.key)?-1:1)+tabs.length)%tabs.length;event.preventDefault();tabs[next]?.focus();tabs[next]?.click();}}><Outlet/></main>

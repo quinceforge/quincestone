@@ -26,7 +26,7 @@ async function record(name, task) {
 }
 async function capture(page, name) {
   await page.screenshot({ path: "certification-evidence/"+name+".png", fullPage: true, animations: "disabled" });
-  if(["320-home","375-build","1920-home","native-200percent-build"].includes(name))console.log("REVIEW_IMAGE "+name+" "+(await page.screenshot({type:"jpeg",quality:65,animations:"disabled"})).toString("base64"));
+  if(["320-home","390-home","390-commerce","390-edge","390-business","390-experience-outcome","390-edge-policy","375-build","1920-home","native-200percent-build"].includes(name))console.log("REVIEW_IMAGE "+name+" "+(await page.screenshot({type:"jpeg",quality:65,animations:"disabled"})).toString("base64"));
 }
 async function geometry(page) {
   return page.evaluate(() => {
@@ -152,6 +152,7 @@ try {
       assert.equal(await home.getByRole("link",{name:/Start an assessment/}).getAttribute("href"),"/assessment");
       const audit=await home.evaluate(el=>({height:Math.round(el.getBoundingClientRect().height),overflow:Array.from(el.querySelectorAll("h1,h2,h3,button,a")).filter(n=>n.scrollWidth>n.clientWidth+2&&getComputedStyle(n).display!=="inline").map(n=>n.textContent.trim().slice(0,60))}));
       assert.deepEqual(audit.overflow,[]);
+      if(width===390) assert.ok(audit.height<5700, "mobile homepage must remain below the 5700px content budget: "+audit.height);
       await capture(page,width+"-experience-outcome");
       return {...audit,visualEvidence};
     });

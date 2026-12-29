@@ -63,7 +63,7 @@ export function CorporateFooter() {
           <Link className="corporate-footer__wordmark" to="/" aria-label="Quincestone home"><QuincestoneWordmark /></Link>
           <div>
             <p id="corporate-footer-statement" className="corporate-footer__statement">Intent into outcomes.</p>
-            <p className="corporate-footer__descriptor">Quincestone turns intent into coordinated action and measurable outcomes.</p>
+            <p className="corporate-footer__descriptor">Technology, commerce and business infrastructure.</p>
           </div>
         </section>
 
