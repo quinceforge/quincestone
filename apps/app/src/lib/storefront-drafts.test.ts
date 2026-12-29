@@ -10,7 +10,7 @@ vi.mock("./business-context", () => ({ getBusinessContext: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 const authority = { user: { id: "user-a" }, workspace: { id: "workspace-a", slug: "alpha", name: "Alpha" }, role: "owner" };
-const profile = { description: "Business description", offerings: ["Repairs"], primary_customers: "Private" };
+const profile = { workspace_id: "workspace-a", description: "Business description", offerings: ["Repairs"], primary_customers: "Private", operating_region: "Lagos", website: null, updated_at: "2026-12-29T00:00:00Z" };
 function form(revision = "0", template = "editorial") {
   const f = new FormData();
   f.set("template", template); f.set("headline", " Alpha "); f.set("introduction", " Our business description "); f.set("expectedRevision", revision);
