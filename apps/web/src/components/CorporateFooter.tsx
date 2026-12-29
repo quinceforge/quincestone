@@ -22,7 +22,7 @@ export function CorporateFooter() {
   return (
     <footer className="corporate-footer" aria-label="Quincestone corporate footer">
       <div className="corporate-footer__inner">
-        <section className="corporate-footer__identity" aria-labelledby="corporate-footer-statement">
+        <section className="corporate-footer__identity" aria-label="Quincestone identity">
           <Link className="corporate-footer__wordmark" to="/" aria-label="Quincestone home"><QuincestoneWordmark /></Link>
           <div>
             <p id="corporate-footer-statement" className="corporate-footer__statement">Technology for a world in motion.</p>
