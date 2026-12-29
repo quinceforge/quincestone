@@ -8,7 +8,7 @@ with api_roles(role_name) as (
   select c.oid, n.nspname, c.relname
   from pg_catalog.pg_class c
   join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-  where n.nspname = 'public' and c.relkind in ('r','p')
+  where n.nspname = 'public' and c.relkind in ('r','p','v','m','f')
 ), privileges(privilege_name) as (
   values ('TRUNCATE'::text), ('TRIGGER'::text), ('REFERENCES'::text), ('MAINTAIN'::text)
 )
