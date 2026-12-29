@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "Owner-authorized development task (no production operations)"
+        description: "On the trial branch enter the independently accepted PR head SHA. On main enter the authorized task."
         required: true
         type: string
 
@@ -12,153 +12,123 @@ permissions:
   contents: read
 
 concurrency:
-  group: codex-engineering-${{ github.run_id }}
+  group: codex-engineering
   cancel-in-progress: false
 
 jobs:
   build:
     name: Codex isolated implementation
+    if: >-
+      github.repository == 'quinceforge/quincestone' &&
+      github.actor == 'owenshenry' && github.run_attempt == 1 &&
+      (github.ref == 'refs/heads/main' ||
+      (github.ref == 'refs/heads/security/qs-codex-artifact-gate' && inputs.task == github.sha))
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
+    outputs:
+      candidate: ${{ steps.package.outputs.candidate }}
+    env:
+      BASE_SHA: ${{ github.ref == 'refs/heads/main' && github.sha || 'e77573167e8eda368a4371e01d81ab32eed5fd8c' }}
+      SCOPE: ${{ github.ref == 'refs/heads/main' && 'standard' || 'trial' }}
     steps:
-      - name: Checkout immutable main revision
+      - name: Check current main before spending credits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$BASE_SHA"
+          if [[ "$SCOPE" == trial ]]; then
+            # Concurrency serializes dispatches. A second dispatch needs a new reviewed policy.
+            runs="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/codex-engineering.yml/runs" \
+              -f event=workflow_dispatch -f branch="$GITHUB_REF_NAME" -F per_page=1)"
+            jq -e --arg id "$GITHUB_RUN_ID" '.total_count == 1 and (.workflow_runs[0].id | tostring) == $id' <<< "$runs" >/dev/null
+          fi
+      - name: Checkout reviewed policy
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
+          path: policy
+          sparse-checkout: |
+            scripts
+          persist-credentials: false
+      - name: Run offline candidate policy tests
+        run: python3 -I policy/scripts/codex_candidate_test.py
+      - name: Checkout only the main revision as the candidate base
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: source
           persist-credentials: false
       - name: Implement in workspace sandbox
         uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11
         with:
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          working-directory: source
           permission-profile: ":workspace"
           safety-strategy: drop-sudo
           prompt: |
-            Implement the following owner-requested engineering task in this checkout:
-            ${{ inputs.task }}
+            ${{ env.SCOPE == 'trial' && 'Improve Shop empty catalogue, no matches and unavailable messaging in apps/shop/src/views/ShopElite.tsx. Add deterministic offline regression tests in apps/shop/src/shop-phase1.test.tsx, including React cleanup after each test. Edit both files and only these files. Preserve all existing assertions and publication rules. Do not fabricate inventory.' || inputs.task }}
 
-            Follow AGENTS.md. Edit application/source/test/docs files only.
-            Do not touch .github/, supabase/migrations/, credentials, lockfiles,
-            deployment configuration or release scripts. Do not deploy, merge,
-            publish, access production services, or run database migrations.
-            Run appropriate local tests where possible and report blockers.
-            Do not claim independent acceptance.
-      - name: Validate changed paths and create patch
-        shell: bash
-        run: |
-          set -euo pipefail
-          git add -N -- .
-          git diff --binary --no-ext-diff > "$RUNNER_TEMP/codex.patch"
-          test -s "$RUNNER_TEMP/codex.patch" || { echo "No changes produced"; exit 1; }
-          git diff --name-only -z | python3 -c '
-          import sys
-          paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\0") if p]
-          assert paths and len(paths) <= 60, "Unexpected number of changed files"
-          blocked = (".github/", "supabase/", ".env", "vercel.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "scripts/release", "scripts/deploy")
-          for p in paths:
-              assert not p.startswith(blocked), f"Protected path: {p}"
-              assert not any(x in p.lower() for x in ("secret", "credential", ".pem", ".key")), f"Sensitive path: {p}"
-          print("Validated changed paths:", len(paths))
-          '
-          git diff --check
-          test "$(wc -c < "$RUNNER_TEMP/codex.patch")" -le 500000 || { echo "Patch too large"; exit 1; }
-      - name: Upload candidate patch
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: codex-candidate-${{ github.run_id }}
-          path: ${{ runner.temp }}/codex.patch
-          if-no-files-found: error
-          retention-days: 7
+            Follow AGENTS.md. Edit only source, tests or docs inside this checkout.
+            Do not access secrets, production, infrastructure, payments or external services.
+            Do not merge, publish, deploy, install packages, run migrations or change configuration.
+            Run appropriate offline tests if available. Do not claim acceptance.
+      - name: Screen the candidate before passing it to the next runner
+        id: package
+        working-directory: source
+        run: python3 -I ../policy/scripts/codex_candidate.py produce
 
   propose:
-    name: Create draft PR (no merge)
+    name: Create draft PR only
     needs: build
+    if: github.run_attempt == 1 && needs.build.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
+    env:
+      BASE_SHA: ${{ github.ref == 'refs/heads/main' && github.sha || 'e77573167e8eda368a4371e01d81ab32eed5fd8c' }}
+      SCOPE: ${{ github.ref == 'refs/heads/main' && 'standard' || 'trial' }}
     steps:
-      - name: Checkout exact base
+      - name: Checkout trusted policy from the dispatched revision
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
+          path: policy
+          sparse-checkout: |
+            scripts
           persist-credentials: false
-      - name: Download candidate
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - name: Checkout exact main base without retaining credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          name: codex-candidate-${{ github.run_id }}
-          path: ${{ runner.temp }}/candidate
-      - name: Validate and publish draft pull request
+          ref: ${{ env.BASE_SHA }}
+          path: source
+          persist-credentials: false
+      - name: Independently validate the actual Git index and commit without running generated code
+        working-directory: source
         env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.sha }}
-          RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        shell: bash
+          CANDIDATE: ${{ needs.build.outputs.candidate }}
         run: |
           set -euo pipefail
-          patch="$RUNNER_TEMP/candidate/codex.patch"
-          test -s "$patch"
-          test "$(wc -c < "$patch")" -le 500000
-          python3 - "$patch" <<'PY'
-          import pathlib, re, subprocess, sys
-          patch = pathlib.Path(sys.argv[1])
-          data = patch.read_bytes()
-          if not data or len(data) > 500000 or b"\x00" in data:
-              sys.exit("Invalid candidate patch")
-          headers = re.findall(rb"^diff --git a/(.+?) b/(.+?)$", data, re.M)
-          if not headers or len(headers) > 60:
-              sys.exit("Invalid changed-file count")
-          allowed = ("apps/", "packages/", "docs/", "tests/")
-          for left, right in headers:
-              for raw in (left, right):
-                  p = raw.decode("utf-8", "strict")
-                  parts = pathlib.PurePosixPath(p).parts
-                  if (not p.startswith(allowed) or
-                      any(x in (".", "..") for x in parts) or
-                      any(x.startswith(".") for x in parts) or
-                      any(x in p.lower() for x in ("secret", "credential", ".pem", ".key", "token", ".env"))):
-                      sys.exit("Disallowed path: " + p)
-              if left != right:
-                  sys.exit("Renames or copies are not permitted")
-          if re.search(rb"^(new file mode|old mode|new mode|deleted file mode|index [0-9a-f]+\.\.[0-9a-f]+) (120000|160000)", data, re.M):
-              sys.exit("Symlinks and gitlinks are forbidden")
-          if re.search(rb"^(GIT binary patch|Binary files |rename (from|to) |copy (from|to) |literal [0-9]+)", data, re.M):
-              sys.exit("Binary patches, renames and copies are forbidden")
-          if re.search(rb"^\+[^+].*(BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,})", data, re.M):
-              sys.exit("Possible credential in candidate patch")
-          PY
-          git apply --check "$patch"
-          git -c core.hooksPath=/dev/null apply "$patch"
-          git add -N -- .
-          git diff --name-only -z | python3 -c '
-          import sys
-          paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\0") if p]
-          assert paths and len(paths) <= 60
-          blocked = (".github/", "supabase/", ".env", "vercel.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "scripts/release", "scripts/deploy")
-          for p in paths:
-              assert not p.startswith(blocked), f"Protected path: {p}"
-              assert not any(x in p.lower() for x in ("secret", "credential", ".pem", ".key")), f"Sensitive path: {p}"
-          '
-          git diff --check
-          branch="codex/candidate-$RUN_ID"
-          git switch -c "$branch"
-          git add -A -- .
-          git diff --cached --name-only -z | python3 -c '
-          import sys
-          paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\0") if p]
-          assert paths and len(paths) <= 60
-          blocked = (".github/", "supabase/", ".env", "vercel.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "scripts/release", "scripts/deploy")
-          for p in paths:
-              assert not p.startswith(blocked), f"Protected staged path: {p}"
-              assert not any(x in p.lower() for x in ("secret", "credential", ".pem", ".key")), f"Sensitive staged path: {p}"
-          '
-          git diff --cached --check
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "chore: Codex candidate from run $RUN_ID"
-          gh auth setup-git
-          git push "https://github.com/$REPO.git" "HEAD:refs/heads/$branch"
-          gh pr create --repo "$REPO" --base main --head "$branch" --draft \
-            --title "Codex candidate: run $RUN_ID" \
-            --body "API-funded Codex candidate from workflow run $RUN_ID, base $BASE_SHA. Untrusted generated changes: require independent code/security review, required CI, and explicit owner authorization before merge. No production authorization."
+          python3 -I ../policy/scripts/codex_candidate.py receive
+          git -c core.hooksPath=/dev/null -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "chore: Codex candidate from run $GITHUB_RUN_ID"
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+      - name: Publish only a fresh candidate branch and draft
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$BASE_SHA"
+          branch="codex/candidate-$GITHUB_RUN_ID"
+          git -c core.hooksPath=/dev/null -c credential.helper= -c credential.helper='!gh auth git-credential' \
+            push --force-with-lease="refs/heads/$branch:" origin "HEAD:refs/heads/$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --draft \
+            --title "Codex candidate from run $GITHUB_RUN_ID" \
+            --body "Generated from main $BASE_SHA under policy $GITHUB_SHA. Requires independent review, passing CI and separate owner approval. No production authorization."
