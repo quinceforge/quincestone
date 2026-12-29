@@ -13,12 +13,12 @@ describe("assessment conversion without live submission",()=>{
     const advance=()=>fireEvent.click(screen.getByRole("button",{name:/Continue/}));
     const fill=(value:string)=>fireEvent.change(screen.getByRole("textbox"),{target:{value}});
     fill("F");
-    expect((screen.getByRole("button",{name:/Continue/}) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button",{name:/Continue/})).toHaveProperty("disabled",true);
     fill("Fixture user");advance();
     fill("fixture@example.invalid");advance();
     fill("Fixture organization");advance();
     fill("invalid");
-    expect((screen.getByRole("button",{name:/Continue/}) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button",{name:/Continue/})).toHaveProperty("disabled",true);
     fill("https://example.invalid");advance();
     for(const option of ["We do not have a website yet.","Referrals / word of mouth","Response time is too slow."]){
       fireEvent.click(screen.getByRole("button",{name:(name)=>name.startsWith(option)}));advance();
@@ -27,7 +27,7 @@ describe("assessment conversion without live submission",()=>{
     fill("More useful customer enquiries");
     fireEvent.click(screen.getByRole("button",{name:/Send for human review/}));
     await waitFor(()=>expect(screen.getByRole("alert").textContent).toContain("Receipt not confirmed."));
-    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("More useful customer enquiries");
+    expect(screen.getByRole("textbox")).toHaveProperty("value","More useful customer enquiries");
     expect(screen.getByRole("link",{name:"Email Quincestone"}).getAttribute("href")).toBe("mailto:hello@quincestone.com");
     expect(fixture.submit).toHaveBeenCalledTimes(1);
     expect(fixture.submit).toHaveBeenCalledWith("assessment_requests",expect.objectContaining({assessment:expect.objectContaining({version:1,answers:expect.objectContaining({outcome:"More useful customer enquiries"}),report:expect.objectContaining({status:"human_review"})})}));
