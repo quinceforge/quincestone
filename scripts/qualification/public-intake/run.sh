@@ -12,4 +12,4 @@ chmod 700 "$lab"
 export PGHOST="$lab" PGDATABASE=qs_intake_fixture PGOPTIONS="-c qs.intake_lab=synthetic-only"
 "$bindir/createdb" qs_intake_fixture
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-"$bindir/psql" -X -v ON_ERROR_STOP=1 -f "$here/fixture.sql" -f "$here/candidate.sql" -f "$here/verify.sql"
+"$bindir/psql" -X -v ON_ERROR_STOP=1 -f "$here/fixture.sql" -f "$here/candidate.sql" -f "$here/verify.sql" -f "$here/review.sql"

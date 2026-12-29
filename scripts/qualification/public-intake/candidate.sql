@@ -24,7 +24,7 @@ CREATE TABLE public.public_intake_lab_receipts (
 ALTER TABLE public.public_intake_lab_receipts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.public_intake_lab_receipts FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT (request_id,kind,fingerprint), INSERT (request_id,kind,fingerprint) ON public.public_intake_lab_receipts TO service_role;
-CREATE FUNCTION public.public_intake_lab(request_id uuid, submission_kind text, payload jsonb) RETURNS uuid
+CREATE FUNCTION public.submit_public_intake_v2(request_id uuid, submission_kind text, payload jsonb) RETURNS uuid
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
 DECLARE
   n text; e text; c text; w text; m text; reason text;
@@ -74,7 +74,7 @@ BEGIN
   INSERT INTO public.public_intake_lab_receipts(request_id,kind,fingerprint)
     VALUES (request_id,submission_kind,digest) ON CONFLICT ON CONSTRAINT public_intake_lab_receipts_pkey DO NOTHING;
   IF NOT FOUND THEN
-    SELECT r.kind,r.fingerprint INTO prior FROM public.public_intake_lab_receipts r WHERE r.request_id=public_intake_lab.request_id;
+    SELECT r.kind,r.fingerprint INTO prior FROM public.public_intake_lab_receipts r WHERE r.request_id=submit_public_intake_v2.request_id;
     IF prior.kind IS DISTINCT FROM submission_kind OR prior.fingerprint IS DISTINCT FROM digest THEN
       RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='request conflict';
     END IF;
@@ -89,6 +89,27 @@ BEGIN
   END IF;
   RETURN request_id;
 END $$;
-REVOKE ALL ON FUNCTION public.public_intake_lab(uuid,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.public_intake_lab(uuid,text,jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.submit_public_intake_v2(uuid,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.submit_public_intake_v2(uuid,text,jsonb) TO service_role;
+CREATE TABLE public.public_intake_lab_quota (
+  bucket text NOT NULL, window_start timestamptz NOT NULL, used integer NOT NULL CHECK (used BETWEEN 1 AND 60),
+  PRIMARY KEY(bucket,window_start)
+);
+ALTER TABLE public.public_intake_lab_quota ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.public_intake_lab_quota FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT(bucket,window_start,used),INSERT(bucket,window_start,used),UPDATE(used) ON public.public_intake_lab_quota TO service_role;
+CREATE FUNCTION public.consume_public_intake_quota(target_fingerprint text) RETURNS boolean
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE accepted integer;
+BEGIN
+  IF target_fingerprint IS NULL OR target_fingerprint !~ '^[a-f0-9]{64}$' THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='invalid quota'; END IF;
+  INSERT INTO public.public_intake_lab_quota AS q(bucket,window_start,used) VALUES ('global',date_trunc('minute',now()),1)
+    ON CONFLICT(bucket,window_start) DO UPDATE SET used=q.used+1 WHERE q.used<60 RETURNING used INTO accepted;
+  IF NOT FOUND THEN RETURN false; END IF;
+  INSERT INTO public.public_intake_lab_quota AS q(bucket,window_start,used) VALUES (target_fingerprint,date_trunc('hour',now()),1)
+    ON CONFLICT(bucket,window_start) DO UPDATE SET used=q.used+1 WHERE q.used<5 RETURNING used INTO accepted;
+  RETURN FOUND;
+END $$;
+REVOKE ALL ON FUNCTION public.consume_public_intake_quota(text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.consume_public_intake_quota(text) TO service_role;
 COMMIT;

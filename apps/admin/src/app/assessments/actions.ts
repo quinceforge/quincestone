@@ -16,11 +16,11 @@ async function createClient() {
 }
 
 export async function decideAssessment(formData: FormData) {
-  await requirePlatformRole("operator");
+  await requirePlatformRole("admin");
   const id = String(formData.get("assessment_id") || "");
   const decision = String(formData.get("decision") || "");
   const notes = String(formData.get("notes") || "");
-  if (!id || !["approved", "changes_requested", "rejected"].includes(decision)) throw new Error("Invalid assessment decision.");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || notes.length > 4000 || !["approved", "changes_requested", "rejected"].includes(decision)) throw new Error("Invalid assessment decision.");
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_assessment_review", {

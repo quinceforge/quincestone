@@ -268,7 +268,8 @@ try {
     });
     await record(width+" contact client validation",async()=>{
       await page.goto("http://127.0.0.1:4173/contact");
-      await page.getByRole("button",{name:"Send enquiry",exact:true}).click();
+      assert.ok(await page.getByRole("button",{name:"Send enquiry",exact:true}).isDisabled(),"Missing verification must prevent submission");
+      await page.locator("form.lead-form").dispatchEvent("submit");
       await page.getByRole("alert").first().waitFor();
       assert.equal(await page.getByRole("alert").count(),3);
       assert.equal(await page.locator('[aria-invalid="true"]').count(),3);

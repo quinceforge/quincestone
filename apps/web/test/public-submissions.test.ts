@@ -1,40 +1,48 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-const fixture = vi.hoisted(() => ({ rpc: vi.fn(), configured:true }));
-vi.mock("../src/lib/supabase",()=>({get isSupabaseConfigured(){return fixture.configured;},supabase:{rpc:fixture.rpc}}));
-import { submit } from "../src/lib/submissions";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSubmissionAttempt, submit } from "../src/lib/submissions";
+const network=vi.fn();
 const payload={name:"Fixture",email:"fixture@example.invalid",company_site:""};
 const reference="cf8a7b61-947b-46f2-ba35-c3a894114770";
-
+const submitFixture=(kind:"contact_messages"|"assessment_requests"|"implementation_applications"="contact_messages")=>submit(kind,payload,"fixture-challenge",reference);
 describe("public submission transport (isolated fixture, no hosted requests)",()=>{
-  beforeEach(()=>{fixture.rpc.mockReset();fixture.configured=true;});
-  it("accepts only a confirmed UUID reference",async()=>{
-    fixture.rpc.mockResolvedValue({data:reference,error:null});
-    expect(await submit("contact_messages",payload)).toEqual({ok:true,reference});
-    expect(fixture.rpc).toHaveBeenCalledWith("submit_public_form",{submission_kind:"contact_messages",payload});
+  beforeEach(()=>{network.mockReset();vi.stubGlobal("fetch",network);});
+  afterEach(()=>vi.unstubAllGlobals());
+  it("accepts only the exact submitted UUID receipt",async()=>{
+    network.mockResolvedValue({ok:true,status:200,json:async()=>({reference})});
+    expect(await submitFixture()).toEqual({ok:true,reference});
+    expect(network).toHaveBeenCalledWith("/api/public-intake",expect.objectContaining({method:"POST",body:JSON.stringify({kind:"contact_messages",payload,challenge:"fixture-challenge",requestId:reference})}));
   });
-  it.each([null,undefined,"","undefined","not-a-reference",42,{}])("does not claim success for %s",async(data)=>{
-    fixture.rpc.mockResolvedValue({data,error:null});
-    expect(await submit("implementation_applications",payload)).toMatchObject({ok:false,reason:"unconfirmed"});
+  it.each([null,undefined,"","undefined","not-a-reference",42,{}])("does not claim success for %s",async(value)=>{
+    network.mockResolvedValue({ok:true,status:200,json:async()=>({reference:value})});
+    expect(await submitFixture()).toMatchObject({ok:false,reason:"unconfirmed"});
   });
-  it.each(["PGRST202","42883"])("reports unavailable endpoint without direct writes (%s)",async(code)=>{
-    fixture.rpc.mockResolvedValue({data:null,error:{code}});
-    expect(await submit("assessment_requests",payload)).toMatchObject({ok:false,reason:"not_configured"});
-    expect(fixture.rpc).toHaveBeenCalledTimes(1);
+  it("reports unavailable configuration",async()=>{
+    network.mockResolvedValue({ok:false,status:503,json:async()=>({code:"unavailable"})});
+    expect(await submitFixture()).toMatchObject({ok:false,reason:"not_configured"});
   });
-  it("retains an uncertain result after a transport exception; never automatically retries",async()=>{
-    fixture.rpc.mockRejectedValue(new Error("network disconnected"));
-    expect(await submit("contact_messages",payload)).toMatchObject({ok:false,reason:"unconfirmed"});
-    expect(fixture.rpc).toHaveBeenCalledTimes(1);
-  });
-  it("does not call the network for missing configuration",async()=>{
-    fixture.configured=false;
+  it("does not call the network without verification",async()=>{
     expect(await submit("contact_messages",payload)).toMatchObject({ok:false,reason:"not_configured"});
-    expect(fixture.rpc).not.toHaveBeenCalled();
+    expect(network).not.toHaveBeenCalled();
   });
-  it("passes structured assessment data rather than a serialized JSON string",async()=>{
+  it.each([400,403,429])("handles explicit rejection %s",async(status)=>{
+    network.mockResolvedValue({ok:false,status,json:async()=>({code:"rejected"})});
+    expect(await submitFixture()).toMatchObject({ok:false,reason:"failed"});
+  });
+  it("does not auto-retry uncertain network outcomes",async()=>{
+    network.mockRejectedValue(new Error("network disconnected"));
+    expect(await submitFixture()).toMatchObject({ok:false,reason:"unconfirmed"});
+    expect(network).toHaveBeenCalledTimes(1);
+  });
+  it("retains an identical in-memory request key and changes it for changed data",()=>{
+    const attempt=createSubmissionAttempt();
+    const first=attempt("contact_messages",payload);
+    expect(attempt("contact_messages",payload)).toBe(first);
+    expect(attempt("contact_messages",{...payload,name:"New fixture"})).not.toBe(first);
+  });
+  it("passes nested assessment payload",async()=>{
     const assessment={version:1,answers:{outcome:"clearer enquiry routing"},report:{status:"human_review",score:20,flags:[],priority:"foundational",recommendation:"Review intake"}};
-    fixture.rpc.mockResolvedValue({data:reference,error:null});
-    await submit("assessment_requests",{...payload,assessment});
-    expect(fixture.rpc).toHaveBeenCalledWith("submit_public_form",{submission_kind:"assessment_requests",payload:{...payload,assessment}});
+    network.mockResolvedValue({ok:true,status:200,json:async()=>({reference})});
+    await submit("assessment_requests",{...payload,assessment},"fixture-challenge",reference);
+    expect(JSON.parse(network.mock.calls[0][1].body).payload.assessment).toEqual(assessment);
   });
 });
