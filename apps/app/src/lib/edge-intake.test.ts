@@ -189,6 +189,17 @@ describe("Edge recoverable intake pipeline", () => {
     await expect(runEdgePipeline(f.input)).rejects.toMatchObject({ status: 404, code: "installation_unavailable" });
     expect(f.called()).not.toContain("edge_intake_fail");
   });
+  it.each([
+    { state: "processing", trace_id: "qn_int-1", duplicate: false },
+    { state: "processed", trace_id: null, duplicate: false },
+    { state: "processed", trace_id: "qn_other", duplicate: false },
+    { state: "processed", trace_id: "qn_int-1", duplicate: "false" },
+  ])("never confirms a malformed completion response: %j", async (completion) => {
+    const f = fixture({ edge_intake_complete: { data: [completion], error: null } });
+    await expect(runEdgePipeline(f.input)).rejects.toThrow("INTAKE_COMPLETION_UNCONFIRMED");
+    expect(f.called()).toEqual(["edge_intake_receive", "edge_intake_claim", "edge_intake_complete", "edge_intake_fail"]);
+    expect(f.rpc.mock.calls[3][1]).toMatchObject({ target_interaction_id: "int-1", target_claim_token: "claim-1", target_retryable: true });
+  });
   it("does not release a claim it has already lost", async () => {
     const f = fixture({ edge_intake_complete: { data: null, error: { code: "QE423" } } });
     await expect(runEdgePipeline(f.input)).rejects.toMatchObject({ status: 409, code: "interaction_in_progress" });
