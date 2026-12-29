@@ -20,14 +20,30 @@ REVOKE ALL ON FUNCTION private.record_platform_audit(uuid,text,text,text,jsonb) 
 GRANT EXECUTE ON FUNCTION private.record_platform_audit(uuid,text,text,text,jsonb) TO authenticated;
 
 CREATE FUNCTION public.decide_assessment_review(target_assessment uuid,target_decision text,target_notes text DEFAULT NULL,target_report jsonb DEFAULT NULL) RETURNS public.assessment_requests LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE actor uuid:=auth.uid(); row_data public.assessment_requests%ROWTYPE;
+DECLARE actor uuid:=auth.uid(); row_data public.assessment_requests%ROWTYPE; field text; next_report jsonb:='{}'::jsonb;
 BEGIN
-  IF actor IS NULL OR NOT private.is_platform_admin(actor) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='administrator required'; END IF;
-  IF target_assessment IS NULL OR target_decision IS NULL OR target_decision NOT IN ('approved','changes_requested','rejected') OR char_length(coalesce(target_notes,''))>4000 OR (target_report IS NOT NULL AND (jsonb_typeof(target_report)<>'object' OR octet_length(target_report::text)>20000)) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='invalid decision'; END IF;
+  -- Preserve the stricter administrator boundary and lock authority until commit.
+  PERFORM 1 FROM private.fixture_platform_roles WHERE user_id=actor AND role='admin' FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='administrator required'; END IF;
+  IF target_assessment IS NULL OR target_decision IS NULL OR target_decision NOT IN ('approved','changes_requested','rejected') OR char_length(btrim(coalesce(target_notes,''))) NOT BETWEEN 10 AND 4000 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='invalid decision'; END IF;
   SELECT * INTO row_data FROM public.assessment_requests WHERE id=target_assessment FOR UPDATE;
   IF NOT FOUND OR row_data.assessment_status IN ('approved','rejected') THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='assessment unavailable'; END IF;
-  UPDATE public.assessment_requests SET assessment_status=target_decision,review_notes=nullif(trim(coalesce(target_notes,'')),''),reviewed_by=actor,reviewed_at=now(),reviewed_report=coalesce(target_report,row_data.reviewed_report) WHERE id=target_assessment RETURNING * INTO row_data;
-  PERFORM private.record_platform_audit(actor,'assessment.review.'||target_decision,'assessment_request',target_assessment::text,jsonb_build_object('assessment_status',target_decision));
+  IF target_decision='approved' THEN
+    IF jsonb_typeof(target_report) IS DISTINCT FROM 'object' OR octet_length(target_report::text)>50000 OR target_report->'version' IS DISTINCT FROM '1'::jsonb OR target_report->>'status' IS DISTINCT FROM 'reviewed' THEN
+      RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='reviewed report required';
+    END IF;
+    next_report:=jsonb_build_object('version',1,'status','reviewed');
+    FOREACH field IN ARRAY ARRAY['evidence','recommendation','limitations'] LOOP
+      IF jsonb_typeof(target_report->field) IS DISTINCT FROM 'string' OR char_length(btrim(target_report->>field)) NOT BETWEEN 10 AND 4000 THEN
+        RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='substantive report fields required';
+      END IF;
+      next_report:=next_report||jsonb_build_object(field,btrim(target_report->>field));
+    END LOOP;
+  ELSIF target_report IS NOT NULL THEN
+    RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='report allowed only on approval';
+  END IF;
+  UPDATE public.assessment_requests SET assessment_status=target_decision,review_notes=btrim(target_notes),reviewed_by=actor,reviewed_at=now(),reviewed_report=next_report WHERE id=target_assessment RETURNING * INTO row_data;
+  PERFORM private.record_platform_audit(actor,'assessment.review.'||target_decision,'assessment_request',target_assessment::text,jsonb_build_object('assessment_status',target_decision,'has_reviewed_report',target_decision='approved'));
   RETURN row_data;
 END $$;
 REVOKE ALL ON FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
@@ -61,9 +77,14 @@ SELECT set_config('qs.fixture_actor','00000000-0000-4000-8000-000000000001',fals
 DO $$ DECLARE ref uuid; outrow public.assessment_requests%ROWTYPE; BEGIN
   IF public.assessment_review_authority() IS DISTINCT FROM 'admin' THEN RAISE EXCEPTION 'admin authority mismatch'; END IF;
   SELECT id INTO ref FROM public.assessment_requests;
-  outrow:=public.decide_assessment_review(ref,'approved','Fixture review');
+  BEGIN PERFORM public.decide_assessment_review(ref,'approved','Fixture review'); RAISE EXCEPTION 'approval without report'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN PERFORM public.decide_assessment_review(ref,'rejected','short'); RAISE EXCEPTION 'short note accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN PERFORM public.decide_assessment_review(ref,'approved','Fixture review','{"version":1,"status":"reviewed","evidence":"short"}'); RAISE EXCEPTION 'incomplete report accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN PERFORM public.decide_assessment_review(ref,'changes_requested','Fixture review','{}'); RAISE EXCEPTION 'non-approval report accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  outrow:=public.decide_assessment_review(ref,'approved','Fixture review','{"version":1,"status":"reviewed","evidence":"Synthetic verified evidence","recommendation":"Synthetic recommendation","limitations":"Synthetic limitations","untrusted":"discard"}');
+  IF outrow.reviewed_report->>'evidence'<>'Synthetic verified evidence' OR outrow.reviewed_report ? 'untrusted' THEN RAISE EXCEPTION 'report canonicalization failed'; END IF;
   IF outrow.assessment_status<>'approved' OR outrow.reviewed_by<>auth.uid() THEN RAISE EXCEPTION 'admin decision missing'; END IF;
-  BEGIN PERFORM public.decide_assessment_review(ref,'rejected'); RAISE EXCEPTION 'terminal decision changed'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN PERFORM public.decide_assessment_review(ref,'rejected','Fixture terminal attempt'); RAISE EXCEPTION 'terminal decision changed'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
 END $$;
 RESET ROLE;
 DO $$ BEGIN
