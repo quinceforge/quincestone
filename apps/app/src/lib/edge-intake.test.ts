@@ -65,8 +65,8 @@ describe("Edge trusted client address", () => {
 });
 
 type RpcResult = { data: unknown; error: { code?: string } | null };
-const interactionRow = { id: "int-1", customer_id: null, trace_id: "qn_int-1", status: "escalated", outcome: { status: "ready_for_review" } };
-function fixture(overrides: Partial<Record<"edge_intake_receive" | "edge_intake_receive_app" | "edge_intake_receive_customer" | "edge_intake_claim" | "edge_intake_complete", RpcResult>> = {}, failingRead?: string, policies: Array<{ id: string; effect: string; description: string; priority: number }> = []) {
+const interactionRow = { id: "int-1", customer_id: null as string | null, trace_id: "qn_int-1", status: "escalated", outcome: { status: "ready_for_review" } };
+function fixture(overrides: Partial<Record<"edge_intake_receive" | "edge_intake_receive_app" | "edge_intake_receive_customer" | "edge_intake_claim" | "edge_intake_complete", RpcResult>> = {}, failingRead?: string, policies: Array<{ id: string; effect: string; description: string; priority: number }> = [], replayRow = interactionRow) {
   const defaults: Record<string, RpcResult> = {
     edge_intake_receive: { data: [{ interaction_id: "int-1", state: "received", duplicate: false }], error: null },
     edge_intake_receive_app: { data: [{ interaction_id: "int-1", state: "received", duplicate: false }], error: null },
@@ -80,7 +80,7 @@ function fixture(overrides: Partial<Record<"edge_intake_receive" | "edge_intake_
     return ({ ...defaults, ...overrides })[fn] ?? { data: null, error: { code: "42883" } };
   });
   const read = (table: string) => table === failingRead ? { data: null, error: { message: "unavailable" } }
-    : table === "interactions" ? { data: interactionRow, error: null }
+    : table === "interactions" ? { data: replayRow, error: null }
     : table === "workspace_business_context" ? { data: null, error: null }
     : table === "policies" ? { data: policies, error: null } : { data: [], error: null };
   // Read-only query builder: any write method is absent and would throw.
@@ -260,8 +260,13 @@ describe("atomic Business customer intake pipeline", () => {
     });
   });
   it("does not process an already completed atomic customer receipt twice", async () => {
-    const f = fixture({ edge_intake_receive_customer: { data: [{ interaction_id: "int-1", state: "processed", duplicate: true, customer_id: "customer-1" }], error: null } });
-    await expect(runEdgePipeline(businessInput(f))).resolves.toMatchObject({ duplicate: true });
+    const f = fixture({ edge_intake_receive_customer: { data: [{ interaction_id: "int-1", state: "processed", duplicate: true, customer_id: "customer-1" }], error: null } }, undefined, [], { ...interactionRow, customer_id: "customer-1" });
+    await expect(runEdgePipeline(businessInput(f))).resolves.toMatchObject({ duplicate: true, interaction: { customer_id: "customer-1" } });
+    expect(f.called()).toEqual(["edge_intake_receive_customer"]);
+  });
+  it.each([null, "customer-other"])("rejects a replay with a mismatched resolved customer: %s", async (customer_id) => {
+    const f = fixture({ edge_intake_receive_customer: { data: [{ interaction_id: "int-1", state: "processed", duplicate: true, customer_id: "customer-1" }], error: null } }, undefined, [], { ...interactionRow, customer_id });
+    await expect(runEdgePipeline(businessInput(f))).rejects.toThrow("INTERACTION_LOOKUP_FAILED");
     expect(f.called()).toEqual(["edge_intake_receive_customer"]);
   });
   it.each([
