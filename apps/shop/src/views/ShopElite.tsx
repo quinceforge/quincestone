@@ -33,8 +33,13 @@ function useCatalog() {
       if (!supabase) { setError(true); setLoading(false); return; }
       const { data, error: queryError } = await supabase.from("commerce_catalog").select("*").order("slug").order("sort_order").abortSignal(controller.signal);
       if (!active) return;
-      setError(Boolean(queryError));
-      setRows((data || []) as CatalogRow[]);
+      if(queryError || !Array.isArray(data) || data.some(row=>!row || typeof row.id!=="string" || typeof row.name!=="string" || typeof row.variant_id!=="string")){
+        setError(true);
+        setRows([]);
+      }else{
+        setError(false);
+        setRows(data as CatalogRow[]);
+      }
       setLoading(false);
     })().catch(() => { if (active) { setError(true); setLoading(false); } }).finally(()=>clearTimeout(timer));
     return () => { active = false; clearTimeout(timer); controller.abort(); };
@@ -252,11 +257,13 @@ export function ShopEliteCollection({collection,search=false,saved=false}:{colle
   useEffect(()=>{ const sync=()=>setQuery(new URLSearchParams(window.location.search).get("q")||""); sync(); window.addEventListener("popstate",sync); return ()=>window.removeEventListener("popstate",sync); },[]);
   const items=state.products.filter(p=>(!saved||ids.includes(p.id)) && matchesDepartment(p.collection,dept?.id||filter)
     && query.trim().toLowerCase().split(/\s+/).every(token=>[p.name,departmentLabel(p.collection),p.description,p.content_short_description,...p.variants.map(v=>v.sku)].join(" ").toLowerCase().includes(token)));
-  const single=new Set(items.map(p=>p.variants[0]?.currency)).size<=1;
+  const single=new Set(items.flatMap(p=>p.variants.map(v=>v.currency))).size<=1;
+  const lowest=(p:Product)=>Math.min(...p.variants.map(v=>v.price_amount&&v.price_amount>0?v.price_amount:Infinity));
   if(order==="name") items.sort((a,b)=>a.name.localeCompare(b.name));
   else if(order && single) items.sort((a,b)=>{
-    const x=a.variants[0]?.price_amount,y=b.variants[0]?.price_amount;
-    return !x||!y ? Number(!x)-Number(!y) : order==="low"?x-y:y-x;
+    const x=lowest(a),y=lowest(b);
+    if(!Number.isFinite(x)||!Number.isFinite(y))return Number.isFinite(x)===Number.isFinite(y)?0:Number.isFinite(x)?-1:1;
+    return order==="low"?x-y:y-x;
   });
   return <section>{dept&&<div className="category"><img alt="" src={"/editorial/"+dept.id+".webp"}/></div>}<h1>{saved?"Saved on this device":search?"Search":dept?.label||"All products"}</h1>
     {dept && <p>{dept.description}</p>}
@@ -265,7 +272,7 @@ export function ShopEliteCollection({collection,search=false,saved=false}:{colle
       <label>Sort by<select value={!single&&order!=="name"?"":order} onChange={e=>setOrder(e.target.value)}><option value="">Collection order</option><option value="name">Name</option>{single&&<><option value="low">Price, low first</option><option value="high">Price, high first</option></>}</select></label>
       <Link to="/compare">Compare products</Link></div>
     {items.length ? <><p role="status">{items.length} {items.length===1?"product":"products"}</p><Grid items={items}/></> :
-    <><Notice {...state} empty={query||filter?"No matching products.":saved?"No saved products available.":"No products available here yet."}/>
+    <><Notice {...state} empty={!state.products.length?"No products available here yet.":query||filter?"No matching products.":saved?"No saved products available.":"No products available here yet."}/>
     {(query||filter)&&<button onClick={()=>{setQuery("");setFilter("");}}>Clear filters</button>} <Link to="/products">Browse all products</Link> · <Link to="/sourcing">Request a quote</Link></>}
     </>}
   </section>;
@@ -373,7 +380,7 @@ export function ShopBag(){
   });
   const valid=lines.every(l=>l.v?.price_amount && l.v.currency===lines[0].v?.currency)&&items.length<=50;
   const total=lines.reduce((sum,l)=>sum+(l.v?.price_amount||0)*l.item.quantity,0);
-  return <section><h1>Your bag</h1><div role="status">{message}</div>
+  return <section><h1>Your bag</h1>{(!valid||!items.length||message.startsWith("Checkout cancelled"))&&<div role="status">{message}</div>}
     {!items.length?<p>Your bag is empty.</p>:<div className="pair"><div>{lines.map(({p,v,item})=><article className="line" key={item.variantId}>
       {p&&<Link to={"/product/"+p.slug}><Photo p={p}/>{p.name}</Link>}
       <p>{v?.price_amount?v.sku+" · "+money(v.price_amount,v.currency):"Unavailable — remove to continue"}</p>
@@ -402,6 +409,6 @@ export function ShopBag(){
       {["email","name","line1","line2","city","state","postal_code","country"].map((key,i)=><label key={key}>{["Email","Full name","Delivery address","Apartment (optional)","City","State or region (optional)","Postal code (optional)","Country code (two letters)"][i]}
       <input name={key} type={i===0?"email":"text"} autoComplete={["email","name","address-line1","address-line2","address-level2","address-level1","postal-code","country"][i]} maxLength={[254,120,200,200,120,120,32,2][i]} pattern={i===7?"[A-Za-z]{2}":undefined} required={![3,5,6].includes(i)}/></label>)}
       <button className="action" disabled={busy}>{busy?"Opening checkout…":"Continue to secure checkout"}</button>
-      {message&&<p role="alert">{message} <button type="button" onClick={()=>location.reload()}>Refresh bag</button></p>}</form>}</div>}
+      {message&&!message.startsWith("Checkout cancelled")&&<p role="alert">{message} <button type="button" onClick={()=>location.reload()}>Refresh bag</button></p>}</form>}</div>}
     <Link to="/products">Continue shopping</Link></section>;
 }
