@@ -22,6 +22,18 @@ describe("QS-PROD-015 Corporate acceptance",()=>{
       expect(createHash("sha1").update("blob "+buf.length+"\0").update(buf).digest("hex")).toBe(sha);
     }
   });
+  it("contains the bounded original concept assets without altering approved originals",()=>{
+    const assets={"institutional-motion.webp":"1e1d6930bb2f0e9c848b655847852833f6a25db7506d251294c1d25825d84820","business-workspace.webp":"f68aef9e2efcc2b59b75d6eee07383e5c741111492e0cab342e2db30b1a62959"};
+    for(const [name,sha] of Object.entries(assets)){
+      const buf=readFileSync("public/experience/"+name);
+      expect(createHash("sha256").update(buf).digest("hex")).toBe(sha);
+      expect(buf.length).toBeLessThan(100*1024);
+    }
+    render(<MemoryRouter><App/></MemoryRouter>);
+    expect(document.querySelector('img[src="/experience/institutional-motion.webp"]')).toBeTruthy();
+    const directory=screen.getByText("Browse by department").closest("div")!;
+    for(const department of ["Drive","Home","Pet","Travel","Work"])expect(within(directory).getByText(department)).toBeTruthy();
+  });
   it("exposes all four navigation groups and the full search catalogue, not an account menu",()=>{
     render(<MemoryRouter><App/></MemoryRouter>);
     expect(screen.getAllByRole("region",{name:"Technology for a world in motion."})).toHaveLength(1);

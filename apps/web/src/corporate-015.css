@@ -1,16 +1,6 @@
 /* Corporate-only editorial layer. Existing QVS tokens remain the authority. */
 .corporate-shell .qs015-hero-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(24px,5vw,80px);align-items:center}
-.corporate-shell .qs015-hero-art{aspect-ratio:1;position:relative;isolation:isolate;overflow:hidden;border:1px solid #383b40;background:radial-gradient(ellipse at 80% 12%,#4d5054,#101113 60%);min-width:0}
-.qs015-hero-art i{position:absolute;inset:12% 13%;border:1px solid #888c91;transform:skewY(-22deg);background:linear-gradient(135deg,#202327,#c2c5c7 48%,#25272b 49%,#575b63);box-shadow:0 18px 42px #0007}
-.qs015-hero-art i:nth-child(2){inset:25% 8% 32% 36%;transform:skewY(18deg);background:linear-gradient(130deg,#25282b,#909498)}
-.qs015-hero-art i:nth-child(3){inset:43% 34% 14% 17%;transform:skewY(-22deg);background:linear-gradient(140deg,#c6c9cb,#30343a)}
 .corporate-shell .qs-gateway-card{padding:clamp(20px,3vw,42px);min-height:0;background:var(--qs-bg-surface);border:1px solid var(--qs-border-default)}
-.qs015-product-visual{height:clamp(92px,15vw,180px);width:100%;display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:24px;background:var(--qs-bg-raised);overflow:hidden}
-.qs015-product-visual span{display:block;width:23%;height:55%;border:1px solid var(--qs-border-default);background:linear-gradient(145deg,#72777c,#25272a)}
-.qs015-product-business .qs015-product-visual span:first-child{height:70%;width:44%}
-.qs015-product-edge .qs015-product-visual span:nth-child(2){height:75%;background:linear-gradient(145deg,#ccd1d4,#4a4e53)}
-.qs015-product-shop .qs015-product-visual span{border-radius:50% 50% 10% 10%;height:65%}
-.qs015-product-deals .qs015-product-visual span{height:52%;transform:rotate(-10deg)}
 .qs-gateway-card small{color:var(--qs-text-secondary);margin-bottom:1rem}
 .qs015-service-list div,.qs015-flow li{padding:1rem 0;border-bottom:1px solid var(--qs-border-default);font-weight:600}
 .qs015-flow{margin:0;list-style-position:inside;padding:0}
@@ -45,8 +35,7 @@
 .corporate-shell .corporate-content-hero{background:var(--qs-bg-surface);border-bottom:1px solid var(--qs-border-default)}
 .corporate-shell .corporate-content-card .signal{display:none}
 .corporate-shell .form-page .qs015-editorial{padding-inline:0}
-@media(max-width:700px){.corporate-shell .qs015-hero-grid,.qs015-editorial-grid{grid-template-columns:minmax(0,1fr)}.corporate-shell .qs015-hero-art{aspect-ratio:1.7}.corporate-shell .detail-page:is(.detail-page--edge,.detail-page--deal,.detail-page--opportunities)>.detail-hero{min-height:0;padding-block:4.5rem;background-position:58% center}.corporate-shell .qs015-related{gap:8px}}
-@media(prefers-reduced-motion:reduce){.corporate-shell .qs015-hero-art *{animation:none;transition:none}}
+@media(max-width:700px){.corporate-shell .qs015-hero-grid,.qs015-editorial-grid{grid-template-columns:minmax(0,1fr)}.corporate-shell .detail-page:is(.detail-page--edge,.detail-page--deal,.detail-page--opportunities)>.detail-hero{min-height:0;padding-block:4.5rem;background-position:58% center}.corporate-shell .qs015-related{gap:8px}}
 
 .corporate-shell .legal-page .qs015-editorial{padding-inline:0;border-bottom:1px solid var(--qs-border-default)}
 .corporate-shell .qs015-mobile-group [hidden]{display:none!important}
@@ -87,4 +76,37 @@
   .corporate-shell .qs-gateway-hero{padding-block:clamp(3rem,9vw,4rem)}
   .corporate-shell .qs-gateway h1{margin-top:0;font-size:clamp(2.35rem,10vw,3.35rem)}
   .corporate-shell .qs-gateway-section{padding-block:3rem}
+}
+
+/* QS-PROD-015.2 — editorial photography and differentiated commerce paths. */
+.corporate-shell .qs-gateway-hero{position:relative;isolation:isolate;overflow:hidden;background:#101113;padding-block:0}
+.corporate-shell .qs015-hero-grid{display:grid;grid-template-columns:minmax(0,1fr);min-height:clamp(540px,54vw,760px);align-content:center;gap:0}
+.corporate-shell .qs015-hero-copy{position:relative;z-index:1;max-width:56%;padding-block:clamp(64px,9vw,132px)}
+.corporate-shell .qs015-hero-copy .qs-gateway-lede{max-width:48ch}
+.corporate-shell .qs015-hero-image{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.corporate-shell .qs015-hero-image img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.corporate-shell .qs015-hero-image::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#101113 0%,#101113f5 20%,#101113d9 38%,#10111333 67%,transparent 100%)}
+.corporate-shell .qs015-product-photo,.corporate-shell .qs015-shop-directory{width:100%;aspect-ratio:2.25;overflow:hidden;margin-bottom:clamp(18px,3vw,30px);background:var(--qs-bg-raised)}
+.corporate-shell .qs015-product-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.corporate-shell .qs015-shop-directory{display:flex;flex-direction:column;justify-content:center;padding:clamp(12px,2vw,26px);gap:8px;aspect-ratio:auto;min-height:clamp(110px,12vw,200px)}
+.corporate-shell .qs015-shop-directory p{margin:0;color:var(--qs-text-secondary);font-size:var(--qs-text-small, .875rem)}
+.corporate-shell .qs015-shop-directory ul{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:0;font-size:clamp(1.1rem,2vw,1.6rem);line-height:1.5;color:var(--qs-text-primary)}
+.corporate-shell .qs015-service-list strong{display:block;font-weight:var(--qs-weight-medium)}
+.corporate-shell .qs015-service-list p{margin:6px 0 0;color:var(--qs-text-secondary);font-size:var(--qs-text-body)}
+.corporate-shell .qs015-business-photo{margin:clamp(32px,5vw,64px) 0 0}
+.corporate-shell .qs015-business-photo img{display:block;width:100%;height:auto;aspect-ratio:2.6;object-fit:cover;object-position:center}
+.corporate-shell .qs015-business-photo figcaption{color:var(--qs-text-secondary);font-size:.8rem;margin-top:.65rem}
+.corporate-shell .qs015-practical-brief .qs015-scenario-label{font-size:.85rem;font-weight:var(--qs-weight-medium);margin:0 0 8px}
+.corporate-shell .qs015-practical-brief .qs015-related{border-top:1px solid var(--qs-border-default);padding-top:var(--qs-space-4)}
+.corporate-shell .qs015-practical-brief .qs015-related>span{width:100%;font-size:.85rem;color:var(--qs-text-secondary)}
+@media(max-width:900px){
+  .corporate-shell .qs015-hero-copy{max-width:68%}
+}
+@media(max-width:700px){
+  .corporate-shell .qs015-hero-grid{min-height:0;display:flex;flex-direction:column;align-items:stretch;width:100%;max-width:none}
+  .corporate-shell .qs015-hero-copy{max-width:none;padding:clamp(48px,9vw,68px) 20px 28px}
+  .corporate-shell .qs015-hero-image{position:relative;inset:auto;z-index:0;aspect-ratio:1.78}
+  .corporate-shell .qs015-hero-image::after{background:linear-gradient(180deg,#101113 0%,transparent 28%)}
+  .corporate-shell .qs015-hero-image img{object-position:65% center}
+  .corporate-shell .qs015-business-photo img{aspect-ratio:1.65}
 }

@@ -75,7 +75,7 @@ export function BusinessPage() {
   }
 
   return <div className="business-page">
-    <section className="business-hero"><p className="eyebrow">QUINCESTONE FOR BUSINESS</p><h1>Your website should do more than receive people.</h1><p className="lede">Turn the public front door into an operating path: understand the request, collect the right context, apply knowledge and policy, route work, and preserve human judgment where it matters.</p><div className="actions"><Link className="button" to="/assessment">Request a business assessment</Link><a className="text-link" href="https://app.quincestone.com">Open Business workspace →</a></div></section>
+    <section className="business-hero"><p className="eyebrow">QUINCESTONE FOR BUSINESS</p><h1>Your website should do more than receive people.</h1><p className="lede">Turn the public front door into an operating path: understand the request, collect the right context, apply knowledge and policy, route work, and preserve human judgment where it matters.</p><div className="actions"><Link className="button" to="/assessment">Request a business assessment</Link><a className="text-link" href="https://app.quincestone.com">Open Business workspace →</a></div><figure className="qs015-business-photo"><img src="/experience/business-workspace.webp" width={1672} height={941} alt="" decoding="async"/><figcaption>Concept illustration of a digital workspace.</figcaption></figure></section>
 
     <section className="business-demo" aria-labelledby="business-demo-title">
       <header><div><p className="eyebrow">SYSTEM IN MOTION</p><h2 id="business-demo-title">A request enters. Something happens next.</h2></div><p className="business-demo__truth">Interactive demonstration — no live customer activity is represented.</p></header>

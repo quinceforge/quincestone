@@ -38,7 +38,7 @@ describe("Quincestone application", () => {
   it("renders the new institutional homepage and direct product pathways", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
     expect(screen.getByRole("heading", { level: 1, name: "Technology for a world in motion." })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Different needs. One connected company." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Find the right way forward." })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Visit the Shop/ }).getAttribute("href")).toBe("https://shop.quincestone.com");
     expect(screen.getByRole("link", { name: "Explore Quincestone" }).getAttribute("href")).toBe("/platform");
   });
