@@ -118,8 +118,19 @@ jobs:
           branch="codex/candidate-$RUN_ID"
           git switch -c "$branch"
           git add -A
+          git diff --cached --name-only -z | python3 -c '
+          import sys
+          paths = [p.decode() for p in sys.stdin.buffer.read().split(b"\\0") if p]
+          assert paths and len(paths) <= 60
+          blocked = (".github/", "supabase/", ".env", "vercel.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "scripts/release", "scripts/deploy")
+          for p in paths:
+              assert not p.startswith(blocked), f"Protected staged path: {p}"
+              assert not any(x in p.lower() for x in ("secret", "credential", ".pem", ".key")), f"Sensitive staged path: {p}"
+          '
+          git diff --cached --check
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "chore: Codex candidate from run $RUN_ID"
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push "https://github.com/$REPO.git" "HEAD:refs/heads/$branch"
+          gh auth setup-git
+          git push "https://github.com/$REPO.git" "HEAD:refs/heads/$branch"
           gh pr create --repo "$REPO" --base main --head "$branch" --draft \
             --title "Codex candidate: run $RUN_ID" \
             --body "API-funded Codex candidate from workflow run $RUN_ID, base $BASE_SHA. Untrusted generated changes: require independent code/security review, required CI, and explicit owner authorization before merge. No production authorization."
