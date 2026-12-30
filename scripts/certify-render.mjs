@@ -332,12 +332,12 @@ try {
       await page.getByRole("link",{name:"Discuss a commercial opportunity"}).click();
       assert.equal(new URL(page.url()).searchParams.get("topic"),"proposal");
       assert.equal(await page.getByLabel("Reason").inputValue(),"discuss-implementation");
-      assert.ok(await page.getByRole("heading",{name:"Commercial proposal"}).isVisible());
+      await page.getByRole("heading",{name:"Commercial proposal"}).waitFor({state:"visible"});
       await page.goto(base+"/opportunities");
       for(const [label,topic,title] of [["Discuss product sourcing","sourcing","Product sourcing enquiry"],["Discuss a partnership","partnership","Partnership enquiry"]]){
         await page.getByRole("link",{name:new RegExp(label)}).click();
         assert.equal(new URL(page.url()).searchParams.get("topic"),topic);
-        assert.ok(await page.getByRole("heading",{name:title}).isVisible());
+        await page.getByRole("heading",{name:title}).waitFor({state:"visible"});
         assert.ok(await page.getByRole("button",{name:"Send enquiry"}).isDisabled());
         await page.goto(base+"/opportunities");
       }
@@ -347,7 +347,7 @@ try {
       await page.goto(base+"/demo/experience");
       await page.getByRole("link",{name:"Open operations desk"}).click();
       assert.equal(new URL(page.url()).pathname,"/demo/operations");
-      assert.ok(await page.getByRole("heading",{name:"No runtime traces yet."}).isVisible());
+      await page.getByRole("heading",{name:"No runtime traces yet."}).waitFor({state:"visible"});
       await page.getByRole("link",{name:"Start an assessment"}).click();
       assert.equal(new URL(page.url()).pathname,"/assessment");
       await page.goto(base+"/product-discovery");
