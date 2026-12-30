@@ -286,6 +286,46 @@ try {
       await capture(page,width+"-contact-errors");
       return {blankSubmissionBlocked:true,associatedErrors:3,liveSubmission:false};
     });
+    await record(width+" Corporate conversion navigation",async()=>{
+      const base="http://127.0.0.1:4173";
+      await page.goto(base+"/platform");
+      await page.locator(".qs043-directory").getByRole("link",{name:/Build/}).click();
+      assert.equal(new URL(page.url()).pathname,"/build");
+      await page.locator(".qs043-editorial-next").getByRole("link",{name:"Request an implementation review"}).click();
+      assert.equal(new URL(page.url()).pathname,"/apply");
+      assert.ok(await page.getByRole("button",{name:"Send for implementation review"}).isDisabled());
+      await page.getByRole("link",{name:/Not sure about your requirements/}).click();
+      assert.equal(new URL(page.url()).pathname,"/assessment");
+      await page.goto(base+"/industries");
+      await page.locator(".qs043-directory").getByRole("link",{name:/Dental/}).click();
+      assert.equal(new URL(page.url()).pathname,"/industries/dental");
+      await page.locator(".qs043-editorial-next").getByRole("link",{name:"Discuss your business needs"}).click();
+      assert.equal(new URL(page.url()).pathname,"/assessment");
+      await page.goto(base+"/pricing");
+      await page.getByRole("link",{name:"Request an implementation review"}).click();
+      assert.equal(new URL(page.url()).pathname,"/apply");
+      const locations={};
+      for(const [path,selector] of [["/business",".business-hero .actions .button"],["/contact",".lead-form input[name=name]"],["/demo/experience","#demo-message"]]){
+        await page.goto(base+path);
+        const target=page.locator(selector).first();
+        await target.waitFor({state:"visible"});
+        const box=await target.boundingBox();
+        locations[path]={top:Math.round(box.y),bottom:Math.round(box.y+box.height),viewport:height};
+      }
+      if([375,1440].includes(width)){
+        assert.ok(locations["/business"].bottom<=height,"Business CTA below initial viewport");
+        assert.ok(locations["/contact"].top<height,"Contact form starts below initial viewport");
+        assert.ok(locations["/demo/experience"].top<height,"Demo input starts below initial viewport");
+      }
+      await page.goto(base+"/product-discovery");
+      for(const option of ["A clearer buying journey","Checkout or transaction","High-risk decisions"]){
+        await page.getByRole("button",{name:new RegExp(option)}).click();
+      }
+      await page.getByRole("link",{name:"Turn this into an assessment"}).click();
+      assert.equal(new URL(page.url()).pathname,"/assessment");
+      await capture(page,width+"-conversion-assessment");
+      return {platform:true,industry:true,pricing:true,discovery:true,firstFold:locations,liveSubmission:false};
+    });
     // Auth is deliberately network-isolated; runtime service behavior has its own gate.
     await record(width+" Corporate JavaScript errors",async()=>{ assert.deepEqual(errors,[]); return { errors }; });
     await context.close();

@@ -9,6 +9,7 @@ export function CorporateEditorial({page}:{page:string}) {
   const company=page==="research"||page==="careers";
   const industry=page.startsWith("industries");
   const lifecycle=["platform","discover","build","operate","scale","process"].includes(page);
+  const conversion = company ? {to:"/contact",label:"Contact Quincestone"} : industry ? {to:"/assessment",label:"Discuss your business needs"} : {to:"/apply",label:"Request an implementation review"};
   const next=searchDestinations.find(item=>item.to===guide.next);
   return <section className={`qs015-editorial qs015-practical-brief qs015-brief--${company?"company":industry?"industry":lifecycle?"lifecycle":"capability"}`} aria-label="Practical context">
     <div className="qs015-editorial-grid">
@@ -17,5 +18,6 @@ export function CorporateEditorial({page}:{page:string}) {
     </div>
     <div className="qs015-decision-guide"><div><h3>{guide.question}</h3><p>{guide.context}</p></div>{next&&<Link className="text-link" to={next.to}>{next.label} →</Link>}</div>
     <nav className="qs015-related" aria-label="Related pages"><span>Continue exploring</span>{data.related.filter(to=>to!==guide.next).map(to=><Link key={to} to={to}>{searchDestinations.find(item=>item.to===to)?.label??to} →</Link>)}</nav>
+    {guide.next!==conversion.to && <div className="qs043-editorial-next"><Link className="button" to={conversion.to}>{conversion.label}</Link>{!company&&<p>Share your requirements for review before any implementation or commercial commitment.</p>}</div>}
   </section>;
 }

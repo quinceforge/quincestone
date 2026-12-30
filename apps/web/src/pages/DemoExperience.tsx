@@ -44,8 +44,8 @@ export function DemoExperience() {
   } : {};
 
   return <section className="demo-page">
-    <div className="demo-notice"><strong>Demonstration data only.</strong> Northstone Roofing is fictional. This runtime demonstrates governed intelligence; it does not create real appointments, payments, messages, or operational actions.</div>
-    <div className="demo-head"><div><p className="eyebrow">NORTHSTONE ROOFING / PRODUCT DEMONSTRATION</p><h1>See demand become a governed decision.</h1><p className="lede">Explore a fictional roofing service request. Use a sample or enter a non-sensitive example to see how observed facts, qualification, policy and a proposed next step are represented. Do not enter real customer or confidential information.</p></div><span className="status-pill">DEMO / SANDBOX</span></div>
+    <div className="demo-notice"><strong>Demonstration data only.</strong> Northstone Roofing is fictional. No real bookings, payments, messages or operational actions.</div>
+    <div className="demo-head"><div><p className="eyebrow">NORTHSTONE ROOFING / PRODUCT DEMONSTRATION</p><h1>See demand become a governed decision.</h1><p className="lede">Try a sample or enter a fictional request. See how Quincestone represents facts, qualification, policy and the next step. Never enter real customer or confidential information.</p></div><span className="status-pill">DEMO / SANDBOX</span></div>
 
     <div className="demo-card" style={{ marginBottom: 24 }}>
       <p className="eyebrow">01 / CUSTOMER INTERACTION</p>
@@ -67,5 +67,6 @@ export function DemoExperience() {
       <div className="demo-v2__detail"><p className="eyebrow">{String(selectedStage + 1).padStart(2, "0")} / {stages[selectedStage][1]}</p><h3>{stages[selectedStage][1]}</h3><p>{stageCopy[stageKey]}</p></div>
       <div className="demo-v2__footer"><span>Governed demo trace · safe fixture tenant · browser session only</span><Link className="text-link" to="/demo/operations">Inspect the operations trace →</Link></div>
     </div>}
+    <div className="qs043-editorial-next"><Link className="button" to="/assessment">Start an assessment</Link><p>Apply the same questions to your own business through a separate, reviewed intake.</p></div>
   </section>;
 }

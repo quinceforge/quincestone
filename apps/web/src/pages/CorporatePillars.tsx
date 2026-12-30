@@ -69,7 +69,7 @@ export function CorporatePillarPage({ pillar }: { pillar: Pillar }) {
   return <div className={`pillar-page pillar-page--${pillar}`}>
     <section className="pillar-hero">
       <div className="pillar-hero__number" aria-hidden="true">{page.number}</div>
-      <div className="pillar-hero__copy"><p className="eyebrow">{page.eyebrow} / QUINCESTONE</p><h1>{page.title}</h1><p>{page.intro}</p></div>
+      <div className="pillar-hero__copy"><p className="eyebrow">{page.eyebrow} / QUINCESTONE</p><h1>{page.title}</h1><p>{page.intro}</p><div className="actions"><Link className="button" to="/assessment">Start an assessment</Link><Link className="text-link" to="/platform">Explore the operating model →</Link></div></div>
       <div className="pillar-flow" aria-label={`${page.eyebrow} operating sequence`}>{page.flow.map((item, index) => <div key={item}><span>{String(index + 1).padStart(2, "0")}</span><strong>{item}</strong>{index < page.flow.length - 1 && <i aria-hidden="true">→</i>}</div>)}</div>
     </section>
 

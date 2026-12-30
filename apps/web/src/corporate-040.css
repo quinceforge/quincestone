@@ -43,3 +43,84 @@
   align-self: end;
 }
 .corporate-shell .qs-gateway .qs015-hero-copy h1 { text-wrap: balance; }
+
+/* QS-EXPERIENCE-040.3 — distinct editorial families, compact first actions and
+   readable assisted intake. Institutional imagery and tokens remain unchanged. */
+.corporate-shell .qs-gateway .qs015-hero-copy h1 {max-width:18ch;font-size:clamp(2.6rem,5vw,5rem);line-height:1.06}
+.corporate-shell .qs015-hero-copy {max-width:62%}
+.corporate-shell .business-hero {padding-block:clamp(48px,6vw,92px)}
+.corporate-shell .business-hero h1 {max-width:19ch;font-size:clamp(2.4rem,5.7vw,5.8rem);line-height:1.04;margin-block:12px 24px}
+.corporate-shell .business-hero .actions {margin-top:24px}
+.corporate-shell .corporate-content-hero h1 {max-width:21ch;font-size:clamp(2.4rem,5.2vw,5rem);line-height:1.06}
+.corporate-shell .qs040-hero--company {padding-block:clamp(40px,5vw,72px)}
+.corporate-shell .qs040-hero--industry {background:var(--qs-bg-surface);border-bottom:1px solid var(--qs-border-default)}
+.corporate-shell .qs040-grid--capability {grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px)}
+.corporate-shell .qs040-grid--capability > article {padding-block:22px}
+.corporate-shell .qs040-grid--company {grid-template-columns:minmax(0,1fr);gap:0}
+.corporate-shell .qs040-grid--company > article {display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1.35fr);gap:24px;padding-block:24px;align-items:start}
+.corporate-shell .qs040-grid--company > article p {margin:0}
+.corporate-shell .qs040-grid--industry {background:var(--qs-bg-canvas);grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
+.corporate-shell .qs043-directory {padding:clamp(32px,5vw,64px) var(--qs-content-inset);border-block:1px solid var(--qs-border-default)}
+.corporate-shell .qs043-directory h2 {font-size:clamp(1.6rem,3vw,2.6rem);margin:0 0 24px;line-height:1.15}
+.corporate-shell .qs043-directory-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--qs-border-default)}
+.corporate-shell .qs043-directory-grid a {display:grid;grid-template-rows:auto 1fr auto;gap:12px;background:var(--qs-bg-canvas);padding:clamp(16px,2.5vw,32px);color:var(--qs-text-primary);text-decoration:none;min-width:0}
+.corporate-shell .qs043-directory-grid a:hover {background:var(--qs-bg-raised)}
+.corporate-shell .qs043-directory-grid a strong {font-size:clamp(1.1rem,2vw,1.5rem);line-height:1.25}
+.corporate-shell .qs043-directory-grid a span:not(.qs043-directory-arrow) {color:var(--qs-text-secondary);line-height:1.5}
+.corporate-shell .qs043-directory-arrow {font-size:1.4rem;justify-self:end}
+.corporate-shell .qs043-editorial-next {display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;margin-top:24px;padding-top:24px;border-top:1px solid var(--qs-border-default)}
+.corporate-shell .qs043-editorial-next p {margin:0;color:var(--qs-text-secondary);max-width:54ch;line-height:1.5}
+.corporate-shell .qs043-form-page {padding-block:clamp(32px,5vw,76px)}
+.corporate-shell .qs043-form-heading {margin-bottom:clamp(20px,3vw,40px)}
+.corporate-shell .qs043-form-heading h1 {font-size:clamp(2.35rem,4.4vw,4.5rem);line-height:1.06;max-width:22ch;margin-block:10px 16px}
+.corporate-shell .qs043-form-layout {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.75fr);gap:clamp(28px,5vw,72px);align-items:start}
+.corporate-shell .qs043-form-main {min-width:0}
+.corporate-shell .qs043-form-guide {padding:24px 0 0;border-top:1px solid var(--qs-border-default)}
+.corporate-shell .qs043-form-guide h2 {font-size:clamp(1.3rem,2.4vw,2rem);line-height:1.2;margin:0 0 14px}
+.corporate-shell .qs043-form-guide h3 {margin:24px 0 8px;font-size:1.1rem}
+.corporate-shell .qs043-form-guide p,.corporate-shell .qs043-form-safety {color:var(--qs-text-secondary);line-height:1.6}
+.corporate-shell .qs043-form-safety {margin:0 0 20px;font-size:.9rem}
+.corporate-shell .qs043-form-main .lead-form {max-width:100%;margin-top:0}
+.corporate-shell :is(.demo-page,.operations) {padding-block:clamp(26px,4vw,64px)}
+.corporate-shell :is(.demo-page,.operations) .demo-head {margin:clamp(20px,3vw,36px) 0;align-items:start}
+.corporate-shell :is(.demo-page,.operations) .demo-head h1 {font-size:clamp(2.3rem,4.8vw,4.6rem);line-height:1.08;max-width:22ch;margin-block:8px 12px}
+.corporate-shell :is(.demo-page,.operations) .demo-head .lede {max-width:64ch;line-height:1.55}
+.corporate-shell :is(.demo-page,.operations) .demo-notice {line-height:1.45}
+.corporate-shell .qs-discovery-hero {padding:0 0 clamp(24px,4vw,48px);gap:clamp(20px,4vw,60px)}
+.corporate-shell .qs-discovery-hero h1 {font-size:clamp(2.4rem,5.2vw,5rem);line-height:1.05;margin-block:8px 16px}
+.corporate-shell .legal-page {padding-block:clamp(36px,5vw,80px)}
+.corporate-shell .legal-hero {padding-bottom:clamp(24px,4vw,48px)}
+@media(max-width:900px) {
+  .corporate-shell .qs015-hero-copy {max-width:72%}
+  .corporate-shell .qs043-directory-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+  .corporate-shell .qs015-hero-copy {max-width:100%}
+  .corporate-shell .qs-gateway .qs015-hero-copy h1 {font-size:clamp(2.35rem,9vw,3.3rem);max-width:18ch}
+  .corporate-shell .business-hero h1,.corporate-shell .corporate-content-hero h1 {font-size:clamp(2.3rem,9vw,3.5rem);max-width:100%}
+  .corporate-shell .qs040-grid--capability,.corporate-shell .qs040-grid--company > article,.corporate-shell .qs043-form-layout {grid-template-columns:minmax(0,1fr)}
+  .corporate-shell .qs040-grid--company > article {gap:8px}
+  .corporate-shell .qs043-directory-grid {grid-template-columns:minmax(0,1fr)}
+  .corporate-shell .qs043-directory-grid a {grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:6px 12px}
+  .corporate-shell .qs043-directory-grid a span:not(.qs043-directory-arrow) {grid-column:1}
+  .corporate-shell .qs043-directory-arrow {grid-column:2;grid-row:1 / span 2;align-self:center}
+  .corporate-shell .qs043-form-heading h1,.corporate-shell :is(.demo-page,.operations) .demo-head h1 {font-size:clamp(2.1rem,8.5vw,3.25rem)}
+  .corporate-shell .qs-discovery-hero h1 {font-size:clamp(2.15rem,8.5vw,3.4rem)}
+}
+/* Dedicated product pages preserve their original artwork and motion boundaries,
+   while lifecycle pages surface a clear first action instead of a dead-end hero. */
+.corporate-shell .pillar-hero {min-height:0;padding-block:clamp(52px,7vw,100px)}
+.corporate-shell .pillar-hero h1,.corporate-shell .detail-hero h1 {font-size:clamp(2.5rem,5.8vw,5.7rem);line-height:1.05;max-width:19ch}
+.corporate-shell .pillar-hero__copy>p:not(.eyebrow) {max-width:var(--qs-width-reading);color:var(--qs-text-secondary)}
+.corporate-shell .pillar-hero__copy .actions {margin-top:22px}
+.corporate-shell .pillar-flow {margin-top:clamp(32px,5vw,72px)}
+.corporate-shell .detail-hero {padding-block:clamp(48px,6vw,88px)}
+.corporate-shell .p6-page {padding-block:clamp(40px,6vw,86px)}
+.corporate-shell .p6-price {margin-top:clamp(24px,4vw,48px)}
+@media(min-width:701px) and (max-width:900px) {
+  .corporate-shell .qs040-grid--capability {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+  .corporate-shell .pillar-hero h1,.corporate-shell .detail-hero h1 {font-size:clamp(2.35rem,9vw,3.5rem);max-width:100%}
+  .corporate-shell .pillar-hero {padding-block:44px}
+}
