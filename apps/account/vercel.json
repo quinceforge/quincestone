@@ -1,5 +1,5 @@
 {
-  "git": { "deploymentEnabled": { "feat/qs-experience-040": false } },
+  "git": { "deploymentEnabled": { "feat/qs-experience-040": false, "brand/qs-brand-001": false } },
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
