@@ -251,7 +251,12 @@ RESET ROLE;
 -- Keep canonical exact-retry semantics and atomic audit; require an active
 -- administrator for decisions while operators retain queue visibility.
 -- This candidate policy requires explicit acceptance before promotion.
-CREATE OR REPLACE FUNCTION public.decide_assessment_review(
+-- Preserve the canonical invited-discovery/legacy decision path. The stricter
+-- option must not silently change its operator authorization or report format.
+ALTER FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) SET SCHEMA private;
+ALTER FUNCTION private.decide_assessment_review(uuid,text,text,jsonb) RENAME TO decide_legacy_candidate_review;
+REVOKE ALL ON FUNCTION private.decide_legacy_candidate_review(uuid,text,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION private.decide_corporate_candidate_review(
  target_assessment uuid,target_decision text,target_notes text DEFAULT NULL,
  target_report jsonb DEFAULT NULL
 ) RETURNS public.assessment_requests LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
@@ -299,6 +304,27 @@ BEGIN
    jsonb_build_object('assessment_status',target_decision,'has_review_notes',true,'has_reviewed_report',target_decision='approved'));
  RETURN row_data;
 END $$;
+REVOKE ALL ON FUNCTION private.decide_corporate_candidate_review(uuid,text,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+-- One public decision entry point, routing only on trusted persisted receipt
+-- provenance, never on a caller-provided kind or a customer-controlled report.
+CREATE FUNCTION public.decide_assessment_review(
+ target_assessment uuid,target_decision text,target_notes text DEFAULT NULL,
+ target_report jsonb DEFAULT NULL
+) RETURNS public.assessment_requests LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+DECLARE actor uuid:=auth.uid();
+BEGIN
+ PERFORM 1 FROM public.platform_admins WHERE user_id=actor AND active AND role IN ('admin','operator') FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='platform operator required'; END IF;
+ -- Acquire the target row before looking up provenance so concurrent creation
+ -- cannot route a newly committed Corporate assessment to the legacy path.
+ PERFORM 1 FROM public.assessment_requests WHERE id=target_assessment FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='assessment not found'; END IF;
+ IF EXISTS (SELECT 1 FROM public.public_intake_candidate_receipts
+            WHERE request_id=target_assessment AND kind='assessment_requests') THEN
+   RETURN private.decide_corporate_candidate_review(target_assessment,target_decision,target_notes,target_report);
+ END IF;
+ RETURN private.decide_legacy_candidate_review(target_assessment,target_decision,target_notes,target_report);
+END $;
 REVOKE ALL ON FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) TO authenticated;
 DO $$ BEGIN
@@ -361,5 +387,59 @@ DO $$ BEGIN
   AND resource_id=current_setting('qs.gateway_assessment') AND action='assessment.review.approved'
   AND actor_user_id='e7390000-0000-4000-8000-000000000001')
  THEN RAISE EXCEPTION 'candidate atomic audit or retry boundary mismatch'; END IF;
+END $$;
+-- Real invitation journey after installing the candidate wrapper: the
+-- existing operator contract must still work, without a Corporate report.
+DO $$ BEGIN
+ IF has_function_privilege('anon','private.decide_legacy_candidate_review(uuid,text,text,jsonb)','EXECUTE')
+ OR has_function_privilege('authenticated','private.decide_legacy_candidate_review(uuid,text,text,jsonb)','EXECUTE')
+ OR has_function_privilege('service_role','private.decide_legacy_candidate_review(uuid,text,text,jsonb)','EXECUTE')
+ OR has_function_privilege('anon','private.decide_corporate_candidate_review(uuid,text,text,jsonb)','EXECUTE')
+ OR has_function_privilege('authenticated','private.decide_corporate_candidate_review(uuid,text,text,jsonb)','EXECUTE')
+ OR has_function_privilege('service_role','private.decide_corporate_candidate_review(uuid,text,text,jsonb)','EXECUTE')
+ THEN RAISE EXCEPTION 'candidate private review helper exposed'; END IF;
+END $$;
+SELECT set_config('qs.gateway_invited',gen_random_uuid()::text,true);
+SELECT set_config('qs.gateway_invited_email','invite-'||current_setting('qs.gateway_invited')||'@example.invalid',true);
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"e7390000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+SELECT set_config('qs.gateway_invite_token',public.issue_discovery_pilot_invite(current_setting('qs.gateway_invited_email'),true,false),true) IS NOT NULL AS invite_issued;
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims','{"role":"anon"}',true);
+DO $$ DECLARE
+ r uuid:=current_setting('qs.gateway_invited')::uuid;
+ p jsonb:=jsonb_build_object('name','Synthetic Merchant','email',current_setting('qs.gateway_invited_email'),'company','Synthetic Company','website','','consent',true,'review',jsonb_build_object('kind','discovery_readiness_v1','observations',(SELECT jsonb_agg(jsonb_build_object('key',k,'state','not_assessed','evidence','')) FROM unnest(ARRAY['identity','products','policies','offers','access','market','visibility']) k),'feed',jsonb_build_object('status','not_assessed','rows',0,'validRows',0)));
+BEGIN
+ IF public.submit_discovery_readiness(r,p,current_setting('qs.gateway_invite_token')) IS DISTINCT FROM r
+ OR public.submit_discovery_readiness(r,p,current_setting('qs.gateway_invite_token')) IS DISTINCT FROM r
+ THEN RAISE EXCEPTION 'candidate broke invitation intake or replay'; END IF;
+END $$;
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"e7390000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+DO $$ DECLARE
+ r uuid:=current_setting('qs.gateway_invited')::uuid;
+ first_result public.assessment_requests%ROWTYPE; retry_result public.assessment_requests%ROWTYPE;
+BEGIN
+ first_result:=public.decide_assessment_review(r,'approved','Synthetic invited review',NULL);
+ retry_result:=public.decide_assessment_review(r,'approved','Synthetic invited review',NULL);
+ IF first_result.assessment_status IS DISTINCT FROM 'approved'
+ OR first_result.reviewed_by IS DISTINCT FROM auth.uid()
+ OR to_jsonb(first_result) IS DISTINCT FROM to_jsonb(retry_result)
+ THEN RAISE EXCEPTION 'candidate broke canonical invited operator decision or exact retry'; END IF;
+ BEGIN PERFORM public.decide_assessment_review(r,'rejected','Conflicting invited review',NULL);
+ RAISE EXCEPTION 'candidate allowed invited terminal rewrite'; EXCEPTION WHEN sqlstate '55000' THEN NULL; END;
+ -- The same operator cannot use this public wrapper to decide a Corporate row.
+ BEGIN PERFORM public.decide_assessment_review(current_setting('qs.gateway_assessment')::uuid,'approved','Synthetic operator decision',NULL);
+ RAISE EXCEPTION 'candidate let operator cross Corporate boundary'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM public.public_intake_candidate_receipts WHERE request_id=current_setting('qs.gateway_invited')::uuid)
+ OR (SELECT count(*) FROM public.platform_audit_events WHERE resource_type='assessment_request'
+ AND resource_id=current_setting('qs.gateway_invited') AND action='assessment.review.approved'
+ AND actor_user_id='e7390000-0000-4000-8000-000000000002')<>1
+ THEN RAISE EXCEPTION 'candidate invited provenance or audit mismatch'; END IF;
 END $$;
 ROLLBACK;
