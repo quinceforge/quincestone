@@ -51,4 +51,10 @@ The six-lid listing uses the archived CJ catalogue entry for one set (CJCF172369
 
 Twelve products now have one provisional option per listing, matched by product ID, variant ID, SKU and option across two public CJ snapshots. Review the exact colors and pack sizes in the private selection before approval. The desk and charging stand still have SKU evidence only. The lids remain historical. The public catalogue cannot confirm current warehouse stock, asset licensing or address eligibility.
 
-The black luggage listing showed USD 85.100 against a fixed USD 59 retail price. Hold it for a fresh supplier quote. The cable case showed USD 11.941, which needs an exact settlement amount. The parser accepts a third decimal digit only when it is zero. The audit rejects fractional cents and never changes fixed prices.
+The black luggage listing showed USD 85.100 against the former USD 59 proposal. Hold it for a fresh supplier quote. The cable case showed USD 11.941, which needs an exact settlement amount. The parser accepts a third decimal digit only when it is zero. The audit rejects fractional cents and never changes fixed prices.
+
+### Private pricing and alternative sourcing
+
+The proposed luggage price is USD 129. At USD 85.10 cost, the existing 2.9% fee, USD 0.30 fixed expense, one-cent cushion and 10% target leave USD 26.94 for freight and listed extras. Actual eligibility requires a fresh quote. No published price changes.
+
+Admin lists four separate CJ options under the original products. The cable case and clock dock are different variants from different listings. The desk lamp and snack box are category alternatives only. The read-only audit reports each separately by alternativeTo. Its pass condition depends only on the original 15. An alternate quote cannot clear an original failure. Shop has no alternate mappings. No media, stock or delivery approvals transfer between offers.

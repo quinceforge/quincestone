@@ -1,3 +1,5 @@
+import { fixedPriceFor } from "@/lib/cj-fixed";
+import alternatives from "@/lib/cj-alternatives.json";
 import selection from "@quincestone/config/cj-selection.json";
 import Link from "next/link";
 import { requirePlatformRole } from "@/lib/platform-authority";
@@ -48,7 +50,7 @@ export default async function SourcingPage({searchParams}:{searchParams:Promise<
       {!methods.length&&<p>No shipping quote returned.</p>}
       {methods.map((m,i)=><p key={m.method+":"+i}>{m.method} · {usd(m.shippingMinor)} · {m.transit} days quoted</p>)}
     </section>}
-    {variant&&!error&&variant.stock!==null&&variant.stock>0&&uniqueMethods.length>0&&<CJDraftForm fixedPrice={selection.find(item=>item.pid===variant.pid)?.usdCents} key={variant.vid+destination} vid={variant.vid} destination={destination} productMinor={variant.productMinor} methods={uniqueMethods}/>}
+    {variant&&!error&&variant.stock!==null&&variant.stock>0&&uniqueMethods.length>0&&<CJDraftForm fixedPrice={fixedPriceFor(variant.pid)} key={variant.vid+destination} vid={variant.vid} destination={destination} productMinor={variant.productMinor} methods={uniqueMethods}/>}
     <p>Actual supplier order placement, stock automation, realized profit and supplier mapping are not enabled. Existing publication and payment controls remain authoritative.</p>
   </div></main>;
 }
@@ -59,8 +61,17 @@ function Selection() {
     <p>Private selection. Verify the exact variant, destination, stock and media rights before approval.</p>
     {selection.map(item => <article key={item.pid}>
       <h3>{item.name} · {usd(item.usdCents)}</h3>
+      <p>{item.candidateOption ?? item.candidateSku} · {item.variantId ?? "Variant ID pending"}</p>
       <a href={item.url} rel="noreferrer">CJ listing {item.pid}</a>
       {isCJDevEnabled(process.env) && <Link className="text-link" href={"/commerce/sourcing?pid="+item.pid}> Inspect variants →</Link>}
+      {alternatives.filter(alt=>alt.alternativeTo===item.pid).map(alt=>
+        <details key={alt.pid}>
+          <summary>Private alternative · {alt.name} · {usd(alt.usdCents)}</summary>
+          <p>Different listing, excluded from Shop. Confirm stock, shipping, rights and product suitability.</p>
+          <p>{alt.candidateOption} · {alt.candidateSku} · {alt.variantId}</p>
+          <a href={alt.url} rel="noreferrer">CJ listing {alt.pid}</a>
+          {isCJDevEnabled(process.env) && <Link className="text-link" href={"/commerce/sourcing?vid="+alt.variantId}> Inspect alternative →</Link>}
+        </details>)}
     </article>)}
   </details>;
 }

@@ -1,3 +1,4 @@
+import alternatives from "../src/lib/cj-alternatives.json";
 import { it, expect } from "vitest";
 import selection from "@quincestone/config/cj-selection.json";
 import { CJClient } from "../src/lib/cj-commerce";
@@ -12,11 +13,13 @@ it("checks the private CJ selection without placing orders",async()=>{
   expect(new Set(selection.map(row=>row.pid)).size).toBe(15);
   const client=new CJClient(key);
   const blocked:string[]=[];
-  for (const item of selection) {
+  const rows = [...selection,...alternatives];
+  expect(new Set(rows.map(row=>row.pid)).size).toBe(rows.length);
+  for (const item of rows) {
     const result=await inspectListing(client,item,country).catch(()=>({status:"BLOCKED",reason:"Provider evidence unavailable"}));
-    console.info(JSON.stringify({pid:item.pid,country,usdCents:item.usdCents,mediaRights:item.mediaRights,
+    console.info(JSON.stringify({alternativeTo:"alternativeTo" in item ? item.alternativeTo : null,pid:item.pid,country,usdCents:item.usdCents,mediaRights:item.mediaRights,
       checkedAt:new Date().toISOString(),result}));
-    if (result.status!=="QUOTED") blocked.push(item.pid);
+    if (!("alternativeTo" in item) && result.status!=="QUOTED") blocked.push(item.pid);
   }
   expect(blocked).toEqual([]);
 }, 900000);

@@ -1,3 +1,4 @@
+import alternatives from "./cj-alternatives.json";
 import { expect, it } from "vitest";
 import selection from "@quincestone/config/cj-selection.json";
 import { quoteRetail } from "./cj-fixed";
@@ -34,4 +35,24 @@ it("keeps private audit candidates unique and separate from release evidence",()
     expect(row.verifiedDestinations).toEqual([]);
     if ("candidateOption" in row) expect(row.variantId).toMatch(/^\d+$/);
   }
+});
+
+it("keeps alternate offers distinct, private and subject to the same pricing floor",()=>{
+  const rows=[...selection,...alternatives];
+  expect(new Set(rows.map(row=>row.pid)).size).toBe(rows.length);
+  for(const alt of alternatives){
+    expect(selection.some(row=>row.pid===alt.alternativeTo)).toBe(true);
+    expect(alt).toMatchObject({mediaRights:"unverified",verifiedDestinations:[],status:"private_review"});
+    expect(new URL(alt.url).hostname).toBe("cjdropshipping.com");
+    expect(alt.url.endsWith("-p-"+alt.pid+".html")).toBe(true);
+    const costs={productMinor:400,shippingMinor:200,fixedExpenseMinor:30,variableFeeBps:290,targetMarginBps:1000};
+    expect(quoteRetail(alt.pid,costs).retailMinor).toBe(alt.usdCents);
+    expect(()=>quoteRetail(alt.pid,{...costs,shippingMinor:alt.usdCents})).toThrow(/margin/);
+  }
+});
+
+it("holds the proposed luggage price above the cost floor up to the freight limit",()=>{
+  const costs={productMinor:8510,shippingMinor:2694,fixedExpenseMinor:30,variableFeeBps:290,targetMarginBps:1000};
+  expect(quoteRetail("1875427525810483202",costs).retailMinor).toBe(12900);
+  expect(()=>quoteRetail("1875427525810483202",{...costs,shippingMinor:2695})).toThrow(/margin/);
 });
