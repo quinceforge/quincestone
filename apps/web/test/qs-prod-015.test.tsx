@@ -36,7 +36,7 @@ describe("QS-PROD-015 Corporate acceptance",()=>{
   });
   it("exposes all four navigation groups and the full search catalogue, not an account menu",()=>{
     render(<MemoryRouter><App/></MemoryRouter>);
-    expect(screen.getAllByRole("region",{name:"Technology for a world in motion."})).toHaveLength(1);
+    expect(screen.getAllByRole("region",{name:"Build better businesses. Create lasting value."})).toHaveLength(1);
     expect(screen.getByRole("region",{name:"Quincestone identity"})).toBeTruthy();
     const nav=screen.getByRole("navigation",{name:"Primary navigation"});
     for(const group of groups)expect(within(nav).getByRole("button",{name:group.label})).toBeTruthy();

@@ -1,0 +1,32 @@
+/* QS-EXPERIENCE-040: Corporate-only reading rhythm, purposeful motion and route families.
+   The existing QVS brand, approved artwork and shared tokens remain authoritative. */
+.corporate-shell .qs040-section-lede {max-width:65ch;margin:0 0 clamp(24px,3vw,40px);line-height:1.65;color:var(--qs-text-secondary)}
+.corporate-shell .qs-gateway .qs015-hero-copy h1 {max-width:16ch;font-size:clamp(2.75rem,5.4vw,5.5rem);line-height:1.04;letter-spacing:-.045em}
+.corporate-shell .qs-gateway-section {padding-block:clamp(48px,6vw,88px)}
+.corporate-shell .qs-gateway-card {gap:12px}
+.corporate-shell .qs-gateway-card p {max-width:46ch;line-height:1.62}
+.corporate-shell .qs040-hero--capability {padding-block:clamp(48px,6vw,84px)}
+.corporate-shell .qs040-hero--industry {padding-block:clamp(56px,8vw,112px)}
+.corporate-shell .qs040-hero--company {padding-block:clamp(44px,6vw,80px)}
+.corporate-shell .qs040-grid--capability > article,
+.corporate-shell .qs040-grid--company > article {background:transparent;border:none;border-top:1px solid var(--qs-border-default);border-radius:0;padding-inline:0}
+.corporate-shell .qs040-grid--industry > article {border-radius:0;min-height:0}
+.corporate-shell .qs040-grid--lifecycle > article {border-radius:0;border-inline:0;border-bottom:0;background:transparent}
+.corporate-shell :is(.detail-page,.pillar-page,.business-page,.legal-page,.form-page,.qs-discovery,.p6-page,.edge-assessment,.operations) :is(p,li) {overflow-wrap:break-word}
+.corporate-shell :is(.qs040-review-steps,.qs040-discovery-guidance) {margin-block:24px;padding-block:20px;border-top:1px solid var(--qs-border-default)}
+.corporate-shell .qs040-review-steps ol {padding-inline-start:1.4em;line-height:1.7}
+.corporate-shell .qs040-review-steps li+li {margin-top:12px}
+.corporate-shell .qs040-discovery-guidance h3 {margin:0 0 8px}
+.corporate-shell .qs040-discovery-guidance p {margin:0 0 20px}
+.corporate-shell .p6-price__action {gap:12px}
+.corporate-shell :is(a,button,input,textarea,select):focus-visible {outline:2px solid currentColor;outline-offset:4px}
+.corporate-shell :is(.button,.qs-gateway-primary,.qs-gateway-secondary,.qs-discovery-options button) {min-height:44px;transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease}
+@media(max-width:700px) {
+  .corporate-shell .qs-gateway .qs015-hero-copy h1 {font-size:clamp(2.4rem,9.5vw,3.5rem);max-width:17ch}
+  .corporate-shell .qs-gateway-section {padding-block:44px}
+  .corporate-shell :is(.qs-gateway-actions,.edge-assessment__complete .actions,.p6-price__action) {align-items:stretch;flex-wrap:wrap}
+  .corporate-shell .qs040-review-steps {margin-block:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .corporate-shell :is(.button,.qs-gateway-primary,.qs-gateway-secondary,.qs-discovery-options button,.edge-assessment__progress i,.qs-discovery-progress i) {transition:none;animation:none}
+}

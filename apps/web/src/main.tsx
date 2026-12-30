@@ -10,4 +10,5 @@ import "./one-experience.css";
 import "./qvs-2.css";
 import "./controlled-width.css";
 import "./corporate-015.css";
+import "./corporate-040.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><BrowserRouter><App /></BrowserRouter></React.StrictMode>);

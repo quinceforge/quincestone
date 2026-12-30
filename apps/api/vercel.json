@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "feat/qs-experience-040": false } },
   "version": 2,
   "rewrites": [
     {

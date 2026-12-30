@@ -49,7 +49,7 @@ const pages: Record<string, PageContent> = {
 };
 
 function PublicRoot() {
-  useEffect(() => applySeo({title:"Quincestone — Technology for a world in motion",description:"Digital experiences, commerce platforms and intelligent business systems for people and organizations.",path:"/"}), []);
+  useEffect(() => applySeo({title:"Quincestone — Build better businesses. Create lasting value.",description:"Build your digital presence, improve customer journeys and scope reliable business systems with Quincestone.",path:"/"}), []);
   return <CorporateGateway />;
 }
 function NotFound() {
