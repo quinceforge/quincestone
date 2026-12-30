@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App";
+import { ContentPage } from "../src/components/Page";
 import { corporateJourneys } from "../src/corporate-040";
 import { searchDestinations } from "../src/corporate-directory";
 import { recommendDiscovery } from "../src/lib/discovery-recommendation";
@@ -27,8 +28,19 @@ describe("QS-EXPERIENCE-040 Corporate route and conversion qualification", () =>
     const hero = document.querySelector(".corporate-content-hero") as HTMLElement;
     expect(hero).toBeTruthy();
     expect(within(hero).getByRole("link", { name: journey.primary.label }).getAttribute("href")).toBe(journey.primary.to);
+    expect(within(hero).getByRole("link", { name: journey.secondary.label + " →" }).getAttribute("href")).toBe(journey.secondary.to);
     expect(routes).toContain(journey.primary.to);
     expect(routes).toContain(journey.secondary.to);
+  });
+  it("preserves default actions when no route-specific journey exists", () => {
+    render(<MemoryRouter initialEntries={["/unmapped"]}><ContentPage eyebrow="TEST" title="Test page" intro="Test content" /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "Start with an assessment" }).getAttribute("href")).toBe("/assessment");
+    expect(screen.getByRole("link", { name: "Explore the demonstration →" }).getAttribute("href")).toBe("/demo/experience");
+  });
+  it("preserves explicit fallback actions when no route-specific journey exists", () => {
+    render(<MemoryRouter initialEntries={["/unmapped"]}><ContentPage eyebrow="TEST" title="Test page" intro="Test content" primaryAction={{label:"Contact us",to:"/contact"}} secondaryAction={{label:"Our platform",to:"/platform"}} /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "Contact us" }).getAttribute("href")).toBe("/contact");
+    expect(screen.getByRole("link", { name: "Our platform →" }).getAttribute("href")).toBe("/platform");
   });
   it("uses all answers and preserves human review boundaries", () => {
     const a = recommendDiscovery("A clearer buying journey", "Checkout or transaction", "High-risk decisions");
