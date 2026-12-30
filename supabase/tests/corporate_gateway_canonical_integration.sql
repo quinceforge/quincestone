@@ -310,7 +310,7 @@ REVOKE ALL ON FUNCTION private.decide_corporate_candidate_review(uuid,text,text,
 CREATE FUNCTION public.decide_assessment_review(
  target_assessment uuid,target_decision text,target_notes text DEFAULT NULL,
  target_report jsonb DEFAULT NULL
-) RETURNS public.assessment_requests LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+) RETURNS public.assessment_requests LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE actor uuid:=auth.uid();
 BEGIN
  PERFORM 1 FROM public.platform_admins WHERE user_id=actor AND active AND role IN ('admin','operator') FOR SHARE;
@@ -324,7 +324,7 @@ BEGIN
    RETURN private.decide_corporate_candidate_review(target_assessment,target_decision,target_notes,target_report);
  END IF;
  RETURN private.decide_legacy_candidate_review(target_assessment,target_decision,target_notes,target_report);
-END $;
+END $$;
 REVOKE ALL ON FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) TO authenticated;
 DO $$ BEGIN
