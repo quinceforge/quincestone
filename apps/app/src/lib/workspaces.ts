@@ -86,7 +86,7 @@ export async function createWorkspace(name: string) {
     if (error?.code === "23505") continue;
     if (error?.code === "PGRST205" || error?.code === "42P01") throw new WorkspaceUnavailableError();
     if (error?.code === "42501") throw new Error("Workspace creation is not authorized for this account.");
-    throw new Error(error?.message ?? "The workspace could not be created.");
+    throw new WorkspaceUnavailableError();
   }
 
   throw new Error("A workspace with that name already exists.");
