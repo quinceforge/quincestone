@@ -424,6 +424,18 @@ it("uses a test Checkout Session only with a test key and rejects redirects",asy
     expect(send).toHaveBeenCalledWith("https://api.stripe.com/v1/checkout/sessions",expect.objectContaining({redirect:"error",cache:"no-store"}));
     await expect(realDependencies({},"invalid").createStripeSession(params,"bad-key")).rejects.toThrow(StripeError);
     expect(send).toHaveBeenCalledTimes(1);
+    const hosted="https://checkout.stripe.com/g/pay/cs_test_example#test";
+    send.mockResolvedValueOnce(Response.json({id:"cs_test_example",livemode:false,url:hosted}));
+    expect((await stripe.createStripeSession(params,"sandbox")).url).toBe(hosted);
+    for (const url of [
+      hosted.replace("cs_test_example","cs_test_other"),
+      hosted.replace("#test","/extra"),
+      hosted.replace("/g/","/x/"),
+      hosted.replace("stripe.com","stripe.com.invalid"),
+    ]) {
+      send.mockResolvedValueOnce(Response.json({id:"cs_test_example",livemode:false,url}));
+      await expect(stripe.createStripeSession(params,"unexpected")).rejects.toThrow(StripeError);
+    }
     send.mockResolvedValueOnce(Response.json({id:"cs_test_example",livemode:false,url:"https://checkout.stripe.com/c/pay/cs_test_different"}));
     await expect(stripe.createStripeSession(params,"wrong-id")).rejects.toThrow(StripeError);
     send.mockResolvedValueOnce(Response.json({id:"cs_live_example",livemode:true,url:"https://checkout.stripe.com/c/pay/cs_live_example"}));

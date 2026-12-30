@@ -206,7 +206,7 @@ export function realDependencies(supabase: any, stripeSecret: string): CheckoutD
         !session.id.startsWith("cs_"+keyMode+"_") || session.livemode!==(keyMode==="live") ||
         typeof session.url!=="string" || !session.url.startsWith("https://checkout.stripe.com/")) throw new StripeError("Stripe request failed");
     const hosted=new URL(session.url);
-    if (hosted.origin!=="https://checkout.stripe.com" || hosted.pathname!=="/c/pay/"+session.id) {
+    if (hosted.origin!=="https://checkout.stripe.com" || !["/c/pay/"+session.id, "/g/pay/"+session.id].includes(hosted.pathname)) {
       throw new StripeError("Unexpected Stripe checkout destination");
     }
     return session;
