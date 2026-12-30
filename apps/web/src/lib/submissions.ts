@@ -1,5 +1,19 @@
 export type SubmissionKind = "assessment_requests" | "implementation_applications" | "contact_messages";
-export type SubmissionPayload = Record<string, string | {version: number; answers: Record<string,string>; report: {status:string; score:number; flags:string[]; priority:string; recommendation:string}}>;
+export type SubmissionPayload = Record<string, string | {version: number; answers: Record<string,string>}>;
+
+const assessmentKeys = ["name","email","company","website","digital_state","demand","leak","qualification","knowledge","policy","outcome"] as const;
+
+// Preserve the canonical answer shape, including an intentionally blank optional website.
+// No client-generated score or report is sent; reviewers alone establish findings.
+export function buildAssessmentSubmission(input: Record<string,string>): SubmissionPayload {
+  const answers = Object.fromEntries(assessmentKeys.map(key => [key, (input[key] ?? "").trim()]));
+  answers.email = answers.email.toLowerCase();
+  return {
+    name: answers.name, email: answers.email, company: answers.company, website: answers.website,
+    message: `Edge assessment submitted for ${answers.company || "business"}.`, company_site: "",
+    assessment: {version: 1, answers},
+  };
+}
 
 export type SubmissionResult =
   | { ok: true; reference: string }
