@@ -1,7 +1,8 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useEffect } from "react";
 import { applySeo } from "../seo";
 import { LeadForm } from "../components/LeadForm";
+import { commercialTopic } from "../lib/commercial-enquiry";
 import type { SubmissionKind } from "../lib/submissions";
 
 const copy: Record<SubmissionKind, [string, string, string]> = {
@@ -14,12 +15,14 @@ export function FormPage({ kind }: { kind: SubmissionKind }) {
   const [eyebrow, title, intro] = copy[kind];
   useEffect(()=>applySeo({title: `${title} — Quincestone`,description:intro,path:kind==="contact_messages"?"/contact":kind==="implementation_applications"?"/apply":"/assessment"}),[kind,title,intro]);
   const contact = kind === "contact_messages";
+  const [params] = useSearchParams();
+  const topic = contact ? commercialTopic(params.get("topic")) : undefined;
   return <section className="form-page qs043-form-page">
     <header className="qs043-form-heading"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="lede">{intro}</p></header>
     <div className="qs043-form-layout">
       <div className="qs043-form-main">
         <p className="qs043-form-safety">Do not share credentials, payment details or confidential customer information. See our <Link to="/privacy">privacy policy</Link>.</p>
-        <LeadForm key={kind} kind={kind} />
+        <LeadForm key={kind + ":" + (topic?.title ?? "")} kind={kind} topic={topic} />
       </div>
       <aside className="qs043-form-guide" aria-label="What to expect">
         <h2>{contact ? "Choose the right conversation" : "Before you apply"}</h2>

@@ -322,14 +322,46 @@ try {
         assert.equal(await page.locator("#demo-message").getAttribute("aria-describedby"),"demo-safety");
         assert.match(await page.locator("#demo-safety").textContent(),/Never enter real customer or confidential information/);
       }
+      await page.goto(base+"/commerce");
+      assert.equal(await page.getByRole("link",{name:"Enter Quincestone Shop"}).first().getAttribute("href"),"https://shop.quincestone.com");
+      const commerceTabs=page.getByRole("tablist",{name:"Commerce process"});
+      await commerceTabs.getByRole("tab").first().focus();
+      await page.keyboard.press("End");
+      assert.equal(await commerceTabs.getByRole("tab",{name:/Learning/}).getAttribute("aria-selected"),"true");
+      await page.goto(base+"/deal");
+      await page.getByRole("link",{name:"Discuss a commercial opportunity"}).click();
+      assert.equal(new URL(page.url()).searchParams.get("topic"),"proposal");
+      assert.equal(await page.getByLabel("Reason").inputValue(),"discuss-implementation");
+      assert.ok(await page.getByRole("heading",{name:"Commercial proposal"}).isVisible());
+      await page.goto(base+"/opportunities");
+      for(const [label,topic,title] of [["Discuss product sourcing","sourcing","Product sourcing enquiry"],["Discuss a partnership","partnership","Partnership enquiry"]]){
+        await page.getByRole("link",{name:new RegExp(label)}).click();
+        assert.equal(new URL(page.url()).searchParams.get("topic"),topic);
+        assert.ok(await page.getByRole("heading",{name:title}).isVisible());
+        assert.ok(await page.getByRole("button",{name:"Send enquiry"}).isDisabled());
+        await page.goto(base+"/opportunities");
+      }
+      await page.goto(base+"/onboarding");
+      await page.getByRole("link",{name:"Return to pricing"}).click();
+      assert.equal(new URL(page.url()).pathname,"/pricing");
+      await page.goto(base+"/demo/experience");
+      await page.getByRole("link",{name:"Open operations desk"}).click();
+      assert.equal(new URL(page.url()).pathname,"/demo/operations");
+      assert.ok(await page.getByRole("heading",{name:"No runtime traces yet."}).isVisible());
+      await page.getByRole("link",{name:"Start an assessment"}).click();
+      assert.equal(new URL(page.url()).pathname,"/assessment");
       await page.goto(base+"/product-discovery");
+      const firstChoice=page.getByRole("button",{name:/More qualified enquiries/});
+      const choiceBounds=await firstChoice.boundingBox();
+      if([320,375,390,1440].includes(width)) assert.ok(choiceBounds&&choiceBounds.y+choiceBounds.height<=height,"Discovery first choice below initial viewport");
+      locations["/product-discovery"]={top:Math.round(choiceBounds.y),bottom:Math.round(choiceBounds.y+choiceBounds.height),viewport:height};
       for(const option of ["A clearer buying journey","Checkout or transaction","High-risk decisions"]){
         await page.getByRole("button",{name:new RegExp(option)}).click();
       }
       await page.getByRole("link",{name:"Turn this into an assessment"}).click();
       assert.equal(new URL(page.url()).pathname,"/assessment");
       await capture(page,width+"-conversion-assessment");
-      return {platform:true,industry:true,pricing:true,discovery:true,firstFold:locations,liveSubmission:false};
+      return {platform:true,industry:true,pricing:true,discovery:true,shopDestination:true,proposal:true,sourcing:true,partnership:true,onboardingFallback:true,demoNavigation:true,keyboardTabs:true,firstFold:locations,liveSubmission:false};
     });
     // Auth is deliberately network-isolated; runtime service behavior has its own gate.
     await record(width+" Corporate JavaScript errors",async()=>{ assert.deepEqual(errors,[]); return { errors }; });

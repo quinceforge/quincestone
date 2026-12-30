@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { createSubmissionAttempt, submit, type SubmissionKind } from "../lib/submissions";
+import type { CommercialTopic } from "../lib/commercial-enquiry";
 import { IntakeChallenge } from "./IntakeChallenge";
 
 function validWebsite(value: string) {
@@ -20,7 +21,7 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-export function LeadForm({ kind }: { kind: SubmissionKind }) {
+export function LeadForm({ kind, topic }: { kind: SubmissionKind; topic?: CommercialTopic }) {
   const started = useRef(Date.now());
   const inFlight = useRef(false);
   const attempt = useRef(createSubmissionAttempt());
@@ -30,7 +31,7 @@ export function LeadForm({ kind }: { kind: SubmissionKind }) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<{ reference: string }>();
-  const { register, handleSubmit, formState: { errors }, reset } = useForm<FormValues>({ defaultValues: { name: "", email: "", company: "", website: "", message: "", company_site: "", contact_reason: kind === "contact_messages" ? "general" : undefined } });
+  const { register, handleSubmit, formState: { errors }, reset } = useForm<FormValues>({ defaultValues: { name: "", email: "", company: "", website: "", message: "", company_site: "", contact_reason: kind === "contact_messages" ? (topic?.reason ?? "general") : undefined } });
 
   const onSubmit = handleSubmit(async (values) => {
     if (inFlight.current || !challenge) return;
@@ -61,7 +62,8 @@ export function LeadForm({ kind }: { kind: SubmissionKind }) {
         <label><b id="contact-website-label">Website</b><input {...register("website", {validate: validWebsite})} aria-labelledby="contact-website-label" aria-invalid={!!errors.website} aria-describedby={errors.website ? "contact-website-error" : undefined} type="url" inputMode="url" placeholder="https://" maxLength={300} />{errors.website && <span id="contact-website-error" role="alert">Use an HTTP or HTTPS URL without credentials.</span>}</label>
       </div>
       {kind === "contact_messages" && <label>Reason<select {...register("contact_reason")}><option value="request-assessment">Request an assessment</option><option value="discuss-implementation">Discuss implementation</option><option value="platform-integration">Platform integration</option><option value="media">Media enquiry</option><option value="general">General enquiry</option><option value="technical">Technical issue</option><option value="legal-privacy">Legal or privacy enquiry</option></select></label>}
-      <label>Tell us what you need<textarea {...register("message", { required: true, minLength: 10 })} aria-invalid={!!errors.message} aria-describedby={errors.message ? "contact-message-error" : undefined} rows={6} maxLength={2000} />{errors.message && <span id="contact-message-error" role="alert">Provide at least 10 characters.</span>}</label>
+      {topic && kind === "contact_messages" && <div className="qs045-contact-context" id="commercial-enquiry-context"><h3>{topic.title}</h3><p>{topic.guidance}</p></div>}
+      <label>Tell us what you need<textarea {...register("message", { required: true, minLength: 10 })} aria-invalid={!!errors.message} aria-describedby={[errors.message ? "contact-message-error" : "", topic && kind === "contact_messages" ? "commercial-enquiry-context" : ""].filter(Boolean).join(" ") || undefined} rows={6} maxLength={2000} />{errors.message && <span id="contact-message-error" role="alert">Provide at least 10 characters.</span>}</label>
       <label className="honeypot" aria-hidden="true">Company site<input {...register("company_site")} tabIndex={-1} autoComplete="off" /></label>
       <IntakeChallenge key={challengeCycle} onToken={setChallenge}/><button className="button" type="submit" disabled={busy || !challenge}>{busy ? "Sending…" : kind === "implementation_applications" ? "Send for implementation review" : "Send enquiry"}</button>
       <p className="form-status" role="status" aria-live="polite">{status}</p>{failed && <a className="text-link" href="mailto:hello@quincestone.com">Email Quincestone →</a>}

@@ -34,12 +34,12 @@ export function ProductDiscovery() {
 
   return <div className="qs-discovery">
     <section className="qs-discovery-hero">
-      <div><p className="eyebrow">ASK QUINCESTONE</p><h1>Start with the problem.<br /><em>We will map the system.</em></h1><p className="lede">A short product discovery path for finding the right Quincestone entry point. No technical vocabulary required.</p></div>
-      <div className="qs-discovery-note"><span>DISCOVERY MODE</span><strong>3 decisions</strong><p>Your answers shape a recommendation. Nothing is submitted or changed in your systems.</p></div>
+      <div><p className="eyebrow">ASK QUINCESTONE</p><h1>Find your starting point.</h1><p className="lede">Answer three practical questions to find the right Quincestone entry point.</p></div>
+      <div className="qs-discovery-note"><p>Your answers shape a recommendation. Nothing is submitted or changed in your systems.</p></div>
     </section>
 
     <section className="qs-discovery-workspace" aria-label="Product discovery">
-      <div className="qs-discovery-progress"><span>0{step + 1}</span><div><i style={{ width: `${((step + 1) / prompts.length) * 100}%` }} /></div><span>0{prompts.length}</span></div>
+      <div className="qs-discovery-progress"><span>Step {step + 1} of {prompts.length}</span><div role="progressbar" aria-label="Discovery progress" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={prompts.length}><i style={{ width: `${((step + 1) / prompts.length) * 100}%` }} /></div></div>
       <div className="qs-discovery-question"><p className="eyebrow">{current.eyebrow}</p><h2>{current.title}</h2><div className="qs-discovery-options" role="group" aria-label="Discovery choices">{current.options.map((option) => <button type="button" key={option} className={answers[current.key]?.value === option ? "is-selected" : ""} aria-pressed={answers[current.key]?.value === option} onClick={() => choose(option)}><span>{answers[current.key]?.value === option ? "✓" : "→"}</span><strong>{option}</strong></button>)}</div></div>
     <div className="actions">{step>0&&<button className="secondary" type="button" onClick={()=>setStep(step-1)}>Back</button>}<button className="secondary" type="button" onClick={()=>{setStep(0);setAnswers({});}}>Start over</button></div></section>
 

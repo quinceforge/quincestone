@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { navigateTabs } from "../lib/tab-navigation";
 import { applySeo } from "../seo";
 
 type Scenario = {
@@ -75,14 +76,14 @@ export function BusinessPage() {
   }
 
   return <div className="business-page">
-    <section className="business-hero"><p className="eyebrow">QUINCESTONE FOR BUSINESS</p><h1>Your website should do more than receive people.</h1><p className="lede">Turn the public front door into an operating path: understand the request, collect the right context, apply knowledge and policy, route work, and preserve human judgment where it matters.</p><div className="actions"><Link className="button" to="/assessment">Request a business assessment</Link><a className="text-link" href="https://app.quincestone.com">Open Business workspace →</a></div><figure className="qs015-business-photo"><img src="/experience/business-workspace.webp" width={1672} height={941} alt="" decoding="async"/><figcaption>Concept illustration of a digital workspace.</figcaption></figure></section>
+    <section className="business-hero"><p className="eyebrow">QUINCESTONE FOR BUSINESS</p><h1>Your website should do more than receive people.</h1><p className="lede">Build a website that helps visitors take the right next step. Connect enquiries to qualified, owned work, with clear policy and human review where needed.</p><div className="actions"><Link className="button" to="/assessment">Request a business assessment</Link><a className="text-link" href="https://app.quincestone.com">Open Business workspace →</a></div><figure className="qs015-business-photo"><img src="/experience/business-workspace.webp" width={1672} height={941} alt="" decoding="async"/><figcaption>Concept illustration of a digital workspace.</figcaption></figure></section>
 
     <section className="business-demo" aria-labelledby="business-demo-title">
       <header><div><p className="eyebrow">SYSTEM IN MOTION</p><h2 id="business-demo-title">A request enters. Something happens next.</h2></div><p className="business-demo__truth">Interactive demonstration — no live customer activity is represented.</p></header>
       <div className="business-demo__presets" aria-label="Example requests">{scenarios.map((item, index) => <button type="button" className={scenarioIndex === index && !custom ? "is-active" : ""} onClick={() => selectScenario(index)} key={item.label}>{item.label}</button>)}</div>
       <div className="business-demo__surface">
         <label className="business-demo__input"><span>INCOMING INTERACTION</span><textarea rows={3} value={request} maxLength={260} onChange={(event) => setRequest(event.target.value)} /></label>
-        <div className="business-demo__rail" role="tablist" aria-label="Operating stages">{stages.map((stage, index) => <button type="button" role="tab" id={"business-stage-"+index} aria-controls="business-stage-panel" tabIndex={stageIndex === index ? 0 : -1} aria-selected={stageIndex === index} className={stageIndex === index ? "is-active" : ""} onClick={() => setStageIndex(index)} key={stage}><span>{String(index + 1).padStart(2, "0")}</span><strong>{stage}</strong></button>)}</div>
+        <div className="business-demo__rail" role="tablist" aria-label="Operating stages" onKeyDown={event=>navigateTabs(event,stageIndex,stages.length,setStageIndex)}>{stages.map((stage, index) => <button type="button" role="tab" id={"business-stage-"+index} aria-controls="business-stage-panel" tabIndex={stageIndex === index ? 0 : -1} aria-selected={stageIndex === index} className={stageIndex === index ? "is-active" : ""} onClick={() => setStageIndex(index)} key={stage}><span>{String(index + 1).padStart(2, "0")}</span><strong>{stage}</strong></button>)}</div>
         <div className="business-demo__state" role="tabpanel" id="business-stage-panel" aria-labelledby={"business-stage-"+stageIndex} tabIndex={0} aria-live="polite"><div><span>VISIBLE SYSTEM STATE</span><strong>{stages[stageIndex]}</strong></div><p>{visibleValue}</p>{stages[stageIndex] === "Authority" && scenario.review && !custom && <aside><span>AUTHORITY BOUNDARY</span><strong>Human review required</strong><p>The demonstration stops here. It does not execute the exception.</p></aside>}</div>
         <div className="business-demo__legend"><span>TRACEABLE</span><span>AUTHORITY-AWARE</span><span>DEMONSTRATION</span><span>NO LIVE CUSTOMER DATA</span></div>
       </div>

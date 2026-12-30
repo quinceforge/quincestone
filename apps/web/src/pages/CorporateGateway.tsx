@@ -11,13 +11,13 @@ export function CorporateGateway() {
   return <div className="qs-gateway">
     <section className="qs-gateway-hero" aria-labelledby="gateway-title">
       <div className="qs-gateway-container qs015-hero-grid">
-        <div className="qs015-hero-copy"><h1 id="gateway-title">Build better businesses. Create lasting value.</h1><p className="qs-gateway-lede">Create a digital presence that earns trust, turn customer interest into organized work, and build the systems your business needs to grow.</p>
+        <div className="qs015-hero-copy"><h1 id="gateway-title">Build better businesses. Create lasting value.</h1><p className="qs-gateway-lede">Launch a useful digital experience, turn customer enquiries into organized work and improve the systems that support your business.</p>
         <div className="qs-gateway-actions"><Link className="qs-gateway-primary" to="/assessment">Start an assessment</Link><Link className="qs-gateway-secondary" to="/business">Explore business services</Link></div></div>
         <div className="qs015-hero-image"><img src="/experience/institutional-motion.webp" width={1672} height={941} alt="" fetchPriority="high" decoding="async"/></div>
       </div>
     </section>
     <section className="qs-gateway-section" aria-labelledby="gateway-ecosystem"><div className="qs-gateway-container">
-      <h2 id="gateway-ecosystem">What do you want to achieve?</h2><p className="qs040-section-lede">Build a business, improve customer operations, buy products or explore a commercial opportunity. Choose the right starting point for your goal.</p>
+      <h2 id="gateway-ecosystem">What do you want to achieve?</h2><p className="qs040-section-lede">Four distinct paths: build your business, improve customer operations, shop available products or discuss a commercial opportunity.</p>
       <div className="qs-gateway-grid">{products.map(product=><article className={"qs-gateway-card qs015-product-"+product.kind} key={product.title}>
         {product.image?<div className="qs015-product-photo"><img src={"/experience/"+product.image} alt="" decoding="async"/></div>:<div className="qs015-shop-directory"><p>Browse by department</p><ul>{["Drive","Home","Pet","Travel","Work"].map(department=><li key={department}>{department}</li>)}</ul></div>}<h3>{product.title}</h3><p>{product.description}</p><small>{product.signal}</small>
         {product.to.startsWith("https")?<a href={product.to}>Visit the Shop →</a>:<Link to={product.to}>Explore {product.title} →</Link>}</article>)}</div>
