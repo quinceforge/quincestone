@@ -38,3 +38,7 @@ Ordinary Shop and Admin tests use local transports and synthetic data. The two p
 - If a provider reports pending data or a timeout, inspect the test records before another run. Distinct run IDs are distinct synthetic transactions. Never retry an uncertain write under a fresh identity.
 
 The two test flows do not prove the combined deployed Checkout webhook, database transactions, live fulfillment or notification consent. Those require separate evidence.
+
+### Read-only catalogue verification
+
+Run `pnpm --filter @quincestone/admin test:cj-audit` locally with QS_TEST_MODE=synthetic-only, a securely injected QS_TEST_CJ_KEY and QS_TEST_COUNTRY set to one uppercase destination code. Repeat for each intended market. Keep output private. The runner lists candidates for unresolved products and fails when any product lacks a matching quote. It never picks a variant automatically. Once a reviewer records the exact variant in the private selection, the runner checks identity, CN stock and one-unit freight at the fixed price using the sandbox fee and margin assumptions. A quote does not establish postal coverage or image rights. Separate evidence and approval remain required. This command has no Stripe, notification or supplier order step.
