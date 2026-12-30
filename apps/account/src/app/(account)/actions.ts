@@ -5,9 +5,10 @@ import { redirect } from "next/navigation";
 import { removeAddress, saveAddress } from "@/lib/account/addresses";
 import { updateCustomerProfile } from "@/lib/account/customer";
 import { saveNotificationPreferences } from "@/lib/account/notifications";
+import { requestReturn } from "@/lib/account/returns";
 import { removeSavedProduct } from "@/lib/account/saved";
 import { createSupportRequest } from "@/lib/account/support";
-import { countryCode, optionalText, requiredText } from "@/lib/account/input";
+import { contentRequestKey, countryCode, optionalText, requiredText, returnItems, uuidField } from "@/lib/account/input";
 export async function updateProfileAction(form: FormData) {
   const result = await updateCustomerProfile({ name: requiredText(form, "name", 200), phone: optionalText(form, "phone", 50) });
   revalidatePath("/profile"); redirect(result.error ? `/profile?error=${encodeURIComponent(result.error)}` : "/profile?saved=1");
@@ -32,4 +33,13 @@ export async function removeSavedAction(form: FormData) { await removeSavedProdu
 export async function createSupportAction(form: FormData) {
   const result = await createSupportRequest(requiredText(form, "subject", 200), requiredText(form, "body", 5000));
   revalidatePath("/support"); redirect(result.error ? `/support?error=${encodeURIComponent(result.error)}` : "/support?created=1");
+}
+export async function requestReturnAction(form: FormData) {
+  const orderId = uuidField(form, "order_id");
+  const reason = requiredText(form, "reason", 1000);
+  if (reason.length < 10) redirect(`/orders/${orderId}?error=${encodeURIComponent("Describe the reason in at least 10 characters.")}`);
+  const items = returnItems(form).sort((a, b) => a.order_item_id.localeCompare(b.order_item_id));
+  const result = await requestReturn(orderId, items, reason, contentRequestKey("return", orderId, items, reason));
+  revalidatePath(`/orders/${orderId}`); revalidatePath("/orders/returns");
+  redirect(result.error ? `/orders/${orderId}?error=${encodeURIComponent(result.error)}` : `/orders/${orderId}?return=requested`);
 }
