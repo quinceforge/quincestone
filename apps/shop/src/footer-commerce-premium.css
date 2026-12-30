@@ -47,3 +47,10 @@
   .shop-shell .shop-footer-bottom { grid-column:1; align-items:flex-start; flex-direction:column; }
 }
 @media (prefers-reduced-motion:reduce) { .shop-shell .shop-mobile-toggle span,.shop-shell .shop-mobile-toggle span:after { transition:none; } }
+
+/* Shop footer: five link groups (Shop, Departments, Account, Help, Quincestone). */
+.qs-shop-footer nav { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
+.qs-shop-footer nav div { align-content: start; }
+.qs-shop-footer nav a { font-size: .9rem; color: #d9dfdb; }
+@media (max-width: 900px) { .qs-shop-footer nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .qs-shop-footer nav { grid-template-columns: 1fr; } }

@@ -1,0 +1,63 @@
+/* The storefront uses the light palette. Explicit dark panels pair their own text and surface. */
+html[data-qs-theme="light"] {
+  --shop-absolute-black: #080808;
+  --shop-architectural-white: #FAFAFA;
+  --shop-platinum: #DCE0E4;
+  --shop-graphite: #25272B;
+  --shop-oxide: #263A35;
+
+  --qs-light-canvas: var(--shop-architectural-white);
+  --qs-light-text-primary: var(--shop-absolute-black);
+  --qs-light-text-muted: var(--shop-graphite);
+  --qs-light-border: var(--shop-platinum);
+}
+
+body,
+.shop-shell {
+  background: var(--qs-bg-canvas);
+  color: var(--qs-text-primary);
+  font-family: var(--qs-font-body);
+}
+
+.shop-shell .qs-shop-footer {
+  background: var(--qs-bg-canvas);
+  color: var(--qs-text-primary);
+  border-top: 1px solid var(--qs-border-default);
+}
+
+.shop-shell .qs-shop-footer nav a,
+.shop-shell .qs-shop-footer p,
+.shop-shell .qs-shop-footer small,
+.shop-shell .qs-shop-footer .qs-lockup i {
+  color: var(--qs-text-secondary);
+}
+
+.shop-shell .qs-shop-header {
+  background: var(--qs-bg-canvas);
+  border-color: var(--qs-border-default);
+}
+
+.shop-shell .qs-shop-mobile {
+  background: var(--qs-bg-canvas);
+  border-color: var(--qs-border-default);
+}
+
+@media (max-width: 390px) {
+  .shop-shell .qs-shop-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .qs-shop-header .qs-lockup {
+    gap: 0.4rem;
+  }
+
+  .qs-shop-header .shop-wordmark {
+    width: 104px;
+  }
+
+  .qs-shop-header .qs-lockup i {
+    padding-left: 0.4rem;
+  }
+}
