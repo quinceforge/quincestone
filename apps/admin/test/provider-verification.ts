@@ -21,7 +21,8 @@ it("verifies a single private selection in provider sandboxes",async()=>{
   const client=new CJClient(required("CJ_KEY"));
   const variant=await client.variant(vid);
   const listing=selection.find(item=>item.pid===variant.pid);
-  if (!listing || !variant.stock || variant.stock<1) throw Error("Unverified selection or stock");
+  if (!listing || listing.variantId!==variant.vid || listing.candidateSku!==variant.sku ||
+      !variant.stock || variant.stock<1) throw Error("Unverified selection or stock");
   const methods=(await client.freight(vid,"CN","US")).filter(m=>m.method===logisticName);
   if (methods.length!==1) throw Error("Unverified freight");
   const {retailMinor:retail}=quoteRetail(variant.pid,{

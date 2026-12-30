@@ -27,7 +27,9 @@ function country(v: unknown) {
   return s;
 }
 export function usdMinor(v: unknown): number {
-  const s = typeof v === "number" && Number.isFinite(v) ? String(v) : v;
+  const raw = typeof v === "number" && Number.isFinite(v) ? String(v) : v;
+  // CJ also lists exact cents with a trailing zero. Never round a fractional cent.
+  const s = typeof raw === "string" && /^\d{1,6}\.\d{2}0$/.test(raw) ? raw.slice(0,-1) : raw;
   if (typeof s !== "string" || !/^\d{1,6}(\.\d{1,2})?$/.test(s)) throw new Error("CJ amount is not an exact USD amount.");
   const [whole, fraction = ""] = s.split(".");
   const amount = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));

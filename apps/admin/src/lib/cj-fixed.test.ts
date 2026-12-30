@@ -23,3 +23,15 @@ it("binds the six lids to one set without granting media or freight approval",()
     mediaRights:"unverified",verifiedDestinations:[],status:"private_review"
   }]);
 });
+
+it("keeps private audit candidates unique and separate from release evidence",()=>{
+  const ids=selection.map(x=>x.variantId).filter(Boolean);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(new Set(selection.map(x=>x.candidateSku)).size).toBe(selection.length);
+  for (const row of selection) {
+    expect(row.candidateSku).toBeTruthy();
+    expect(row.mediaRights).toBe("unverified");
+    expect(row.verifiedDestinations).toEqual([]);
+    if ("candidateOption" in row) expect(row.variantId).toMatch(/^\d+$/);
+  }
+});

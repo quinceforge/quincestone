@@ -46,3 +46,9 @@ Run `pnpm --filter @quincestone/admin test:cj-audit` locally with QS_TEST_MODE=s
 The private selection records two candidate SKUs without variant IDs from the indexed CJ listing URLs, LD221 for the lap desk and white for the charging stand. For these entries the read-only audit requires exactly one matching SKU under the product ID, agreement with any recorded variant ID, and matching variant detail before quoting. A quote leaves the selection unchanged. Neither a listing's free-shipping label nor a supplier SKU establishes postal coverage or image rights.
 
 The six-lid listing uses the archived CJ catalogue entry for one set (CJCF1723695-1Set, VID 1642738075476840448). The adjacent two-set entry is a different offer. This historical ID is for private matching only. The latest public lookup returned code 530, so current availability remains unconfirmed. The audit must match both SKU and VID. The archived fractional-cent supplier amount is not an exact settlement amount. No stock, image authorization or destination approval was carried forward.
+
+### Private catalogue candidates
+
+Twelve products now have one provisional option per listing, matched by product ID, variant ID, SKU and option across two public CJ snapshots. Review the exact colors and pack sizes in the private selection before approval. The desk and charging stand still have SKU evidence only. The lids remain historical. The public catalogue cannot confirm current warehouse stock, asset licensing or address eligibility.
+
+The black luggage listing showed USD 85.100 against a fixed USD 59 retail price. Hold it for a fresh supplier quote. The cable case showed USD 11.941, which needs an exact settlement amount. The parser accepts a third decimal digit only when it is zero. The audit rejects fractional cents and never changes fixed prices.

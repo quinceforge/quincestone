@@ -20,7 +20,9 @@ describe("CJ discovery boundary",()=>{
  });
  it("uses exact minor units and rejects ranges, negative and fractional cents",()=>{
   expect(usdMinor("12.30")).toBe(1230); expect(usdMinor(4.71)).toBe(471); expect(usdMinor("0")).toBe(0);
-  for(const v of ["1-2","-1","3.001","1e3",null]) expect(()=>usdMinor(v)).toThrow();
+  expect(usdMinor("8.980")).toBe(898);
+  expect(usdMinor("85.100")).toBe(8510);
+  for(const v of ["11.941","6.421","1-2","-1","3.001","1e3",null]) expect(()=>usdMinor(v)).toThrow();
  });
  it("preserves margin after rounded fees and refuses invalid assumptions",()=>{
   const p=priceRecommendation({productMinor:1600,shippingMinor:700,fixedExpenseMinor:300,variableFeeBps:500,targetMarginBps:3000});
