@@ -195,4 +195,54 @@ DO $$ BEGIN
     RAISE EXCEPTION 'canonical gateway persistence / rollback boundary mismatch';
   END IF;
 END $$;
+-- Qualify the Corporate Admin role-discovery RPC on the real canonical schema.
+-- This reports current caller authority only. It deliberately does not replace
+-- decide_assessment_review or choose the administrator/operator decision policy.
+CREATE FUNCTION public.assessment_review_authority() RETURNS text
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT CASE WHEN auth.uid() IS NULL THEN NULL
+   WHEN public.is_platform_admin(auth.uid()) THEN 'admin'
+   WHEN public.is_platform_operator(auth.uid()) THEN 'operator'
+   ELSE NULL END
+$$;
+REVOKE ALL ON FUNCTION public.assessment_review_authority() FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.assessment_review_authority() TO authenticated;
+
+INSERT INTO auth.users(id,email) VALUES
+ ('e7390000-0000-4000-8000-000000000001','gateway-admin@example.invalid'),
+ ('e7390000-0000-4000-8000-000000000002','gateway-operator@example.invalid'),
+ ('e7390000-0000-4000-8000-000000000003','gateway-outsider@example.invalid');
+INSERT INTO public.platform_admins(user_id,role,active) VALUES
+ ('e7390000-0000-4000-8000-000000000001','admin',true),
+ ('e7390000-0000-4000-8000-000000000002','operator',true);
+DO $$ BEGIN
+ IF has_function_privilege('anon','public.assessment_review_authority()','EXECUTE')
+ OR has_function_privilege('service_role','public.assessment_review_authority()','EXECUTE')
+ OR NOT has_function_privilege('authenticated','public.assessment_review_authority()','EXECUTE')
+ THEN RAISE EXCEPTION 'role-discovery execution boundary mismatch'; END IF;
+END $$;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"e7390000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+DO $$ BEGIN
+ IF public.assessment_review_authority() IS NOT NULL THEN RAISE EXCEPTION 'ordinary identity reported platform authority'; END IF;
+ IF EXISTS (SELECT 1 FROM public.assessment_requests WHERE id=current_setting('qs.gateway_assessment')::uuid) THEN RAISE EXCEPTION 'ordinary identity read gateway assessment'; END IF;
+END $$;
+SELECT set_config('request.jwt.claims','{"sub":"e7390000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+DO $$ BEGIN
+ IF public.assessment_review_authority() IS DISTINCT FROM 'operator' THEN RAISE EXCEPTION 'operator role discovery failed'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.assessment_requests WHERE id=current_setting('qs.gateway_assessment')::uuid) THEN RAISE EXCEPTION 'operator cannot read gateway assessment'; END IF;
+END $$;
+SELECT set_config('request.jwt.claims','{"sub":"e7390000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+DO $$ BEGIN
+ IF public.assessment_review_authority() IS DISTINCT FROM 'admin' THEN RAISE EXCEPTION 'administrator role discovery failed'; END IF;
+END $$;
+RESET ROLE;
+UPDATE public.platform_admins SET active=false WHERE user_id='e7390000-0000-4000-8000-000000000002';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"e7390000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+DO $$ BEGIN
+ IF public.assessment_review_authority() IS NOT NULL THEN RAISE EXCEPTION 'revoked authority still reported'; END IF;
+ IF EXISTS (SELECT 1 FROM public.assessment_requests WHERE id=current_setting('qs.gateway_assessment')::uuid) THEN RAISE EXCEPTION 'revoked operator retained queue access'; END IF;
+END $$;
+RESET ROLE;
 ROLLBACK;
