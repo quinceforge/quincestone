@@ -3,8 +3,8 @@
   "short_name": "Quincestone",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f3ee",
-  "theme_color": "#111416",
+  "background_color": "#E5E4E2",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "/icon-192.png",

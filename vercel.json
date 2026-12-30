@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "brand/qs-brand-001": false } },
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter @quincestone/web build",
   "outputDirectory": "apps/web/dist",

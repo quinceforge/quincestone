@@ -55,7 +55,7 @@ export default function UpdatePasswordPage() {
   return (
     <main className="auth">
       <section className="auth-card">
-        <div className="brand"><QuincestoneWordmark width={148} height={16} style={{ display: "block", maxWidth: "100%" }} /></div>
+        <div className="brand"><QuincestoneWordmark width={148} height={25} style={{ display: "block", maxWidth: "100%" }} /></div>
         <h1 style={{ fontSize: 30 }}>Choose a new password</h1>
         <p className="lede">Set a new password for your Quincestone business account.</p>
         {ready ? (

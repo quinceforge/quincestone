@@ -18,7 +18,7 @@ export default async function OnboardingPage() {
   return (
     <main className="auth">
       <section className="auth-card">
-        <div className="brand"><QuincestoneWordmark width={148} height={16} style={{ display: "block", maxWidth: "100%" }} /></div>
+        <div className="brand"><QuincestoneWordmark width={148} height={25} style={{ display: "block", maxWidth: "100%" }} /></div>
         <div className="eyebrow" style={{ marginTop: 18 }}>Workspace setup</div>
         <h1 style={{ fontSize: 30 }}>Create your workspace</h1>
         <p className="lede">Your workspace is where Quincestone organizes customer interactions, knowledge, policies, reviews and operational outcomes.</p>
