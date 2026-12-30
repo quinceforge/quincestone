@@ -154,6 +154,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     let stripeSession: StripeSession;
     if (payment.provider_checkout_session_id) {
       stripeSession = await deps.retrieveStripeSession(payment.provider_checkout_session_id);
+      if (stripeSession.id!==payment.provider_checkout_session_id) throw new StripeError("Session mismatch");
     } else {
       const params = new URLSearchParams();
       params.set("mode", "payment");
@@ -192,9 +193,12 @@ export function realDependencies(supabase: any, stripeSecret: string): CheckoutD
     return data;
   };
   const stripeRequest = async (url: string, init: { method: string; headers: Record<string, string>; body?: URLSearchParams }): Promise<StripeSession> => {
-    const response = await fetch(url, init);
+    const response = await fetch(url, {...init,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)});
     const session = await response.json() as StripeSession;
-    if (!response.ok || !session.id || !session.url) throw new StripeError("Stripe request failed");
+    if (!response.ok || typeof session.id!=="string" || !/^cs_(test|live)_[a-zA-Z0-9]+$/.test(session.id) ||
+        (stripeSecret.startsWith("sk_test_") && !session.id.startsWith("cs_test_")) ||
+        (stripeSecret.startsWith("sk_live_") && !session.id.startsWith("cs_live_")) ||
+        typeof session.url!=="string" || !session.url.startsWith("https://checkout.stripe.com/")) throw new StripeError("Stripe request failed");
     return session;
   };
   return {

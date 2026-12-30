@@ -23,10 +23,19 @@ export async function advance(form:FormData) {
   } catch { redirect(stale); }
   // Audit intent before mutation. Only a successful compare-and-set is a transition.
   const record={resourceType:table,resourceId:target.id,metadata:{from:target.status,to:next,version:target.updated_at}};
-  await recordPlatformAudit({...record,action:"commerce.transition.requested"});
-  const result=await db.from(table).update(patch).eq("id",target.id).eq("order_id",order.id)
+  let phase="intent";
+  try {
+    await recordPlatformAudit({...record,action:"commerce.transition.requested"});
+    phase="write";
+    const result=await db.from(table).update(patch).eq("id",target.id).eq("order_id",order.id)
     .eq("status",target.status).eq("updated_at",target.updated_at).select("id").single();
-  if (result.error || !result.data) redirect(stale);
-  await recordPlatformAudit({...record,action:"commerce.transition.recorded"});
+    if (result.error || result.data?.id!==target.id) throw Error("Unconfirmed transition");
+    phase="completion";
+    await recordPlatformAudit({...record,action:"commerce.transition.recorded"});
+  } catch {
+    // Never log provider responses, addresses, payment identifiers or form data.
+    console.error("Commerce transition needs reconciliation", {table,phase});
+    redirect(location+"&error="+phase);
+  }
   redirect(location);
 }

@@ -48,7 +48,7 @@ export default async function SourcingPage({searchParams}:{searchParams:Promise<
       {!methods.length&&<p>No shipping quote returned.</p>}
       {methods.map((m,i)=><p key={m.method+":"+i}>{m.method} · {usd(m.shippingMinor)} · {m.transit} days quoted</p>)}
     </section>}
-    {variant&&!error&&variant.stock!==null&&variant.stock>0&&uniqueMethods.length>0&&<CJDraftForm pid={variant.pid} key={variant.vid+destination} vid={variant.vid} destination={destination} productMinor={variant.productMinor} methods={uniqueMethods}/>}
+    {variant&&!error&&variant.stock!==null&&variant.stock>0&&uniqueMethods.length>0&&<CJDraftForm fixedPrice={selection.find(item=>item.pid===variant.pid)?.usdCents} key={variant.vid+destination} vid={variant.vid} destination={destination} productMinor={variant.productMinor} methods={uniqueMethods}/>}
     <p>Actual supplier order placement, stock automation, realized profit and supplier mapping are not enabled. Existing publication and payment controls remain authoritative.</p>
   </div></main>;
 }

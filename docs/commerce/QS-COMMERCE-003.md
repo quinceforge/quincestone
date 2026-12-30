@@ -21,3 +21,20 @@ The receipt refreshes while open and announces changes in the page. No backgroun
 Current supplier quotes provide estimated product margins. The cost worksheet uses verified cash less successful refunds and requires explicit actual expenses, including zero amounts. Calculations stay in the browser and do not create accounting records. No automated expense ledger or fee import is claimed.
 
 Before release, verify exact supplier evidence and destination terms, database permissions and concurrency, Stripe test-mode reconciliation, shipment and return evidence, outbound notification consent and transport, accounting inputs, independent Artemis evidence and human acceptance. Local fixture runs cannot establish these conditions.
+
+## Follow-up to Artemis run 52811026811
+
+The prior review was advisory. Its report identified weak evidence checks, audit failure handling, coverage gaps and unverified media. Dispatch now checks returned identifiers, relation shapes and order ownership, separates intent, write and completion failures and prevents automatic retries. A failure to record completion needs administrator reconciliation. No transaction across those calls is claimed. Margin reporting checks settlement and costs before calculation. The pricing form receives one price and the selected variant. The private listing table stays out of the client module.
+
+The repository now tests initial sourcing form controls, malformed supplier replies, tracking, settlement currency, stale updates, failed audits, Stripe session mismatches, synthetic notifications, costs and refunds. The claims of embedded credentials and interpolated SQL were not substantiated. References to test fixtures and typed Supabase filters are not evidence of either. Media and destination holds remain mandatory. No product approval was inferred from the review.
+
+## Test-mode integrations
+
+Ordinary Shop and Admin tests use local transports and synthetic data. The two provider entry points are excluded from default Vitest discovery. They reject deployed contexts and require explicit local configuration. They do not connect to production databases or run migrations. Never commit credentials or put them in reports.
+
+- Shop's test:providers uses the Shop Stripe adapter to create, read and expire an unpaid synthetic Checkout Session. It requires QS_TEST_MODE set to synthetic-only, a unique QS_TEST_RUN_ID of 8–64 letters, digits, underscores or hyphens, and an isolated QS_TEST_STRIPE_KEY beginning with sk_test_.
+- Admin's test:providers additionally requires QS_TEST_CJ_KEY, QS_TEST_CJ_ACCESS_TOKEN, QS_TEST_CJ_VID, QS_TEST_CJ_METHOD and QS_TEST_RESEND_KEY. Use only isolated test credentials. Verify the variant belongs to the private selection and the quoted CN to US method is available. The runner requires a fresh stock and freight check, uses a synthetic US address and submits one unit with isSandbox=1 and payType=3. The CJ detail must confirm sandbox mode and identity before simulatePay, updateStatus and updateTrackNumber. It never calls balance payment. See [CJ order API](https://developers.cjdropshipping.com/en/api/api2/api/shopping.html).
+- A separate synthetic Stripe test PaymentIntent uses pm_card_visa. The refund is scoped to that payment. Only verified balance transactions supply fees. The cost calculation uses CJ goods, postage and additional charges, with zero synthetic return handling and overhead. Order updates go exclusively to delivered@resend.dev. Provider acceptance is not inbox delivery. The runner does not mark real orders paid, shipped or refunded.
+- If a provider reports pending data or a timeout, inspect the test records before another run. Distinct run IDs are distinct synthetic transactions. Never retry an uncertain write under a fresh identity.
+
+The two test flows do not prove the combined deployed Checkout webhook, database transactions, live fulfillment or notification consent. Those require separate evidence.

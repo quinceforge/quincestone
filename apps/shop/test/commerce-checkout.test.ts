@@ -192,11 +192,13 @@ describe("commerce checkout", () => {
       insertPayment: vi.fn(async () => { if (savedPayment) throw new DuplicateError("duplicate"); savedPayment = { id: "payment-1", provider_checkout_session_id: null }; return savedPayment; }),
       findPayment: vi.fn(async () => savedPayment || null),
       createStripeSession: vi.fn(async (_params, key) => { keys.push(key); return { id: "cs_test_same", url: "https://checkout.stripe.test/same", status: "open" }; }),
+      retrieveStripeSession: vi.fn(async (id:string) => ({id,url:"https://checkout.stripe.test/same",status:"open"})),
       recordSession: vi.fn(async (_id, sessionId) => { if (!savedPayment) throw new PersistenceError("missing payment"); savedPayment.provider_checkout_session_id = sessionId; }),
     });
     const [first, second] = await Promise.all([processCheckout(request, "https://shop.example", deps), processCheckout(request, "https://shop.example", deps)]);
     expect([first.status, second.status]).toEqual([200, 200]);
-    expect(new Set(keys).size).toBeLessThanOrEqual(1);
+    expect(new Set(keys).size).toBe(1);
+    expect(first.body.checkoutUrl).toBe(second.body.checkoutUrl);
     expect(savedOrder?.id).toBe("order-1");
   });
 
@@ -402,4 +404,27 @@ it("does not issue a receipt or create an order for an unverified destination",a
   expect(result.body.code).toBe("delivery_review");
   expect(deps.insertOrder).not.toHaveBeenCalled();
   expect(issueReceipt).not.toHaveBeenCalled();
+});
+
+it("does not issue a receipt for a different Stripe session on retry",async()=>{
+  const issueReceipt=vi.fn();
+  const deps=dependencies({issueReceipt,insertPayment:async()=>({id:"payment",provider_checkout_session_id:"cs_test_bound"}),
+    retrieveStripeSession:async()=>({id:"cs_test_other",url:"https://checkout.stripe.com/c/pay/test",status:"open"})});
+  expect((await processCheckout(request,"https://shop.example",deps)).status).toBe(502);
+  expect(issueReceipt).not.toHaveBeenCalled();
+});
+
+it("uses a test Checkout Session only with a test key and rejects redirects",async()=>{
+  const send=vi.fn(async()=>Response.json({id:"cs_test_example",url:"https://checkout.stripe.com/c/pay/example"}));
+  vi.stubGlobal("fetch",send);
+  try {
+    const stripe=realDependencies({},"sk_test_example");
+    const params=new URLSearchParams({mode:"payment"});
+    expect((await stripe.createStripeSession(params,"attempt")).id).toBe("cs_test_example");
+    expect(send).toHaveBeenCalledWith("https://api.stripe.com/v1/checkout/sessions",expect.objectContaining({redirect:"error",cache:"no-store"}));
+    send.mockResolvedValueOnce(Response.json({id:"cs_live_example",url:"https://checkout.stripe.com/c/pay/example"}));
+    await expect(stripe.createStripeSession(params,"other")).rejects.toThrow(StripeError);
+    send.mockResolvedValueOnce(Response.json({id:"cs_test_example",url:"https://example.invalid"}));
+    await expect(stripe.createStripeSession(params,"other")).rejects.toThrow(StripeError);
+  } finally {vi.unstubAllGlobals();}
 });

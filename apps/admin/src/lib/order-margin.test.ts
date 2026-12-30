@@ -20,3 +20,10 @@ it("works in integer cents and reports losses without guessing missing costs",()
   expect(netProfit(2400,["20","3.40","1.01","0","0","0"])).toEqual({costs:2441,profit:-41});
   for(const bad of ["","1.001","-1","1e3"]) expect(netProfit(2400,[bad,"0","0","0","0","0"])).toBeNull();
 });
+
+it("rejects malformed or conflicting settlement evidence before calculating margins",()=>{
+  expect(orderMargin({...order,commerce_payments:[payment,{...payment,verified:false}]})).toBeNull();
+  expect(orderMargin({...order,commerce_order_items:[{...line,quantity:0}]})).toBeNull();
+  expect(orderMargin({...order,commerce_refunds:[{...order.commerce_refunds[0],amount:-1}]})).toBeNull();
+  expect(orderMargin({...order,discount_amount:3001})).toBeNull();
+});

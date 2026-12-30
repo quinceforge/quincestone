@@ -35,3 +35,11 @@ it("limits returns to the delivered order and stops before monetary action",()=>
   expect(returnSteps(order,delivered,{...claim,status:"received"})).toEqual(["refund_pending"]);
   expect(returnSteps(order,delivered,{...claim,status:"refund_pending"})).toEqual([]);
 });
+
+it("fails closed on broken relationship rows and nonnumeric evidence",()=>{
+  expect(paidOrder({...order,commerce_payments:null} as unknown as DispatchOrder)).toBe(false);
+  expect(paidOrder({...order,commerce_refunds:null} as unknown as DispatchOrder)).toBe(false);
+  expect(shipmentSteps({...order,commerce_order_items:[{...line,quantity:2.5,unit_price_amount:1200}]},shipment)).toEqual([]);
+  expect(shipmentSteps({...order,commerce_order_items:[{...line,commerce_variants:{sku:line.sku,commerce_supplier_products:[]}}]},shipment)).toEqual([]);
+  expect(()=>shipmentPatch("shipped","admin","..","-----","t")).toThrow();
+});

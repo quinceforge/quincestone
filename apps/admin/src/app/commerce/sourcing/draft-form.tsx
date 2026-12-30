@@ -2,19 +2,19 @@
 
 import { useActionState, useState } from "react";
 import { draftDepartments } from "@/lib/product-draft";
-import { quoteRetail } from "@/lib/cj-fixed";
+import { quoteAtPrice } from "@/lib/cj-pricing";
 import { createCJDraft } from "./actions";
 
-export function CJDraftForm({pid,vid,destination,productMinor,methods}: {pid:string;vid:string;destination:string;productMinor:number;methods:{method:string;shippingMinor:number}[]}) {
+export function CJDraftForm({fixedPrice,vid,destination,productMinor,methods}: {fixedPrice?:number;vid:string;destination:string;productMinor:number;methods:{method:string;shippingMinor:number}[]}) {
   const [state,action,pending]=useActionState(createCJDraft,{error:""});
   const [method,setMethod]=useState("");
   const [fixed,setFixed]=useState("");
   const [fee,setFee]=useState("");
   const [margin,setMargin]=useState("");
-  let estimate:ReturnType<typeof quoteRetail>|null=null;
+  let estimate:ReturnType<typeof quoteAtPrice>|null=null;
   const selected=methods.find(m=>m.method===method);
   if(selected && [fixed,fee,margin].every(v=>/^\d+$/.test(v))) {
-    try { estimate=quoteRetail(pid,{productMinor,shippingMinor:selected.shippingMinor,fixedExpenseMinor:Number(fixed),variableFeeBps:Number(fee),targetMarginBps:Number(margin)}); } catch {}
+    try { estimate=quoteAtPrice(fixedPrice,{productMinor,shippingMinor:selected.shippingMinor,fixedExpenseMinor:Number(fixed),variableFeeBps:Number(fee),targetMarginBps:Number(margin)}); } catch {}
   }
   return <form action={action} className="section draft-form">
     <h2>Prepare private product</h2>

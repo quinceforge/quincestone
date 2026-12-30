@@ -66,7 +66,9 @@ export default async function Dispatch({searchParams}:{searchParams:Promise<{num
     <Link href="/commerce">Commerce</Link><h1>Shipments and returns</h1>
     <p>Record verified events only. These controls never buy goods, pay suppliers or issue refunds.</p>
     <form method="get" className="draft-form"><label>Order number<input name="number" required pattern="[1-9][0-9]{0,14}"/></label><button>Find order</button></form>
-    {query.error && <p role="alert">Update unconfirmed. Review the current record and tracking details before retrying.</p>}
+    {query.error && <p role="alert">{query.error==="completion"
+      ? "The record changed, but the completion audit was not confirmed. Do not repeat the update. Reconcile the audit trail."
+      : "Update unconfirmed. Review the current record and audit history before retrying."}</p>}
     {typeof query.number==="string"?<Detail number={query.number}/>:<Queue/>}
   </div></main>;
 }
