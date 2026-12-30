@@ -41,14 +41,56 @@ try {
     const context=await browser.newContext({ viewport: {width,height}, reducedMotion:"reduce", serviceWorkers:"block" });
     // Deny external requests: this suite never creates accounts or submits production data.
     await isolate(context);
+    await context.addInitScript(() => {
+      const metrics = { lcpMs: null, cls: 0, supported: [] };
+      window.__qsLabVitals = metrics;
+      for (const type of ["largest-contentful-paint", "layout-shift"]) {
+        if (!PerformanceObserver.supportedEntryTypes.includes(type)) continue;
+        metrics.supported.push(type);
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) {
+            if (type === "largest-contentful-paint") metrics.lcpMs = entry.startTime;
+            else if (!entry.hadRecentInput) metrics.cls += entry.value;
+          }
+        }).observe({ type, buffered: true });
+      }
+    });
     const page=await context.newPage();
     const errors=[]; page.on("pageerror",error=>errors.push(error.message));
-    for(const path of ["/","/platform","/discover","/build","/operate","/scale","/edge","/business","/commerce","/about","/security","/privacy","/terms","/cookies","/assessment","/demo/experience","/demo/operations","/contact","/outside-the-map","/intelligence","/knowledge","/policies","/workflows","/escalations","/integrations","/qualification","/operations","/workflow-routing","/industries","/industries/roofing","/industries/solar","/industries/dental","/industries/professional-services","/process","/apply","/pricing","/onboarding","/product-discovery"]) {
+    for(const path of ["/","/platform","/discover","/build","/operate","/scale","/edge","/business","/commerce","/deal","/opportunities","/research","/careers","/about","/security","/privacy","/terms","/cookies","/assessment","/demo/experience","/demo/operations","/contact","/outside-the-map","/intelligence","/knowledge","/policies","/workflows","/escalations","/integrations","/qualification","/operations","/workflow-routing","/industries","/industries/roofing","/industries/solar","/industries/dental","/industries/professional-services","/process","/apply","/pricing","/onboarding","/product-discovery"]) {
       await record(width+" route "+path,async()=>{
         await page.goto("http://127.0.0.1:4173"+path);
         await page.locator("h1").first().waitFor();
         await page.evaluate(()=>document.fonts.ready);
+        const conceptPath={"/":"institutional-motion.webp","/business":"business-workspace.webp"}[path];
+        if(conceptPath){
+          const image=page.locator('img[src="/experience/'+conceptPath+'"]').first();
+          await image.evaluate(async img=>{await img.decode();});
+          assert.deepEqual(await image.evaluate(img=>[img.naturalWidth,img.naturalHeight]),[1672,941],"Concept image dimensions incorrect");
+          const asset=await page.request.get("http://127.0.0.1:4173/experience/"+conceptPath);
+          assert.ok(asset.ok()&&asset.headers()["content-type"]?.includes("image/webp"),"Concept image not served");
+          assert.ok((await asset.body()).length<100*1024,"Concept image exceeds budget");
+        }
+        if(path==="/"){
+          const productImages=page.locator(".qs015-product-photo img");
+          assert.equal(await productImages.count(),3,"Product artwork missing");
+          for(const image of await productImages.all()){
+            await image.evaluate(async img=>{await img.decode();});
+            assert.ok(await image.evaluate(img=>img.complete&&img.naturalWidth>0),"Product artwork failed to decode");
+          }
+        }
         await capture(page,width+"-"+(path.slice(1).replaceAll("/","-")||"home"));
+        const meta=await page.evaluate(()=>({robots:document.querySelector('meta[name="robots"]')?.content,canonical:document.querySelector('link[rel="canonical"]')?.getAttribute("href")}));
+        const nonIndex=["/outside-the-map","/pricing","/onboarding","/demo/experience","/demo/operations"].includes(path);
+        assert.ok(nonIndex ? meta.robots?.startsWith("noindex") : meta.robots?.startsWith("index"), "Wrong robots state "+JSON.stringify(meta));
+        assert.equal(meta.canonical,"https://www.quincestone.com"+(path==="/outside-the-map"?"/":path));
+        const imagePath={"/edge":"edge-precision.webp","/deal":"deals-structured.webp","/opportunities":"opportunities-horizon.webp","/assessment":"assessment-clarity.webp"}[path];
+        if(imagePath){
+          const hero=page.locator(path==="/assessment"?".edge-assessment--intro":".detail-hero");
+          assert.ok((await hero.evaluate(el=>getComputedStyle(el).backgroundImage)).includes(imagePath),"Approved background missing");
+          const asset=await page.request.get("http://127.0.0.1:4173/experience/"+imagePath);
+          assert.ok(asset.ok()&&asset.headers()["content-type"]?.includes("image/"),"Approved asset not served");
+        }
         const g=await geometry(page);
         assert.equal(g.width,width); assert.equal(g.height,height);
         assert.ok(g.scrollWidth<=width+2,"Document overflows horizontally: "+JSON.stringify(g));
@@ -81,12 +123,38 @@ try {
         assert.deepEqual(targets,[],"Small button targets: "+JSON.stringify(targets));
         const links=await page.locator("a[href]").evaluateAll(nodes=>nodes.map(n=>({text:n.textContent.trim(),href:n.getAttribute("href")})));
         for(const link of links) {
-          if(/^(Get started|Create account)$/.test(link.text)) assert.ok(link.href.startsWith("https://app.quincestone.com/sign-up"),"Invalid signup CTA "+JSON.stringify(link));
-          if(link.text==="Sign in") assert.ok(link.href.startsWith("https://app.quincestone.com/sign-in"),"Invalid sign-in CTA");
+          if(link.text==="Get started") assert.equal(link.href,"/assessment","Invalid Corporate CTA");
+          assert.notEqual(link.text,"Create account","Corporate registration prompt");
+          if(link.text==="Client sign in") assert.ok(link.href.startsWith("https://app.quincestone.com/sign-in"),"Invalid sign-in CTA");
           if(/Start.*assessment/i.test(link.text)) assert.equal(link.href,"/assessment","Invalid assessment CTA");
           assert.ok(!/^javascript:/i.test(link.href),"Unsafe link");
         }
-        return g;
+        const editorialQuality=await page.evaluate(()=>{
+          const brokenWords=[];
+          for(const heading of document.querySelectorAll(".detail-rule h2,.p6-page h1")){
+            const walker=document.createTreeWalker(heading,NodeFilter.SHOW_TEXT);
+            while(walker.nextNode()){
+              const node=walker.currentNode;
+              for(const word of node.textContent.matchAll(/\S+/g)){
+                const range=document.createRange();
+                range.setStart(node,word.index);range.setEnd(node,word.index+word[0].length);
+                const rows=new Set([...range.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.top)));
+                if(rows.size>1)brokenWords.push(word[0]);
+              }
+            }
+          }
+          const cards=[...document.querySelectorAll(".corporate-content-card")];
+          const rows=cards.reduce((acc,card)=>{
+            const top=Math.round(card.getBoundingClientRect().top);
+            acc[top]=(acc[top]||0)+1;return acc;
+          },{});
+          return {brokenWords,cardMinimums:cards.map(card=>getComputedStyle(card).minHeight),cardRows:Object.values(rows)};
+        });
+        assert.deepEqual(editorialQuality.brokenWords,[],"Editorial heading splits words");
+        assert.ok(editorialQuality.cardMinimums.every(value=>value==="0px"),"Generic content cards have forced empty height");
+        if(path==="/platform")assert.deepEqual(editorialQuality.cardRows,width<=640?[1,1,1,1]:[2,2],"Platform card grid has an orphan");
+        const labVitals=await page.evaluate(()=>({ ...window.__qsLabVitals, environment:"unthrottled CI localhost; diagnostic only; no field INP" }));
+        return {...g,editorialQuality,labVitals};
       });
     }
     await record(width+" navigation",async()=>{
@@ -106,16 +174,17 @@ try {
         assert.ok(await menu.evaluate(el=>document.activeElement===el));
         assert.notEqual(await page.evaluate(()=>document.body.style.overflow),"hidden");
         assert.equal(await menu.getAttribute("aria-expanded"),"false");
-        await menu.click(); await page.locator("#mobile-panel").getByRole("link",{name:"Edge",exact:true}).click();
+        await menu.click(); await page.locator("#mobile-panel").getByRole("button",{name:"Solutions"}).click();
+        await page.locator("#mobile-panel").getByRole("link",{name:"Edge",exact:true}).click();
         assert.equal(new URL(page.url()).pathname,"/edge");
         assert.equal(await page.locator(".marketing-menu").getAttribute("aria-expanded"),"false");
       } else {
         await page.getByRole("button",{name:"Platform",exact:true}).click();
-        await page.getByRole("link",{name:/Understand demand/}).click();
+        await page.locator(".marketing-nav").getByRole("link",{name:/Discover/}).click();
         assert.equal(new URL(page.url()).pathname,"/discover");
         await page.getByRole("button",{name:"Search",exact:true}).click();
         await page.locator("#site-search").fill("Edge");
-        assert.equal(await page.locator("#corporate-search").getByRole("link").count(),1);
+        assert.ok(await page.locator("#corporate-search").getByRole("link",{name:/^Edge /}).isVisible());
         await page.locator("#site-search").fill("zzznodestination");
         assert.ok(await page.getByRole("status").isVisible());
         await capture(page,width+"-search-empty");
@@ -133,6 +202,13 @@ try {
       await page.getByRole("tab",{name:/Facts/}).focus();
       await page.keyboard.press("ArrowRight");await page.keyboard.press("ArrowRight");
       assert.equal(await page.getByRole("tab",{name:/Policy/}).getAttribute("aria-selected"),"true");
+      for(const root of [".edge-layer-tabs"]){
+        assert.equal(await page.locator(root).locator('[role="tab"][tabindex="0"]').count(),1,"Expected one keyboard tab stop");
+        const selected=page.locator(root).locator('[aria-selected="true"]');
+        const panel=page.getByRole("tabpanel");
+        assert.equal(await panel.getAttribute("aria-labelledby"),await selected.getAttribute("id"));
+        assert.equal(await panel.getAttribute("id"),await selected.getAttribute("aria-controls"));
+      }
       assert.ok(await page.getByText("Human review required",{exact:true}).isVisible());
       await capture(page,width+"-edge-policy");
       await page.goto("http://127.0.0.1:4173/business");
@@ -183,7 +259,7 @@ try {
       assert.deepEqual(hidden,[],"Editorial content hidden without reduced motion");
       await page.locator("#gateway-commerce").scrollIntoViewIfNeeded();
       assert.ok(await page.getByRole("heading",{name:"Better access to products and possibilities."}).isVisible());
-      assert.ok(await page.getByRole("link",{name:/Explore the Shop/}).first().isVisible());
+      assert.ok(await page.getByRole("link",{name:/Visit the Shop/}).first().isVisible());
       await capture(page,width+"-commerce-normal-motion");
       await page.emulateMedia({reducedMotion:"reduce"});
       assert.ok(await page.evaluate(()=>matchMedia("(prefers-reduced-motion: reduce)").matches));
@@ -192,7 +268,8 @@ try {
     });
     await record(width+" contact client validation",async()=>{
       await page.goto("http://127.0.0.1:4173/contact");
-      await page.getByRole("button",{name:"Submit securely",exact:true}).click();
+      assert.ok(await page.getByRole("button",{name:"Send enquiry",exact:true}).isDisabled(),"Missing verification must prevent submission");
+      await page.locator("form.lead-form").dispatchEvent("submit");
       await page.getByRole("alert").first().waitFor();
       assert.equal(await page.getByRole("alert").count(),3);
       assert.equal(await page.locator('[aria-invalid="true"]').count(),3);

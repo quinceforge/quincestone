@@ -16,6 +16,6 @@ describe("Corporate SEO and domain boundaries", () => {
   });
   it("uses verified www canonical homepage in HTML and dynamic metadata", () => {
     expect(html).toContain('href="https://www.quincestone.com/"');
-    expect(app).toContain('const url = "https://www.quincestone.com/"');
+    expect(app).toContain('path:"/"');
   });
 });

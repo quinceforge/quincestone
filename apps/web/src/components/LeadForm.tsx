@@ -1,9 +1,8 @@
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { submit, type SubmissionKind } from "../lib/submissions";
-import { CalendarBooking } from "./CalendarBooking";
-import { isContactSchedulingEligible } from "../lib/scheduling";
+import { createSubmissionAttempt, submit, type SubmissionKind } from "../lib/submissions";
+import { IntakeChallenge } from "./IntakeChallenge";
 
 const schema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -18,24 +17,34 @@ type FormValues = z.infer<typeof schema>;
 
 export function LeadForm({ kind }: { kind: SubmissionKind }) {
   const started = useRef(Date.now());
+  const inFlight = useRef(false);
+  const attempt = useRef(createSubmissionAttempt());
+  const [challenge,setChallenge] = useState("");
+  const [challengeCycle,setChallengeCycle] = useState(0);
   const [status, setStatus] = useState("");
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<{ reference: string; values: FormValues }>();
   const { register, handleSubmit, formState: { errors }, reset } = useForm<FormValues>({ defaultValues: { name: "", email: "", company: "", website: "", message: "", company_site: "", contact_reason: kind === "contact_messages" ? "general" : undefined } });
 
   const onSubmit = handleSubmit(async (values) => {
-    if (busy) return;
+    if (inFlight.current) return;
     const parsed = schema.safeParse(values);
     if (!parsed.success || Date.now() - started.current < 2500) {
       setStatus("Please review the form and take a moment before submitting.");
       return;
     }
+    inFlight.current = true;
+    setFailed(false);
+    setStatus("");
     setBusy(true);
     const normalized = { ...parsed.data, website: parsed.data.website ? new URL(parsed.data.website).toString() : "" };
-    const result = await submit(kind, normalized);
+    const result = await submit(kind, normalized, challenge, attempt.current(kind, normalized));
+    setChallenge("");setChallengeCycle(c=>c+1);
+    inFlight.current = false;
     setBusy(false);
     if (result.ok) { setStatus(kind === "implementation_applications" ? "Your application has been submitted for review." : "Submission received."); setSaved({ reference: result.reference, values: parsed.data }); reset(); }
-    else setStatus(result.message);
+    else { setFailed(true); setStatus(result.message); }
   });
 
   return (
@@ -47,10 +56,10 @@ export function LeadForm({ kind }: { kind: SubmissionKind }) {
         <label>Website<input {...register("website")} type="url" inputMode="url" placeholder="https://" maxLength={300} />{errors.website && <span>Use a complete URL.</span>}</label>
       </div>
       {kind === "contact_messages" && <label>Reason<select {...register("contact_reason")}><option value="request-assessment">Request an assessment</option><option value="discuss-implementation">Discuss implementation</option><option value="platform-integration">Platform integration</option><option value="media">Media enquiry</option><option value="general">General enquiry</option><option value="technical">Technical issue</option><option value="legal-privacy">Legal or privacy enquiry</option></select></label>}
-      <label>What should become more intelligent?<textarea {...register("message", { required: true, minLength: 10 })} aria-invalid={!!errors.message} aria-describedby={errors.message ? "contact-message-error" : undefined} rows={6} maxLength={2000} />{errors.message && <span id="contact-message-error" role="alert">Provide at least 10 characters.</span>}</label>
+      <label>Tell us what you need<textarea {...register("message", { required: true, minLength: 10 })} aria-invalid={!!errors.message} aria-describedby={errors.message ? "contact-message-error" : undefined} rows={6} maxLength={2000} />{errors.message && <span id="contact-message-error" role="alert">Provide at least 10 characters.</span>}</label>
       <label className="honeypot" aria-hidden="true">Company site<input {...register("company_site")} tabIndex={-1} autoComplete="off" /></label>
-      <button className="button" type="submit" disabled={busy}>{busy ? "Sending…" : "Submit securely"}</button>
-      <p className="form-status" role="status" aria-live="polite">{status}</p>
-    </form>}{saved && <><p className="form-status" role="status">{status} Reference: {saved.reference}</p>{kind === "assessment_requests" ? <a className="button" href={`/pricing?assessment=${encodeURIComponent(saved.reference)}`}>Continue to pricing</a> : (kind !== "contact_messages" || isContactSchedulingEligible(saved.values.contact_reason ?? "general")) && <CalendarBooking sourceType={kind === "implementation_applications" ? "implementation" : "contact"} sourceRecordId={saved.reference} fullName={saved.values.name} email={saved.values.email} companyName={saved.values.company} />}</>}</>
+      <IntakeChallenge key={challengeCycle} onToken={setChallenge}/><button className="button" type="submit" disabled={busy || !challenge}>{busy ? "Sending…" : "Send enquiry"}</button>
+      <p className="form-status" role="status" aria-live="polite">{status}</p>{failed && <a className="text-link" href="mailto:hello@quincestone.com">Email Quincestone →</a>}
+    </form>}{saved && <><p className="form-status" role="status">{status} Reference: {saved.reference}</p><p>Quincestone can arrange the next step after review. <a href="mailto:hello@quincestone.com">Contact us</a>.</p></>}</>
   );
 }

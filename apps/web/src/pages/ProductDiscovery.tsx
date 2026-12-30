@@ -47,7 +47,7 @@ export function ProductDiscovery() {
     <section className="qs-discovery-workspace" aria-label="Product discovery">
       <div className="qs-discovery-progress"><span>0{step + 1}</span><div><i style={{ width: `${((step + 1) / prompts.length) * 100}%` }} /></div><span>0{prompts.length}</span></div>
       <div className="qs-discovery-question"><p className="eyebrow">{current.eyebrow}</p><h2>{current.title}</h2><div className="qs-discovery-options" role="group" aria-label="Discovery choices">{current.options.map((option) => <button type="button" key={option} className={answers[current.key]?.value === option ? "is-selected" : ""} onClick={() => choose(option)}><span>{answers[current.key]?.value === option ? "✓" : "→"}</span><strong>{option}</strong></button>)}</div></div>
-    </section>
+    <div className="actions">{step>0&&<button className="secondary" type="button" onClick={()=>setStep(step-1)}>Back</button>}<button className="secondary" type="button" onClick={()=>{setStep(0);setAnswers({});}}>Start over</button></div></section>
 
     <section className="qs-discovery-result" aria-live="polite">
       <div><p className="eyebrow">{complete ? "RECOMMENDED ENTRY POINT" : "WORKING VIEW"}</p><h2>{complete ? recommendation : "Answer the three questions to reveal the path."}</h2><p>{complete ? "This is a product recommendation, not an automated commitment. An assessment can turn it into a scoped implementation path." : "Your selections stay in this session until you choose a next step."}</p></div>

@@ -8,27 +8,12 @@ import { CorporateFooter } from "./CorporateFooter";
 import { activateMobileNavigation } from "../lib/mobile-navigation";
 import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 
-type Item={label:string;to:string;description:string;external?:boolean};
-const searchItems:Item[]=[
-  {label:"Platform",to:"/platform",description:"The Quincestone operating model."},
-  {label:"Edge",to:"/edge",description:"Governed intelligence with an authority boundary."},
-  {label:"Business",to:"/business",description:"Business operating systems and authorized work."},
-  {label:"Commerce",to:"/commerce",description:"Demand-led product and commerce systems."},
-  {label:"About",to:"/about",description:"Why Quincestone exists and how it operates."},
-  {label:"Security",to:"/security",description:"Security and operating boundaries."}
-];
-
-const platform:Item[]=[
-  {label:"Understand demand",to:"/discover",description:"See what people need before choosing the system."},
-  {label:"Build the experience",to:"/build",description:"Turn understanding into a useful customer path."},
-  {label:"Operate the work",to:"/operate",description:"Route qualified demand through governed operations."},
-  {label:"Learn from outcomes",to:"/scale",description:"Connect action to evidence and improve."}
-];
-
+import { groups, searchDestinations, type Destination } from "../corporate-directory";
 function SearchIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>}
-function AccountIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.7 20c.6-4 2.8-6.1 6.3-6.1s5.7 2.1 6.3 6.1"/></svg>}
-function Menu({items,close}:{items:Item[];close:()=>void}){return <div className="nav-popover qs-mega" aria-label="Platform destinations">{items.map(item=>item.external?<a key={item.label} href={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></a>:<NavLink key={item.label} to={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></NavLink>)}</div>}
-
+function DestinationLink({item,close,detail=true}:{item:Destination;close:()=>void;detail?:boolean}){
+  const content=<><strong>{item.label}</strong>{detail&&<small>{item.description}</small>}</>;
+  return item.external?<a href={item.to} onClick={close}>{content}</a>:<NavLink to={item.to} onClick={close}>{content}</NavLink>;
+}
 export function Layout(){
   const { pathname } = useLocation();
   useLayoutEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); if(document.activeElement?.closest("#mobile-panel"))document.getElementById("content")?.focus({preventScroll:true}); }, [pathname]);
@@ -37,10 +22,11 @@ export function Layout(){
   const[searchQuery,setSearchQuery]=useState("");
   const mobileButtonRef=useRef<ComponentRef<"button">>(null);
   const mobilePanelRef=useRef<ComponentRef<"div">>(null);
-  const platformButtonRef=useRef<ComponentRef<"button">>(null);
+  const groupButtons=useRef<Record<string,ComponentRef<"button">|null>>({});
+  const [mobileGroup,setMobileGroup]=useState<string|null>(null);
   const searchButtonRef=useRef<ComponentRef<"button">>(null);
-  const searchResults=searchItems.filter(item=>!searchQuery.trim()||`${item.label} ${item.description}`.toLowerCase().includes(searchQuery.toLowerCase()));
-  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(open==="search")searchButtonRef.current?.focus();if(open==="platform")platformButtonRef.current?.focus();if(mobile)mobileButtonRef.current?.focus();setOpen(null);setMobile(false)}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[open,mobile]);
+  const searchResults=searchDestinations.filter(item=>!searchQuery.trim()||searchQuery.trim().toLowerCase().split(/\s+/).every(word=>`${item.label} ${item.description}`.toLowerCase().includes(word)));
+  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(open==="search")searchButtonRef.current?.focus();if(open&&open!=="search")groupButtons.current[open]?.focus();if(mobile)mobileButtonRef.current?.focus();setOpen(null);setMobile(false);setSearchQuery("");setMobileGroup(null)}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[open,mobile]);
   useEffect(() => {
     if (!mobile) return;
     const shell = mobilePanelRef.current?.closest<HTMLElement>(".site-shell");
@@ -52,33 +38,24 @@ export function Layout(){
     window.addEventListener("resize", resize);
     return () => { release(); window.removeEventListener("resize", resize); };
   }, [mobile]);
-  const close=()=>{setOpen(null);setMobile(false)};
+  const close=()=>{setOpen(null);setMobile(false);setMobileGroup(null);setSearchQuery("");};
+  useEffect(()=>{setOpen(null);setMobile(false);setMobileGroup(null);},[pathname]);
   return <div className="site-shell corporate-shell">
     <a className="skip-link" href="#content">Skip to content</a>
     <header className="marketing-header">
       <Link className="brand" to="/" aria-label="Quincestone home" onClick={close}><QuincestoneWordmark className="master-wordmark" /></Link>
       <nav className="marketing-nav" aria-label="Primary navigation">
-        <div className="nav-group" data-open={open==="platform"}><button ref={platformButtonRef} className="nav-trigger" aria-expanded={open==="platform"} onClick={()=>setOpen(open==="platform"?null:"platform")}>Platform</button>{open==="platform"&&<Menu items={platform} close={close}/>}</div>
-        <NavLink to="/edge">Edge</NavLink>
-        <NavLink to="/business">Business</NavLink>
-        <NavLink to="/commerce">Commerce</NavLink>
-        <NavLink to="/deal">Deal</NavLink>
+        {groups.map(group=><div key={group.label} className="nav-group" data-open={open===group.label}><button type="button" ref={node=>{groupButtons.current[group.label]=node;}} className="nav-trigger" aria-expanded={open===group.label} aria-controls={open===group.label?"nav-"+group.label:undefined} onClick={()=>setOpen(open===group.label?null:group.label)}>{group.label}</button>{open===group.label&&<div id={"nav-"+group.label} className="nav-popover qs-mega" aria-label={group.label+" destinations"}>{group.items.map(item=><DestinationLink key={item.to} item={item} close={close}/>)}</div>}</div>)}
       </nav>
       <div className="marketing-actions header-utilities">
-        <div className="header-search"><button ref={searchButtonRef} className="header-icon" type="button" aria-label="Search" aria-expanded={open==="search"} aria-controls="corporate-search" onClick={()=>setOpen(open==="search"?null:"search")}><SearchIcon/></button>{open==="search"&&<div id="corporate-search" className="search-popover"><label htmlFor="site-search">Search Quincestone</label><input id="site-search" autoFocus value={searchQuery} onChange={(event)=>setSearchQuery(event.target.value)} placeholder="Platform, Edge, Business…" /> <div>{searchResults.map(item=><NavLink key={item.label} to={item.to} onClick={close}><strong>{item.label}</strong><small>{item.description}</small></NavLink>)}</div>{searchResults.length===0&&<p role="status">No destinations found. Try Platform, Edge, or Business.</p>}</div>}</div>
-        <a className="header-icon" href="https://app.quincestone.com" aria-label="Account"><AccountIcon/></a>
-        <a className="header-signup" href="https://app.quincestone.com/sign-up">Create account</a>
+        <div className="header-search"><button ref={searchButtonRef} className="header-icon" type="button" aria-label="Search" aria-expanded={open==="search"} aria-controls={open==="search"?"corporate-search":undefined} onClick={()=>setOpen(open==="search"?null:"search")}><SearchIcon/></button>{open==="search"&&<div id="corporate-search" className="search-popover"><label htmlFor="site-search">Search Quincestone</label><input id="site-search" autoFocus value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} placeholder="Find a product, solution or page" /><div className="qs015-search-results">{searchResults.map(item=><DestinationLink key={item.to} item={item} close={close}/>)}</div>{searchResults.length===0&&<p role="status">No destinations found. Try a different term.</p>}</div>}</div>
+        <Link className="header-signup" to="/assessment" onClick={close}>Get started</Link>
       </div>
-      <button ref={mobileButtonRef} className="marketing-menu" aria-label={mobile?"Close menu":"Open menu"} aria-expanded={mobile} aria-controls="mobile-panel" onClick={()=>setMobile(v=>!v)}><span/></button>
+      <button ref={mobileButtonRef} className="marketing-menu" aria-label={mobile?"Close menu":"Open menu"} aria-expanded={mobile} aria-controls="mobile-panel" onClick={()=>{setOpen(null);setMobile(v=>!v);setMobileGroup(null);}}><span/></button>
       <div ref={mobilePanelRef} id="mobile-panel" className="mobile-panel" data-open={mobile} aria-hidden={!mobile}>
-        <QuincestoneWordmark className="mobile-wordmark" />
-        <NavLink to="/platform" onClick={close}>Platform</NavLink>
-        <NavLink to="/edge" onClick={close}>Edge</NavLink>
-        <NavLink to="/business" onClick={close}>Business</NavLink>
-        <NavLink to="/commerce" onClick={close}>Commerce</NavLink>
-        <NavLink to="/deal" onClick={close}>Deal</NavLink>
-        <a href="https://app.quincestone.com">Account</a>
-        <a href="https://app.quincestone.com/sign-up">Create account</a>
+        <Link className="mobile-cta button" to="/assessment" onClick={close}>Start an assessment</Link>
+        <label className="qs015-mobile-search">Search Quincestone<input value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} placeholder="Find a page"/></label>
+        {searchQuery.trim()?<div className="qs015-mobile-results">{searchResults.length?searchResults.map(item=><DestinationLink key={item.to} item={item} close={close} detail={false}/>):<p role="status">No destinations found.</p>}</div>:groups.map(group=><div className="qs015-mobile-group" key={group.label}><button type="button" aria-expanded={mobileGroup===group.label} aria-controls={"mobile-"+group.label} onClick={()=>setMobileGroup(mobileGroup===group.label?null:group.label)}>{group.label}<span aria-hidden="true">{mobileGroup===group.label?"−":"+"}</span></button><div id={"mobile-"+group.label} hidden={mobileGroup!==group.label}>{group.items.map(item=><DestinationLink key={item.to} item={item} close={close} detail={false}/>)}</div></div>)}
       </div>
     </header>
     <main id="content" tabIndex={-1} onKeyDown={(event)=>{const tab=(event.target as HTMLElement).closest<ComponentRef<"button">>('button[role="tab"]');if(!tab||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key))return;const tabs=Array.from(tab.parentElement?.querySelectorAll<ComponentRef<"button">>('button[role="tab"]')??[]);const index=tabs.indexOf(tab);const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(index+(["ArrowLeft","ArrowUp"].includes(event.key)?-1:1)+tabs.length)%tabs.length;event.preventDefault();tabs[next]?.focus();tabs[next]?.click();}}><Outlet/></main>

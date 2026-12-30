@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "../p6-conversion.css";
+import { applySeo } from "../seo";
 
-type PaymentState = { state: "paid" | "processing" | "expired"; paid: boolean; assessmentReference?: string | null; customerEmail?: string | null; customerName?: string | null; company?: string | null };
+type PaymentState = { state: "paid" | "processing" | "expired"; paid: boolean };
 
 export function Onboarding() {
+  useEffect(()=>applySeo({title:"Quincestone — Payment verification and onboarding",description:"Confirm payment status and find the next engagement step.",path:"/onboarding",noindex:true}),[]);
   const [params] = useSearchParams();
   const sessionId = params.get("session_id") || "";
   const [payment, setPayment] = useState<PaymentState>();
@@ -29,7 +31,8 @@ export function Onboarding() {
 
   if (error) return <section className="p6-page"><p className="eyebrow">PAYMENT VERIFICATION</p><h1>We could not verify the payment yet.</h1><p className="lede">Your card is not marked paid by this page. Please retry verification shortly.</p><button className="button" onClick={() => window.location.reload()}>Retry verification</button><p className="form-status" role="alert">{error}</p></section>;
   if (!payment || payment.state === "processing") return <section className="p6-page"><p className="eyebrow">PAYMENT VERIFICATION</p><h1>Confirming your payment.</h1><p className="lede">Stripe is the authority for payment state. We will only unlock onboarding after Stripe reports the session as paid.</p><div className="p6-spinner" role="status">Checking secure payment status…</div></section>;
-  if (payment.state === "expired") return <section className="p6-page"><p className="eyebrow">CHECKOUT EXPIRED</p><h1>This checkout session has expired.</h1><p className="lede">Nothing is marked paid from this session. Return to pricing to create a new checkout.</p><Link className="button" to={`/pricing?assessment=${encodeURIComponent(payment.assessmentReference || "")}`}>Return to pricing</Link></section>;
+  if (payment.state === "expired") return <section className="p6-page"><p className="eyebrow">CHECKOUT EXPIRED</p><h1>This checkout session has expired.</h1><p className="lede">Nothing is marked paid from this session. Return to pricing to create a new checkout.</p><Link className="button" to="/pricing">Return to pricing</Link></section>;
 
-  return <section className="p6-page"><p className="eyebrow">PAYMENT CONFIRMED</p><h1>Welcome to the next Quincestone stage.</h1><p className="lede">Stripe has confirmed payment. We can now collect the implementation details needed to begin.</p><div className="p6-confirmed"><span>Payment status</span><strong>Paid</strong>{payment.customerEmail && <p>Confirmation will be associated with {payment.customerEmail}.</p>}</div><div className="p6-onboarding"><label>What should we connect first?<textarea rows={5} placeholder="Describe the customer journey, workflow, or operating boundary that matters most." /></label><button className="button" type="button" disabled>Workspace onboarding unavailable here</button><small>Onboarding submission wiring will be connected to the authenticated operating workspace in the next application stage.</small></div></section>;
+  if (payment.state !== "paid" || payment.paid !== true) return <section className="p6-page"><h1>Payment is not confirmed.</h1><p>Contact Quincestone for assistance.</p><Link to="/contact">Contact Quincestone</Link></section>;
+  return <section className="p6-page"><p className="eyebrow">PAYMENT CONFIRMED</p><h1>Welcome to the next Quincestone stage.</h1><p className="lede">Stripe has confirmed payment. Follow the reviewed engagement process below for the next step.</p><div className="p6-confirmed"><span>Payment status</span><strong>Paid</strong></div><div className="p6-onboarding"><h2>Continue your engagement</h2><p>The implementation workspace is not available from this page. Contact Quincestone with your assessment reference for reviewed next steps. Do not share payment credentials.</p><Link className="button" to="/contact">Contact Quincestone</Link></div></section>;
 }

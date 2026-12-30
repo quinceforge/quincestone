@@ -12,6 +12,7 @@ const runtimeGlobals = {
   Event: "readonly",
   Buffer: "readonly",
   HTMLElement: "readonly",
+  HTMLDivElement: "readonly",
   HTMLMetaElement: "readonly",
   HTMLLinkElement: "readonly",
   IntersectionObserver: "readonly",

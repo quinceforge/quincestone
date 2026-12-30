@@ -1,6 +1,7 @@
 import "../corporate-content-density.css";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { CorporateEditorial } from "./CorporateEditorial";
 import { applySeo } from "../seo";
 
 export type PageContent = {
@@ -29,7 +30,8 @@ export function ContentPage({ eyebrow, title, intro, sections = [], primaryActio
         <p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="lede">{intro}</p>
         <div className="actions"><Link className="button" to={primaryAction.to}>{primaryAction.label}</Link><Link className="text-link" to={secondaryAction.to}>{secondaryAction.label} →</Link></div>
       </section>
-      {sections.length > 0 && <section className="section grid corporate-content-grid" aria-label={`${eyebrow} capabilities`}>{sections.map((item) => <article className="panel corporate-content-card" key={item.title}><span className="signal" /><h2>{item.title}</h2><p>{item.text}</p></article>)}</section>}
+      {sections.length > 0 && <section className="section grid corporate-content-grid" aria-label={`${eyebrow} capabilities`}>{sections.map((item) => <article className="panel corporate-content-card" key={item.title}><h2>{item.title}</h2><p>{item.text}</p></article>)}</section>}
+      <CorporateEditorial page={location.pathname.slice(1)} />
     </>
   );
 }
