@@ -18,8 +18,10 @@ only. Their private implementations and public wrappers use a fixed empty
 `search_path`. The deployed `execute-action` Edge Function verifies JWTs and
 uses server-held provider credentials; no secret is stored in repository SQL.
 
-`decide_human_review` is security-invoker and checks authenticated workspace
-administrator authority. `decide_assessment_review` is security-definer because
+`decide_human_review` retains a security-invoker public wrapper in the draft
+migration; the private security-definer helper locks the authenticated owner/admin
+membership and linked workspace records, with no direct browser review or action
+writes. Authorized action records do not dispatch providers. `decide_assessment_review` is security-definer because
 it crosses the internal operator boundary, but it checks the authenticated actor
 with `private.is_platform_operator`, denies public/anonymous execution, records
 a platform audit event, and now uses an empty `search_path`.
