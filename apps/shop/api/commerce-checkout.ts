@@ -1,3 +1,5 @@
+import { canDeliver } from "./cj-delivery";
+import { receiptToken, receiptCookie } from "./receipt";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -13,6 +15,7 @@ export class DuplicateError extends PersistenceError {}
 export class StripeError extends Error {}
 
 export type CheckoutDependencies = {
+  issueReceipt?(number: number, token: string): void;
   reconciliationReady(): Promise<boolean>;
   loadVariants(ids: string[]): Promise<Variant[]>;
   loadInventory(variantId: string): Promise<number | null>;
@@ -117,6 +120,12 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     if (!address.name || !address.line1 || !address.city || !/^[A-Z]{2}$/.test(address.country || "")) {
       return { status: 400, body: { error: "A complete delivery address is required." } };
     }
+    for (const line of lines) {
+      if (!/^CJ-/i.test(line.sku)) continue;
+      if (!address.postal_code || !canDeliver(line.sku,line.unitAmount,address.country)) {
+        return {status:409,body:{code:"delivery_review",error:"This item or delivery destination needs review."}};
+      }
+    }
     if (!await deps.reconciliationReady().catch(() => false)) {
       return { status: 503, body: { code: "checkout_unavailable", error: "Checkout is temporarily unavailable. Your bag is saved on this device." } };
     }
@@ -166,6 +175,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     }
 
     if (!stripeSession.id || !stripeSession.url || (stripeSession.status && stripeSession.status !== "open")) return { status: 409, body: { error: "This checkout session is no longer available." } };
+    deps.issueReceipt?.(order.order_number, receiptToken(order.id, attemptId, payment.id, stripeSession.id));
     return { status: 200, body: { checkoutUrl: stripeSession.url, orderNumber: order.order_number } };
   } catch (error) {
     if (error instanceof StripeError) return { status: 502, body: { error: "Stripe could not create checkout." } };
@@ -228,6 +238,9 @@ export default async function handler(req: any, res: any) {
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   let publicOrigin: string;
   try { publicOrigin = checkoutPublicOrigin(); } catch { return res.status(503).json({ error: "Commerce checkout is not configured." }); }
-  const result = await processCheckout(req.body, publicOrigin, realDependencies(supabase, stripeSecret));
+  const deps = realDependencies(supabase, stripeSecret);
+  deps.issueReceipt = (number, token) => res.setHeader("Set-Cookie", receiptCookie(number,token));
+  res.setHeader("Cache-Control","private, no-store");
+  const result = await processCheckout(req.body, publicOrigin, deps);
   return res.status(result.status).json(result.body);
 }

@@ -62,6 +62,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@quincestone/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@quincestone/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -194,6 +197,9 @@ importers:
 
   apps/shop:
     dependencies:
+      '@quincestone/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@quincestone/ui':
         specifier: workspace:*
         version: link:../../packages/ui

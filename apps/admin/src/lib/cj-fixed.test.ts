@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import selection from "./cj-selection.json";
+import selection from "@quincestone/config/cj-selection.json";
 import { quoteRetail } from "./cj-fixed";
 
 it("retains fifteen distinct private CJ sources and fixed prices", () => {

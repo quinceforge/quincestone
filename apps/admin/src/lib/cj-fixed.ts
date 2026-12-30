@@ -1,4 +1,4 @@
-import selection from "./cj-selection.json";
+import selection from "@quincestone/config/cj-selection.json";
 import { priceRecommendation } from "./cj-pricing";
 
 export function quoteRetail(pid: string, costs: Parameters<typeof priceRecommendation>[0]) {

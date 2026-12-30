@@ -383,3 +383,23 @@ it("blocks non-USD CJ prices before order creation", async () => {
   expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
   expect(deps.insertOrder).not.toHaveBeenCalled();
 });
+
+it("never returns receipt material in the checkout JSON",async()=>{
+  const issueReceipt=vi.fn();
+  const deps=dependencies({issueReceipt});
+  const result=await processCheckout(request,"https://shop.example",deps);
+  expect(result.status).toBe(200);
+  expect(issueReceipt).toHaveBeenCalledWith(42,expect.stringMatching(/^[a-f0-9]{64}$/));
+  expect(JSON.stringify(result.body)).not.toContain(issueReceipt.mock.calls[0][1]);
+});
+
+it("does not issue a receipt or create an order for an unverified destination",async()=>{
+  const issueReceipt=vi.fn();
+  const deps=dependencies({issueReceipt,loadVariants:vi.fn(async()=>[{
+    id:variantId,sku:"CJ-test",price_amount:2500,currency:"USD",status:"active",inventory_policy:"tracked",commerce_products:product,
+  }])});
+  const result=await processCheckout({...request,shippingAddress:{...request.shippingAddress,postal_code:"12345"}},"https://shop.example",deps);
+  expect(result.body.code).toBe("delivery_review");
+  expect(deps.insertOrder).not.toHaveBeenCalled();
+  expect(issueReceipt).not.toHaveBeenCalled();
+});

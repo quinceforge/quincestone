@@ -1,4 +1,4 @@
-import selection from "@/lib/cj-selection.json";
+import selection from "@quincestone/config/cj-selection.json";
 import Link from "next/link";
 import { requirePlatformRole } from "@/lib/platform-authority";
 import { getCJDevClient } from "@/lib/cj-dev";

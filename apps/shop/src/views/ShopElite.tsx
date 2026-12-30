@@ -409,6 +409,7 @@ export function ShopBag(){
           if(response.status===503&&result.code==="checkout_unavailable"){
             wait(false);say("Checkout is temporarily unavailable. Your bag is saved on this device.");return;
           }
+          if(response.status===409&&result.code==="delivery_review"){wait(false);say("Enter a postal code and check delivery availability with Shop before paying.");return;}
           if(response.status===409){wait(false);say("Your selection needs review. Refresh the bag to check current prices and availability.");return;}
           if(!response.ok||!result.checkoutUrl||new URL(result.checkoutUrl).origin!=="https://checkout.stripe.com")throw Error();
           location.assign(result.checkoutUrl);

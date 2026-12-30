@@ -1,6 +1,7 @@
+import { Expenses } from "./expenses";
 import { requirePlatformRole } from "@/lib/platform-authority";
 import { createCommerceAuthorityClient } from "@/lib/commerce";
-import { orderMargin, type MarginOrder } from "@/lib/order-margin";
+import { settledCash, orderMargin, type MarginOrder } from "@/lib/order-margin";
 
 export const dynamic="force-dynamic";
 const usd = (amount:number) => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(amount/100);
@@ -16,12 +17,13 @@ export default async function Margins() {
   return <main className="main"><div className="content"><h1>Estimated product margins</h1>
     <p>Latest 100 paid USD orders. Sales deduct discounts and all confirmed refunds. Current supplier quotes exclude freight, fees and overhead. Actual profit may differ.</p>
     {error ? <p role="alert">Order evidence unavailable.</p> : !data.length ? <p>No paid orders found.</p> :
-      <table><thead><tr><th>Order</th><th>Sales</th><th>Quoted cost</th><th>Margin</th></tr></thead>
+      <table><thead><tr><th>Order</th><th>Sales</th><th>Quoted cost</th><th>Margin</th><th>Reconciled costs</th></tr></thead>
         <tbody>{(data as unknown as MarginOrder[]).map(order=>{
-          const result=orderMargin(order);
+          const cash=settledCash(order);
+          const result=cash===null?null:orderMargin(order);
           return <tr key={order.order_number}><th>#{order.order_number}</th>{result ?
             <><td>{usd(result.sales)}</td><td>{usd(result.cost)}</td><td>{usd(result.margin)}</td></> :
-            <td colSpan={3}>Review payment, refund or supplier evidence</td>}</tr>;
+            <td colSpan={3}>Review payment, refund or supplier evidence</td>}<td>{cash===null?"Settlement needs review":<Expenses cash={cash}/>}</td></tr>;
         })}</tbody></table>}
   </div></main>;
 }

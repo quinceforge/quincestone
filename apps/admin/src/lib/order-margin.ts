@@ -32,3 +32,32 @@ export function orderMargin(order:MarginOrder) {
   const sales=gross-order.discount_amount-refunds;
   return {sales,cost,margin:sales-cost};
 }
+
+// Cash received less confirmed refunds. Tax remitted net of tax credits
+// belongs in the reconciled expense inputs, alongside actual shipping costs.
+export function settledCash(order:MarginOrder) {
+  const [p]=order.commerce_payments;
+  if (order.commerce_payments.length!==1 || !p.verified || p.provider!=="stripe" || p.currency!=="USD" ||
+      !Number.isSafeInteger(p.amount) || p.amount<=0 || p.amount!==order.total_amount ||
+      !["succeeded","partially_refunded","refunded"].includes(p.status)) return null;
+  let refunded=0;
+  for (const refund of order.commerce_refunds) {
+    if (["cancelled","failed"].includes(refund.status)) continue;
+    if (refund.status!=="succeeded" || refund.currency!=="USD" || !Number.isSafeInteger(refund.amount) || refund.amount<=0) return null;
+    refunded+=refund.amount;
+  }
+  if (refunded>p.amount || (p.status==="refunded" && refunded!==p.amount) ||
+      (p.status==="partially_refunded" && (!refunded || refunded===p.amount))) return null;
+  return p.amount-refunded;
+}
+
+export const expenses=["Goods","Freight and duties","Payment fees","Tax remitted","Return costs","Allocated overhead"];
+export function netProfit(cash:number,values:string[]) {
+  if (!Number.isSafeInteger(cash) || cash<0 || values.length!==expenses.length ||
+      values.some(v=>!/^\d{1,8}(?:\.\d{1,2})?$/.test(v))) return null;
+  const costs=values.reduce((sum,v)=>{
+    const [whole,part=""]=v.split(".");
+    return sum+Number(whole)*100+Number(part.padEnd(2,"0"));
+  },0);
+  return {costs,profit:cash-costs};
+}
