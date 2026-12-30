@@ -415,16 +415,28 @@ it("does not issue a receipt for a different Stripe session on retry",async()=>{
 });
 
 it("uses a test Checkout Session only with a test key and rejects redirects",async()=>{
-  const send=vi.fn(async()=>Response.json({id:"cs_test_example",url:"https://checkout.stripe.com/c/pay/example"}));
+  const send=vi.fn(async()=>Response.json({id:"cs_test_example",livemode:false,url:"https://checkout.stripe.com/c/pay/cs_test_example#test"}));
   vi.stubGlobal("fetch",send);
   try {
     const stripe=realDependencies({},"sk_test_example");
     const params=new URLSearchParams({mode:"payment"});
     expect((await stripe.createStripeSession(params,"attempt")).id).toBe("cs_test_example");
     expect(send).toHaveBeenCalledWith("https://api.stripe.com/v1/checkout/sessions",expect.objectContaining({redirect:"error",cache:"no-store"}));
-    send.mockResolvedValueOnce(Response.json({id:"cs_live_example",url:"https://checkout.stripe.com/c/pay/example"}));
+    await expect(realDependencies({},"invalid").createStripeSession(params,"bad-key")).rejects.toThrow(StripeError);
+    expect(send).toHaveBeenCalledTimes(1);
+    send.mockResolvedValueOnce(Response.json({id:"cs_test_example",livemode:false,url:"https://checkout.stripe.com/c/pay/cs_test_different"}));
+    await expect(stripe.createStripeSession(params,"wrong-id")).rejects.toThrow(StripeError);
+    send.mockResolvedValueOnce(Response.json({id:"cs_live_example",livemode:true,url:"https://checkout.stripe.com/c/pay/cs_live_example"}));
     await expect(stripe.createStripeSession(params,"other")).rejects.toThrow(StripeError);
     send.mockResolvedValueOnce(Response.json({id:"cs_test_example",url:"https://example.invalid"}));
     await expect(stripe.createStripeSession(params,"other")).rejects.toThrow(StripeError);
   } finally {vi.unstubAllGlobals();}
+});
+
+it.each([0,-1,1.5,Number.MAX_SAFE_INTEGER])("withholds checkout for invalid persisted order number %s",async number=>{
+  const deps=dependencies();
+  const insert=deps.insertOrder;
+  deps.insertOrder=async row=>({...await insert(row),order_number:number});
+  expect((await processCheckout(request,"https://shop.example",deps)).status).toBe(503);
+  expect(deps.createStripeSession).not.toHaveBeenCalled();
 });

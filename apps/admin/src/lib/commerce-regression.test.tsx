@@ -13,7 +13,7 @@ it("starts with no accepted shipping quote and a disabled submission",()=>{
  expect(html.match(/<input[^>]*name="confirm"[^>]*>/)?.[0]).toContain("required");
 });
 it("does not report earnings on a payment currency mismatch",()=>{
- const rec={order_number:42,total_amount:500,subtotal_amount:500,discount_amount:0,commerce_payments:[{amount:500,currency:"EUR",verified:true,provider:"stripe",status:"succeeded"}],commerce_refunds:[],commerce_order_items:[{currency:"USD",quantity:1,line_total_amount:500,commerce_variants:{commerce_supplier_products:[{is_selected:true,currency:"USD",quoted_unit_cost:100}]}}]};
+ const rec={status:"delivered",order_number:42,total_amount:500,subtotal_amount:500,discount_amount:0,commerce_payments:[{amount:500,currency:"EUR",verified:true,provider:"stripe",status:"succeeded"}],commerce_refunds:[],commerce_order_items:[{currency:"USD",quantity:1,line_total_amount:500,commerce_variants:{commerce_supplier_products:[{is_selected:true,currency:"USD",quoted_unit_cost:100}]}}]};
  expect(orderMargin(rec)).toBeNull();
  expect(settledCash(rec)).toBeNull();
 });

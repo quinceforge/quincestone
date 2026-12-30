@@ -9,7 +9,7 @@ const usd = (amount:number) => new Intl.NumberFormat("en-US",{style:"currency",c
 export default async function Margins() {
   await requirePlatformRole("operator");
   const {data,error}=await createCommerceAuthorityClient().from("commerce_orders")
-    .select(`order_number,subtotal_amount,discount_amount,total_amount,
+    .select(`status,order_number,subtotal_amount,discount_amount,total_amount,
       commerce_payments(provider,verified,status,amount,currency),commerce_refunds(status,currency,amount),
       commerce_order_items(quantity,line_total_amount,currency,
         commerce_variants(commerce_supplier_products(is_selected,quoted_unit_cost,currency)))`)

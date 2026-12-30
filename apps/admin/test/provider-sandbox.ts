@@ -28,6 +28,7 @@ export type Notice = "payment"|"shipped"|"delivered"|"return"|"refund";
 export function resendSink(key:string,runId:string,send:Transport=fetch) {
   check(/^re_[a-zA-Z0-9_-]+$/.test(key) && /^[a-zA-Z0-9_-]{8,64}$/.test(runId));
   return async (event:Notice)=>{
+    check(["payment","shipped","delivered","return","refund"].includes(event));
     const response=await request(send,"https://api.resend.com/emails",{
       Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"qs-test-"+runId+"-"+event
     },JSON.stringify({from:"Quincestone Test <onboarding@resend.dev>",to:["delivered@resend.dev"],

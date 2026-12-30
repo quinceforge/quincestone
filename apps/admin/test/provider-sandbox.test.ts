@@ -95,3 +95,9 @@ it("never treats a pending refund as settlement",async()=>{
     Response.json(String(url).endsWith("refunds")?{...refund,status:"pending"}:payment));
   await expect(client.refund()).rejects.toThrow();
 });
+it("refuses non-transactional notice values before sending",async()=>{
+  const send=vi.fn();
+  const notify=resendSink("re_test",trial.runId,send);
+  await expect(notify("other" as Notice)).rejects.toThrow();
+  expect(send).not.toHaveBeenCalled();
+});

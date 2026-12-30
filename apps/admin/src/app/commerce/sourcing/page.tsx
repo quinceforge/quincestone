@@ -35,7 +35,7 @@ export default async function SourcingPage({searchParams}:{searchParams:Promise<
       <label>Find products<input name="q" required maxLength={80} defaultValue={q} placeholder="Travel organizer"/></label>
       <button className="draft-submit">Search CJ catalogue</button>
     </form>
-    {error&&<p role="alert">{error}</p>}
+    {error&&<p role="alert">{error} <Link href="/commerce/sourcing">Start another search</Link></p>}
     {q&&!error&&!pid&&!vid&&<section className="section"><h2>Supplier product candidates</h2>
       {!products.length&&<p>No matching products returned.</p>}
       {products.map(p=><article key={p.pid}><h3>{p.title}</h3><p>Supplier SKU: {p.sku}</p><Link className="text-link" href={"/commerce/sourcing?pid="+encodeURIComponent(p.pid)}>Inspect exact variants →</Link></article>)}</section>}

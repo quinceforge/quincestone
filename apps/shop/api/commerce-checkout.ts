@@ -140,6 +140,11 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
       order = existing;
     }
 
+    if (!Number.isSafeInteger(order.order_number) || order.order_number<1 || order.order_number>999999999999999 ||
+        !order.id || order.status!=="pending_payment" || order.currency!==currency ||
+        order.total_amount!==subtotal || order.checkout_fingerprint!==checkoutFingerprint) {
+      throw new PersistenceError("Order confirmation mismatch");
+    }
     await deps.upsertItems(lines.map((line) => ({ order_id: order.id, variant_id: line.variantId, sku: line.sku, product_name: line.productName, option_values: {}, quantity: line.quantity, unit_price_amount: line.unitAmount, line_total_amount: line.unitAmount * line.quantity, currency: line.currency })));
     let payment: Payment;
     try {
@@ -193,12 +198,17 @@ export function realDependencies(supabase: any, stripeSecret: string): CheckoutD
     return data;
   };
   const stripeRequest = async (url: string, init: { method: string; headers: Record<string, string>; body?: URLSearchParams }): Promise<StripeSession> => {
+    const keyMode=/^(?:sk|rk)_(test|live)_[A-Za-z0-9]+$/.exec(stripeSecret)?.[1];
+    if (!keyMode) throw new StripeError("Unrecognized Stripe credential format");
     const response = await fetch(url, {...init,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)});
-    const session = await response.json() as StripeSession;
-    if (!response.ok || typeof session.id!=="string" || !/^cs_(test|live)_[a-zA-Z0-9]+$/.test(session.id) ||
-        (stripeSecret.startsWith("sk_test_") && !session.id.startsWith("cs_test_")) ||
-        (stripeSecret.startsWith("sk_live_") && !session.id.startsWith("cs_live_")) ||
+    const session = await response.json() as StripeSession & {livemode?:boolean};
+    if (!response.ok || typeof session?.id!=="string" || !/^cs_(test|live)_[a-zA-Z0-9]+$/.test(session.id) ||
+        !session.id.startsWith("cs_"+keyMode+"_") || session.livemode!==(keyMode==="live") ||
         typeof session.url!=="string" || !session.url.startsWith("https://checkout.stripe.com/")) throw new StripeError("Stripe request failed");
+    const hosted=new URL(session.url);
+    if (hosted.origin!=="https://checkout.stripe.com" || hosted.pathname!=="/c/pay/"+session.id) {
+      throw new StripeError("Unexpected Stripe checkout destination");
+    }
     return session;
   };
   return {
