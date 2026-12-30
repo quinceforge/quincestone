@@ -124,3 +124,24 @@
   .corporate-shell .pillar-hero h1,.corporate-shell .detail-hero h1 {font-size:clamp(2.35rem,9vw,3.5rem);max-width:100%}
   .corporate-shell .pillar-hero {padding-block:44px}
 }
+
+/* QS-EXPERIENCE-040.4 — make the sandbox usable before the first scroll.
+   Warning remains directly above and programmatically associated with the input. */
+.corporate-shell .demo-page > .demo-head {margin-top:0;margin-bottom:16px}
+.corporate-shell .demo-page > .demo-head .lede {margin-bottom:0}
+.corporate-shell .demo-page > #demo-safety {max-width:72ch;margin-bottom:16px}
+.corporate-shell .qs044-demo-input {margin-bottom:24px;padding:clamp(18px,3vw,40px)}
+.corporate-shell .qs044-demo-input label {margin-bottom:8px}
+.corporate-shell .qs044-demo-input textarea {resize:vertical;min-height:6.5rem}
+.corporate-shell .qs044-demo-input .actions {margin-top:16px}
+@media(max-width:430px) {
+  .corporate-shell .demo-page {padding-block:20px 36px}
+  .corporate-shell .demo-page > .demo-head {margin-bottom:12px;gap:0}
+  .corporate-shell .demo-page > .demo-head h1 {font-size:clamp(2rem,8vw,2.5rem);margin-block:6px 8px}
+  .corporate-shell .demo-page > .demo-head .lede {font-size:1rem;line-height:1.45}
+  .corporate-shell .demo-page > #demo-safety {padding:10px 12px;margin-bottom:12px;line-height:1.45}
+  .corporate-shell .qs044-demo-input {padding:14px 12px}
+  .corporate-shell .qs044-demo-input textarea {height:7rem}
+  .corporate-shell .qs044-demo-input .actions {margin-top:12px;gap:8px}
+  .corporate-shell .qs044-demo-input .actions > * {width:100%;justify-content:center}
+}

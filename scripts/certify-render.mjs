@@ -312,10 +312,15 @@ try {
         const box=await target.boundingBox();
         locations[path]={top:Math.round(box.y),bottom:Math.round(box.y+box.height),viewport:height};
       }
-      if([375,1440].includes(width)){
+      if([320,375,390,1440].includes(width)){
         assert.ok(locations["/business"].bottom<=height,"Business CTA below initial viewport");
         assert.ok(locations["/contact"].top<height,"Contact form starts below initial viewport");
-        assert.ok(locations["/demo/experience"].top<height,"Demo input starts below initial viewport");
+        assert.ok(locations["/demo/experience"].bottom<=height,"Demo input is not fully visible in initial viewport");
+        const runButton=await page.getByRole("button",{name:/Run Quincestone/}).boundingBox();
+        assert.ok(runButton&&runButton.y+runButton.height<=height,"Demo run action below initial viewport");
+        locations["/demo/run"]={top:Math.round(runButton.y),bottom:Math.round(runButton.y+runButton.height),viewport:height};
+        assert.equal(await page.locator("#demo-message").getAttribute("aria-describedby"),"demo-safety");
+        assert.match(await page.locator("#demo-safety").textContent(),/Never enter real customer or confidential information/);
       }
       await page.goto(base+"/product-discovery");
       for(const option of ["A clearer buying journey","Checkout or transaction","High-risk decisions"]){

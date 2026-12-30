@@ -44,13 +44,12 @@ export function DemoExperience() {
   } : {};
 
   return <section className="demo-page">
-    <div className="demo-notice"><strong>Demonstration data only.</strong> Northstone Roofing is fictional. No real bookings, payments, messages or operational actions.</div>
-    <div className="demo-head"><div><p className="eyebrow">NORTHSTONE ROOFING / PRODUCT DEMONSTRATION</p><h1>See demand become a governed decision.</h1><p className="lede">Try a sample or enter a fictional request. See how Quincestone represents facts, qualification, policy and the next step. Never enter real customer or confidential information.</p></div><span className="status-pill">DEMO / SANDBOX</span></div>
+    <div className="demo-head"><div><p className="eyebrow">NORTHSTONE ROOFING / DEMO</p><h1>From request to decision.</h1><p className="lede">Try a fictional request. Explore facts, qualification, policy and the proposed next step.</p></div></div>
+    <div className="demo-notice" id="demo-safety"><strong>Fictional demonstration.</strong> No real bookings, payments, messages or actions. Never enter real customer or confidential information.</div>
 
-    <div className="demo-card" style={{ marginBottom: 24 }}>
-      <p className="eyebrow">01 / CUSTOMER INTERACTION</p>
+    <div className="demo-card qs044-demo-input">
       <label htmlFor="demo-message">What would a customer say?</label>
-      <textarea id="demo-message" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} rows={5} placeholder="Describe what you need…" />
+      <textarea id="demo-message" aria-describedby="demo-safety" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} rows={4} placeholder="Describe what you need…" />
       <div className="actions"><button className="button" disabled={loading || message.trim().length < 3} onClick={run}>{loading ? "Running intelligence…" : "Run Quincestone →"}</button><Link className="button secondary" to="/demo/operations">Open operations desk</Link></div>
       <div className="demo-principles">{examples.map((example) => <button key={example} className="secondary" onClick={() => setMessage(example)}>{example}</button>)}</div>
       {loading && <div className="demo-v2__loading" role="status">Executing the governed demo runtime…</div>}
