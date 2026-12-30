@@ -30,3 +30,23 @@ it("checks stock, method ambiguity and margin for the requested country",async()
     expect(await inspectListing(client,item,"CA")).toMatchObject({status});
   expect(client.freight).toHaveBeenCalledWith("blue","CN","CA");
 });
+it("resolves an exact supplier SKU for review without changing the selection",async()=>{
+  const client=reader();
+  const listing={...item,variantId:null,candidateSku:variant.sku};
+  const result=await inspectListing(client,listing,"US");
+  expect(result).toMatchObject({status:"QUOTED",detail:{vid:"blue",sku:"sku"}});
+  expect(client.variant).toHaveBeenCalledWith("blue");
+  expect(listing.variantId).toBeNull();
+});
+it("holds missing, ambiguous, conflicting and changed SKUs before freight",async()=>{
+  const client=reader();
+  const listing={...item,variantId:null,candidateSku:variant.sku};
+  client.variants.mockResolvedValueOnce([variant,{...variant,vid:"red"}]);
+  expect(await inspectListing(client,listing,"US")).toMatchObject({status:"BLOCKED"});
+  expect(await inspectListing(client,{...listing,candidateSku:"SKU"},"US")).toMatchObject({status:"BLOCKED"});
+  await expect(inspectListing(client,{...listing,variantId:"red"},"US")).rejects.toThrow("disagree");
+  expect(client.variant).not.toHaveBeenCalled();
+  client.variant.mockResolvedValueOnce({...variant,sku:"changed"});
+  await expect(inspectListing(client,listing,"US")).rejects.toThrow("changed");
+  expect(client.freight).not.toHaveBeenCalled();
+});

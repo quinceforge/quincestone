@@ -1,7 +1,7 @@
 import type { CJClient } from "../src/lib/cj-commerce";
 import { quoteAtPrice } from "../src/lib/cj-pricing";
 
-type Listing = { pid:string; variantId:string|null; usdCents:number };
+type Listing = { pid:string; variantId:string|null; candidateSku?:string; usdCents:number };
 type Reader = Pick<CJClient,"variants"|"variant"|"freight">;
 
 // A country quote for one unit is evidence for review only. Never mutate the
@@ -11,7 +11,13 @@ export async function inspectListing(client:Reader, item:Listing, country:string
   if (!variants.length || variants.some(v=>v.pid!==item.pid) ||
       new Set(variants.map(v=>v.vid)).size!==variants.length) throw Error("Ambiguous catalogue");
   const candidates = variants.map(({vid,sku,title})=>({vid,sku,title}));
-  const chosen = variants.find(v=>v.vid===item.variantId);
+  // A supplier SKU can locate a candidate for inspection, never authorize sale.
+  const matches = item.candidateSku===undefined
+    ? variants.filter(v=>v.vid===item.variantId)
+    : variants.filter(v=>v.sku===item.candidateSku);
+  const chosen = matches.length===1 ? matches[0] : undefined;
+  if (chosen && item.variantId!==null && chosen.vid!==item.variantId)
+    throw Error("SKU and selected variant disagree");
   if (!chosen) return {status:"BLOCKED", reason:"Select exact variant", candidates};
   const detail = await client.variant(chosen.vid);
   if (detail.pid!==item.pid || detail.vid!==chosen.vid || detail.sku!==chosen.sku ||
