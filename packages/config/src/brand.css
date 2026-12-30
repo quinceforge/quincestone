@@ -1,4 +1,10 @@
 :root {
+  /* QVS institutional identity — independent of product semantic palettes. */
+  --qs-identity-black: #000000;
+  --qs-identity-titanium: #242629;
+  --qs-identity-platinum: #E5E4E2;
+  --qs-identity-white: #FFFFFF;
+
   /* QVS 3.0 — Premium Design System Family · canonical lock */
   --qs-absolute-black: #080808;
   --qs-architectural-white: #FAFAFA;
