@@ -1,5 +1,5 @@
 {
-  "git": { "deploymentEnabled": {"brand/qs-brand-001": false, "brand/qs-brand-002-recovery-219": false} },
+  "git": { "deploymentEnabled": {"brand/qs-brand-001": false, "brand/qs-brand-002-recovery-219": false, "commerce/qs-commerce-003": false} },
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",

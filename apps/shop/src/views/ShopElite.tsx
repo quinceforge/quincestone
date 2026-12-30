@@ -2,7 +2,7 @@
 
 /* Product media URLs are governed catalog data and are intentionally not given a wildcard Next Image allowlist. */
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ShopLink as Link } from "../lib/navigation";
 import { departmentLabel, departments, matchesDepartment, normalizeDepartment } from "../lib/departments";
 import { supabase } from "../lib/supabase";
@@ -302,6 +302,7 @@ export function ShopEliteProduct({slug}:{slug:string}){
   const p=state.products.find(x=>x.slug===slug);
   const [id,set]=useState("");
   const [index,show]=useState(0);
+  const zoom=useRef<HTMLDialogElement>(null);
   const [message,say]=useState("");
   if(!p)return <section><Notice {...state} empty="This product is not published."/><Link to="/products">Browse all products</Link></section>;
   const v=p.variants.find(x=>x.variant_id===id)||p.variants[0];
@@ -321,6 +322,14 @@ export function ShopEliteProduct({slug}:{slug:string}){
   }
   return <section><Link to="/products">All products</Link><div className="pair purchase">
     <div className="viewer">{photo?.asset_url?<img src={photo.asset_url} alt={photo.alt_text||p.name}/>:<Photo p={p}/>}
+      {photo?.asset_url&&<><button className="expandPhoto" onClick={()=>zoom.current?.showModal()}>Enlarge image</button>
+        <dialog ref={zoom} aria-label={p.name} className="photoDialog">
+          <button onClick={()=>zoom.current?.close()}>Close</button>
+          <img src={photo.asset_url} alt={photo.alt_text||p.name}/>
+          {photos.length>1&&<div><button onClick={()=>show((index+photos.length-1)%photos.length)}>Previous</button>
+            <span aria-live="polite">{index+1} of {photos.length}</span>
+            <button onClick={()=>show((index+1)%photos.length)}>Next</button></div>}
+        </dialog></>}
       {photos.length>1&&photos.map((m,i)=><button key={m.media_id} aria-label={"Image "+(i+1)} aria-pressed={index===i} onClick={()=>show(i)}><img src={m.asset_url!} alt=""/></button>)}</div>
     <div><small>{departmentLabel(p.collection)}</small><h1>{p.name}</h1>
       <strong>{v?.price_amount?money(v.price_amount,v.currency):"Price unavailable"}</strong>

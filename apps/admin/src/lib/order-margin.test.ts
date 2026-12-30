@@ -1,0 +1,16 @@
+import {it,expect} from "vitest";
+import {orderMargin} from "./order-margin";
+const quote={currency:"USD",is_selected:true,quoted_unit_cost:500};
+const line={quantity:2,line_total_amount:3000,currency:"USD",commerce_variants:{commerce_supplier_products:[quote]}};
+const payment={amount:2800,verified:true,status:"succeeded",currency:"USD",provider:"stripe"};
+const order={order_number:1,subtotal_amount:3000,total_amount:2800,discount_amount:200,commerce_order_items:[line],
+  commerce_payments:[payment],commerce_refunds:[{amount:400,status:"succeeded",currency:"USD"}]};
+it("deducts refunds, discounts and per-unit supplier quotes",()=>{
+  expect(orderMargin(order)).toEqual({sales:2400,cost:1000,margin:1400});
+});
+it("withholds estimates when evidence is ambiguous",()=>{
+  expect(orderMargin({...order,commerce_payments:[payment,payment]})).toBeNull();
+  expect(orderMargin({...order,commerce_payments:[{...payment,verified:false}]})).toBeNull();
+  expect(orderMargin({...order,commerce_order_items:[{...line,commerce_variants:null}]})).toBeNull();
+  expect(orderMargin({...order,commerce_refunds:[{...order.commerce_refunds[0],status:"pending"}]})).toBeNull();
+});
