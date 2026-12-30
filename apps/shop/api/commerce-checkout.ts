@@ -27,8 +27,8 @@ export type CheckoutDependencies = {
 };
 
 function parseBody(body: unknown): Record<string, unknown> {
-  if (typeof body === "string") return JSON.parse(body) as Record<string, unknown>;
-  return body && typeof body === "object" ? body as Record<string, unknown> : {};
+  if (typeof body === "string") body = JSON.parse(body);
+  return body && typeof body === "object" && !Array.isArray(body) ? body as Record<string, unknown> : {};
 }
 
 export function checkoutPublicOrigin(environment: Record<string, string | undefined> = process.env) {
@@ -70,13 +70,13 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
   const email = typeof body.email === "string" ? body.email.trim().slice(0, 254) : "";
-  const attemptId = typeof body.checkoutAttemptId === "string" ? body.checkoutAttemptId : "";
+  const attemptId = typeof body.checkoutAttemptId === "string" ? body.checkoutAttemptId.toLowerCase() : "";
   if (!rawItems.length || rawItems.length > 50 || !email || !email.includes("@") || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptId)) return { status: 400, body: { error: "Valid cart items, email, and checkout attempt are required." } };
 
   const quantities = new Map<string, number>();
   for (const rawItem of rawItems) {
     const item = rawItem && typeof rawItem === "object" ? rawItem as Record<string, unknown> : {};
-    const variantId = typeof item.variantId === "string" ? item.variantId : "";
+    const variantId = typeof item.variantId === "string" ? item.variantId.toLowerCase() : "";
     const quantity = item.quantity;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(variantId) || !Number.isInteger(quantity) || (quantity as number) < 1) return { status: 400, body: { error: "Cart is invalid." } };
     const combined = (quantities.get(variantId) || 0) + (quantity as number);
@@ -93,6 +93,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
       const variant = variants.find((candidate) => candidate.id === variantId);
       const product = variant ? productFor(variant) : null;
       if (!variant || variant.status !== "active" || !Number.isInteger(variant.price_amount) || (variant.price_amount || 0) <= 0 || product?.lifecycle_status !== "active" || product?.merchandising_status !== "published" || product?.publication_state !== "published") return { status: 409, body: { error: "A product is not currently sellable." } };
+      if (typeof variant.currency !== "string" || !/^[A-Za-z]{3}$/.test(variant.currency)) return { status: 409, body: { error: "A product has an invalid currency." } };
       const quantity = quantities.get(variantId)!;
       // A supplier policy describes who fulfils the order. It is not proof of stock.
       const available = await deps.loadInventory(variantId);
@@ -105,6 +106,8 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     const currency = lines[0].currency;
     if (lines.some((line) => line.currency !== currency)) return { status: 409, body: { error: "Mixed currencies are not supported in one checkout." } };
     const subtotal = lines.reduce((sum, line) => sum + line.unitAmount * line.quantity, 0);
+    // commerce_orders stores minor units in PostgreSQL integer columns.
+    if (!Number.isSafeInteger(subtotal) || subtotal > 2_147_483_647) return { status: 409, body: { error: "Cart total exceeds the supported amount." } };
     if ((body.expectedSubtotal !== undefined && body.expectedSubtotal !== subtotal) ||
         (body.expectedCurrency !== undefined && String(body.expectedCurrency).toUpperCase() !== currency)) {
       return { status: 409, body: { error: "Review the updated total before checkout." } };
