@@ -153,6 +153,16 @@ try {
         assert.deepEqual(editorialQuality.brokenWords,[],"Editorial heading splits words");
         assert.ok(editorialQuality.cardMinimums.every(value=>value==="0px"),"Generic content cards have forced empty height");
         if(path==="/platform")assert.deepEqual(editorialQuality.cardRows,width<=640?[1,1,1,1]:[2,2],"Platform card grid has an orphan");
+        if (["/discover","/build","/operate","/scale"].includes(path)) {
+          const sequence = await page.locator(".pillar-flow > div").evaluateAll(items => items.map(item => {
+            const label = item.querySelector("strong").getBoundingClientRect();
+            const cell = item.getBoundingClientRect();
+            return { bottomInset: Math.round(cell.bottom - label.bottom), column: getComputedStyle(item.querySelector("strong")).gridColumnStart };
+          }));
+          assert.equal(sequence.length, 4, "Operating sequence missing a step");
+          assert.ok(sequence.every(item => item.column === "1"), "Operating sequence label escaped its column");
+          assert.ok(Math.max(...sequence.map(item=>item.bottomInset))-Math.min(...sequence.map(item=>item.bottomInset)) <= 2, "Operating sequence labels are not aligned");
+        }
         const labVitals=await page.evaluate(()=>({ ...window.__qsLabVitals, environment:"unthrottled CI localhost; diagnostic only; no field INP" }));
         return {...g,editorialQuality,labVitals};
       });

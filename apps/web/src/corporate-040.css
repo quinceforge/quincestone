@@ -30,3 +30,16 @@
 @media(prefers-reduced-motion:reduce) {
   .corporate-shell :is(.button,.qs-gateway-primary,.qs-gateway-secondary,.qs-discovery-options button,.edge-assessment__progress i,.qs-discovery-progress i) {transition:none;animation:none}
 }
+
+/* Align the operating sequence even when the final step has no arrow. */
+.corporate-shell .pillar-flow > div {
+  grid-template-rows: auto 1fr;
+  align-content: stretch;
+}
+.corporate-shell .pillar-flow > div > span { grid-column: 1; grid-row: 1; }
+.corporate-shell .pillar-flow > div > strong {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+}
+.corporate-shell .qs-gateway .qs015-hero-copy h1 { text-wrap: balance; }
