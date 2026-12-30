@@ -245,4 +245,121 @@ DO $$ BEGIN
  IF EXISTS (SELECT 1 FROM public.assessment_requests WHERE id=current_setting('qs.gateway_assessment')::uuid) THEN RAISE EXCEPTION 'revoked operator retained queue access'; END IF;
 END $$;
 RESET ROLE;
+
+-- Rehearse the stricter Corporate decision policy as an OPTION only, without
+-- altering the tracked migration or the workspace human-review policy.
+-- Keep canonical exact-retry semantics and atomic audit; require an active
+-- administrator for decisions while operators retain queue visibility.
+-- This candidate policy requires explicit acceptance before promotion.
+CREATE OR REPLACE FUNCTION public.decide_assessment_review(
+ target_assessment uuid,target_decision text,target_notes text DEFAULT NULL,
+ target_report jsonb DEFAULT NULL
+) RETURNS public.assessment_requests LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE actor uuid:=auth.uid(); row_data public.assessment_requests%ROWTYPE;
+ notes text:=btrim(coalesce(target_notes,'')); field text; next_report jsonb:='{}'::jsonb;
+BEGIN
+ PERFORM 1 FROM public.platform_admins WHERE user_id=actor AND active AND role='admin' FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='administrator required'; END IF;
+ IF target_assessment IS NULL OR target_decision IS NULL OR target_decision NOT IN ('approved','changes_requested','rejected')
+   OR char_length(notes) NOT BETWEEN 10 AND 4000 THEN
+   RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='invalid assessment decision';
+ END IF;
+ IF target_decision='approved' THEN
+   IF jsonb_typeof(target_report) IS DISTINCT FROM 'object'
+     OR octet_length(target_report::text)>50000
+     OR target_report->'version' IS DISTINCT FROM '1'::jsonb
+     OR target_report->>'status' IS DISTINCT FROM 'reviewed' THEN
+     RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='reviewed report required';
+   END IF;
+   next_report:=jsonb_build_object('version',1,'status','reviewed');
+   FOREACH field IN ARRAY ARRAY['evidence','recommendation','limitations'] LOOP
+     IF jsonb_typeof(target_report->field) IS DISTINCT FROM 'string'
+       OR char_length(btrim(target_report->>field)) NOT BETWEEN 10 AND 4000 THEN
+       RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='substantive report fields required';
+     END IF;
+     next_report:=next_report||jsonb_build_object(field,btrim(target_report->>field));
+   END LOOP;
+ ELSIF target_report IS NOT NULL THEN
+   RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='report allowed only on approval';
+ END IF;
+ SELECT * INTO row_data FROM public.assessment_requests WHERE id=target_assessment FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='assessment not found'; END IF;
+ IF row_data.assessment_status=target_decision AND row_data.reviewed_by=actor
+   AND row_data.review_notes IS NOT DISTINCT FROM notes AND row_data.reviewed_report=next_report THEN
+   RETURN row_data;
+ END IF;
+ IF row_data.assessment_status IN ('approved','rejected') THEN
+   RAISE EXCEPTION USING ERRCODE='55000',MESSAGE='assessment is already terminal';
+ END IF;
+ UPDATE public.assessment_requests SET assessment_status=target_decision,review_notes=notes,
+   reviewed_by=actor,reviewed_at=now(),reviewed_report=next_report
+ WHERE id=target_assessment RETURNING * INTO row_data;
+ INSERT INTO public.platform_audit_events(actor_user_id,action,resource_type,resource_id,metadata)
+ VALUES(actor,'assessment.review.'||target_decision,'assessment_request',target_assessment::text,
+   jsonb_build_object('assessment_status',target_decision,'has_review_notes',true,'has_reviewed_report',target_decision='approved'));
+ RETURN row_data;
+END $$;
+REVOKE ALL ON FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.decide_assessment_review(uuid,text,text,jsonb) TO authenticated;
+DO $$ BEGIN
+ IF has_function_privilege('anon','public.decide_assessment_review(uuid,text,text,jsonb)','EXECUTE')
+ OR has_function_privilege('service_role','public.decide_assessment_review(uuid,text,text,jsonb)','EXECUTE')
+ OR NOT has_function_privilege('authenticated','public.decide_assessment_review(uuid,text,text,jsonb)','EXECUTE')
+ THEN RAISE EXCEPTION 'candidate decision grants incorrect'; END IF;
+END $$;
+UPDATE public.platform_admins SET active=true WHERE user_id='e7390000-0000-4000-8000-000000000002';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"e7390000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+DO $$ BEGIN
+ BEGIN PERFORM public.decide_assessment_review(current_setting('qs.gateway_assessment')::uuid,'rejected','Synthetic outsider decision');
+ RAISE EXCEPTION 'ordinary identity decided'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+SELECT set_config('request.jwt.claims','{"sub":"e7390000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.assessment_requests WHERE id=current_setting('qs.gateway_assessment')::uuid)
+ THEN RAISE EXCEPTION 'active operator queue access lost'; END IF;
+ BEGIN PERFORM public.decide_assessment_review(current_setting('qs.gateway_assessment')::uuid,'rejected','Synthetic operator decision');
+ RAISE EXCEPTION 'operator decided under stricter option'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+SELECT set_config('request.jwt.claims','{"sub":"e7390000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+DO $$
+DECLARE aid uuid:=current_setting('qs.gateway_assessment')::uuid;
+ first_result public.assessment_requests%ROWTYPE; retry_result public.assessment_requests%ROWTYPE;
+ report jsonb:='{"version":1,"status":"reviewed","evidence":"Synthetic verified evidence","recommendation":"Synthetic recommendation","limitations":"Synthetic limitations","paid":true}'::jsonb;
+BEGIN
+ BEGIN PERFORM public.decide_assessment_review(aid,'approved','Synthetic reviewer note',NULL);
+ RAISE EXCEPTION 'approval without evidence accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ BEGIN PERFORM public.decide_assessment_review(aid,'approved','Synthetic reviewer note','{"version":1,"status":"reviewed","evidence":"Incomplete report"}');
+ RAISE EXCEPTION 'incomplete report accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ BEGIN PERFORM public.decide_assessment_review(aid,'rejected','short');
+ RAISE EXCEPTION 'short note accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ BEGIN PERFORM public.decide_assessment_review(aid,'changes_requested','Synthetic reviewer note',report);
+ RAISE EXCEPTION 'nonapproval report accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ first_result:=public.decide_assessment_review(aid,'approved','Synthetic reviewer note',report);
+ retry_result:=public.decide_assessment_review(aid,'approved','Synthetic reviewer note',report);
+ IF first_result.assessment_status IS DISTINCT FROM 'approved'
+   OR first_result.reviewed_by IS DISTINCT FROM auth.uid()
+   OR first_result.reviewed_report ? 'paid'
+   OR first_result.reviewed_report->>'evidence' IS DISTINCT FROM 'Synthetic verified evidence'
+   OR to_jsonb(first_result) IS DISTINCT FROM to_jsonb(retry_result)
+ THEN RAISE EXCEPTION 'canonical report or exact decision retry mismatch'; END IF;
+ BEGIN PERFORM public.decide_assessment_review(aid,'rejected','Synthetic changed decision');
+ RAISE EXCEPTION 'terminal decision changed'; EXCEPTION WHEN sqlstate '55000' THEN NULL; END;
+END $$;
+RESET ROLE;
+UPDATE public.platform_admins SET active=false WHERE user_id='e7390000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+DO $$ BEGIN
+ BEGIN PERFORM public.decide_assessment_review(current_setting('qs.gateway_assessment')::uuid,'rejected','Synthetic revoked administrator');
+ RAISE EXCEPTION 'revoked administrator retained decision authority'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+ IF (SELECT count(*) FROM public.platform_audit_events WHERE resource_type='assessment_request'
+  AND resource_id=current_setting('qs.gateway_assessment'))<>1
+ OR NOT EXISTS(SELECT 1 FROM public.platform_audit_events WHERE resource_type='assessment_request'
+  AND resource_id=current_setting('qs.gateway_assessment') AND action='assessment.review.approved'
+  AND actor_user_id='e7390000-0000-4000-8000-000000000001')
+ THEN RAISE EXCEPTION 'candidate atomic audit or retry boundary mismatch'; END IF;
+END $$;
 ROLLBACK;
