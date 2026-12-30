@@ -16,3 +16,10 @@ it("retains fifteen distinct private CJ sources and fixed prices", () => {
     expect(() => quoteRetail(row.pid,{...costs,shippingMinor:row.usdCents})).toThrow(/margin/);
   }
 });
+
+it("binds the six lids to one set without granting media or freight approval",()=>{
+  expect(selection.filter(row=>row.pid==="1642738075405537280")).toMatchObject([{
+    candidateSku:"CJCF1723695-1Set",variantId:"1642738075476840448",usdCents:1600,
+    mediaRights:"unverified",verifiedDestinations:[],status:"private_review"
+  }]);
+});

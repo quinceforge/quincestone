@@ -35,3 +35,8 @@ it("blocks unreviewed, mismatched and ambiguous supplier listings",()=>{
     expect(canDeliver("CJ-test",1500,"US",rows)).toBe(false);
   }
 });
+
+it("keeps the archived six-lid offer blocked even with the exact ID and price",()=>{
+  expect(canDeliver("CJ-1642738075476840448",1600,"US")).toBe(false);
+  expect(canDeliver("CJ-1642738075476840449",1600,"US")).toBe(false);
+});
