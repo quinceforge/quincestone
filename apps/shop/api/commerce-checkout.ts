@@ -122,7 +122,10 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     }
     for (const line of lines) {
       if (!/^CJ-/i.test(line.sku)) continue;
-      if (!address.postal_code || !canDeliver(line.sku,line.unitAmount,address.country)) {
+      if (!address.postal_code || (address.country==="US" && (!address.state || !/^[0-9]{5}(-[0-9]{4})?$/.test(address.postal_code)))) {
+        return {status:400,body:{code:"delivery_address",error:"Check your postal code and include a state for US delivery."}};
+      }
+      if (!canDeliver(line.sku,line.unitAmount,address.country)) {
         return {status:409,body:{code:"delivery_review",error:"This item or delivery destination needs review."}};
       }
     }

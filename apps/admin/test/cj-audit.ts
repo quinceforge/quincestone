@@ -6,7 +6,7 @@ type Reader = Pick<CJClient,"variants"|"variant"|"freight">;
 
 // A country quote for one unit is evidence for review only. Never mutate the
 // selection or infer address coverage, rights or approval from a successful call.
-export async function inspectListing(client:Reader, item:Listing, country:string) {
+export async function inspectListing(client:Reader, item:Listing, country:string, zip?:string) {
   const variants = await client.variants(item.pid);
   if (!variants.length || variants.some(v=>v.pid!==item.pid) ||
       new Set(variants.map(v=>v.vid)).size!==variants.length) throw Error("Ambiguous catalogue");
@@ -23,7 +23,7 @@ export async function inspectListing(client:Reader, item:Listing, country:string
   if (detail.pid!==item.pid || detail.vid!==chosen.vid || detail.sku!==chosen.sku ||
       detail.productMinor!==chosen.productMinor) throw Error("Variant changed");
   if (!detail.stock) return {status:"BLOCKED", reason:"CN stock unavailable", detail};
-  const rates = await client.freight(detail.vid,"CN",country);
+  const rates = await client.freight(detail.vid,"CN",country,zip);
   const methods = rates.filter(rate=>{
     if (rates.filter(r=>r.method===rate.method).length!==1) return false;
     try {

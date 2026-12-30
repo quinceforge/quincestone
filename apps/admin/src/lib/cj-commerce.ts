@@ -166,8 +166,9 @@ export class CJClient {
     const id = identity(vid);
     return parseVariant(await this.call("product/variant/queryByVid?" + new URLSearchParams({vid:id, features:"enable_inventory"}), "GET", null, await this.accessToken()), id);
   }
-  async freight(vid: string, origin: string, destination: string) {
-    const body = {startCountryCode:country(origin),endCountryCode:country(destination),products:[{vid:identity(vid),quantity:1}]};
+  async freight(vid: string, origin: string, destination: string, zip?: string) {
+    if (zip !== undefined && (destination !== "US" || !/^[0-9]{5}(-[0-9]{4})?$/.test(zip))) throw Error("Invalid US ZIP");
+    const body = {...(zip === undefined ? {} : {zip}),startCountryCode:country(origin),endCountryCode:country(destination),products:[{vid:identity(vid),quantity:1}]};
     return parseFreight(await this.call("logistic/freightCalculate", "POST", body, await this.accessToken()));
   }
 }

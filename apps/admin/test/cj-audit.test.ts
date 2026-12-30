@@ -28,7 +28,7 @@ it("checks stock, method ambiguity and margin for the requested country",async()
   client.freight.mockResolvedValueOnce([rate,rate]).mockResolvedValueOnce([{...rate,shippingMinor:3800}]);
   for(const status of ["BLOCKED","BLOCKED","QUOTED"])
     expect(await inspectListing(client,item,"CA")).toMatchObject({status});
-  expect(client.freight).toHaveBeenCalledWith("blue","CN","CA");
+  expect(client.freight).toHaveBeenCalledWith("blue","CN","CA",undefined);
 });
 it("resolves an exact supplier SKU for review without changing the selection",async()=>{
   const client=reader();

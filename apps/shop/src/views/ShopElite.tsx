@@ -362,6 +362,7 @@ async function checkoutAttempt(email: string, items: Item[], address:string) {
 }
 
 export function ShopBag(){
+  const [destination,setDestination]=useState("");
   const state=useCatalog();
   const [items,set]=useState<Item[]|null>(null);
   const [busy,wait]=useState(false);
@@ -387,6 +388,8 @@ export function ShopBag(){
     const p=state.products.find(x=>x.variants.some(v=>v.variant_id===item.variantId));
     return {item,p,v:p?.variants.find(x=>x.variant_id===item.variantId)};
   });
+  const cj=lines.some(({v})=>/^CJ-/i.test(v?.sku??""));
+  const us=cj&&destination==="US";
   const valid=lines.every(l=>l.v?.price_amount && l.v.currency===lines[0].v?.currency)&&items.length<=50;
   const total=lines.reduce((sum,l)=>sum+(l.v?.price_amount||0)*l.item.quantity,0);
   return <section><h1>Your bag</h1>{(!valid||!items.length||message.startsWith("Checkout cancelled"))&&<div role="status">{message}</div>}
@@ -409,15 +412,19 @@ export function ShopBag(){
           if(response.status===503&&result.code==="checkout_unavailable"){
             wait(false);say("Checkout is temporarily unavailable. Your bag is saved on this device.");return;
           }
-          if(response.status===409&&result.code==="delivery_review"){wait(false);say("Enter a postal code and check delivery availability with Shop before paying.");return;}
+          if(response.status===400&&result.code==="delivery_address"){wait(false);say("Check your postal code and include a state for US delivery.");return;}
+          if(response.status===409&&result.code==="delivery_review"){wait(false);say("We can’t confirm delivery to this address. Check your address or contact Shop. Your bag is saved.");return;}
           if(response.status===409){wait(false);say("Your selection needs review. Refresh the bag to check current prices and availability.");return;}
           if(!response.ok||!result.checkoutUrl||new URL(result.checkoutUrl).origin!=="https://checkout.stripe.com")throw Error();
           location.assign(result.checkoutUrl);
         }catch{wait(false);say("Checkout unavailable. Review your bag and try again.");}
       }}>
       <h2>Subtotal {money(total,lines[0].v!.currency)}</h2><p>Price and availability are checked again at checkout.</p>
-      {["email","name","line1","line2","city","state","postal_code","country"].map((key,i)=><label key={key}>{["Email","Full name","Delivery address","Apartment (optional)","City","State or region (optional)","Postal code (optional)","Country code (two letters)"][i]}
-      <input name={key} type={i===0?"email":"text"} autoComplete={["email","name","address-line1","address-line2","address-level2","address-level1","postal-code","country"][i]} maxLength={[254,120,200,200,120,120,32,2][i]} pattern={i===7?"[A-Za-z]{2}":undefined} required={![3,5,6].includes(i)}/></label>)}
+      {["email","name","line1","line2","city","state","postal_code","country"].map((key,i)=><label key={key}>{["Email","Full name","Delivery address","Apartment (optional)","City",us?"State":"State or region (optional)",cj?"Postal code":"Postal code (optional)","Country code (two letters)"][i]}
+      <input name={key} type={i===0?"email":"text"} autoComplete={["email","name","address-line1","address-line2","address-level2","address-level1","postal-code","country"][i]} maxLength={[254,120,200,200,120,120,32,2][i]} onChange={key==="country"?e=>setDestination(e.target.value.trim().toUpperCase()):undefined}
+        pattern={i===7?"[A-Za-z]{2}":us&&key==="postal_code"?"[0-9]{5}(-[0-9]{4})?":undefined}
+        title={us&&key==="postal_code"?"Enter a five-digit ZIP or ZIP+4":undefined}
+        required={key==="state"?us:key==="postal_code"?cj:key!=="line2"}/></label>)}
       <button className="action" disabled={busy}>{busy?"Opening checkout…":"Continue to secure checkout"}</button>
       {message&&!message.startsWith("Checkout cancelled")&&<p role="alert">{message} <button type="button" onClick={()=>location.reload()}>Refresh bag</button></p>}</form>}</div>}
     <Link to="/products">Continue shopping</Link></section>;

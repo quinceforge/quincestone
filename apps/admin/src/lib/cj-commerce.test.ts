@@ -58,3 +58,11 @@ describe("CJ discovery boundary",()=>{
   await expect(new CJClient("test-key",fake,0).search("bag")).rejects.toThrow("CJ request could not be confirmed");
  });
 });
+
+it("preserves leading zeroes in US freight requests and rejects invalid ZIPs before authentication",async()=>{
+  const {client,calls}=harness([auth,[]]);
+  await expect(client.freight("variant-1","CN","US","2108")).rejects.toThrow("Invalid US ZIP");
+  expect(calls).toHaveLength(0);
+  await client.freight("variant-1","CN","US","02108");
+  expect(JSON.parse(String(calls[1].options?.body))).toMatchObject({zip:"02108",endCountryCode:"US"});
+});

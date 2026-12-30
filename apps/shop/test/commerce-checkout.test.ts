@@ -400,6 +400,10 @@ it("does not issue a receipt or create an order for an unverified destination",a
   const deps=dependencies({issueReceipt,loadVariants:vi.fn(async()=>[{
     id:variantId,sku:"CJ-test",price_amount:2500,currency:"USD",status:"active",inventory_policy:"tracked",commerce_products:product,
   }])});
+  for(const [state,postal_code,code] of [["MA","2108","delivery_address"],["","02108","delivery_address"],["MA","02108","delivery_review"]]){
+    const answer=await processCheckout({...request,shippingAddress:{...request.shippingAddress,country:"US",state,postal_code}},"https://shop.example",deps);
+    expect(answer.body.code).toBe(code);
+  }
   const result=await processCheckout({...request,shippingAddress:{...request.shippingAddress,postal_code:"12345"}},"https://shop.example",deps);
   expect(result.body.code).toBe("delivery_review");
   expect(deps.insertOrder).not.toHaveBeenCalled();
