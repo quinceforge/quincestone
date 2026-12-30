@@ -10,7 +10,7 @@ const invalidProvider = ()=>error(502,"Payment status could not be verified.");
 export async function handlePaymentStatus(req:Request,env:Env,transport:typeof fetch=fetch):Promise<Result> {
   if(req.method!=="GET")return error(405,"Method not allowed");
   const secret=env.STRIPE_SECRET_KEY,mode=env.QUINCESTONE_PAYMENT_STATUS_MODE;
-  if(env.QUINCESTONE_PAYMENT_STATUS_ENABLED!=="true"||!secret||(mode!=="test"&&mode!=="live")||!new RegExp("^([sr]k)_"+mode+"_").test(secret))return unavailable();
+  if(env.QUINCESTONE_PAYMENT_STATUS_ENABLED!=="true"||!secret||(mode!=="test"&&mode!=="live")||/^(?:sk|rk)_(test|live)_/.exec(secret)?.[1]!==mode)return unavailable();
   const sessionId=typeof req.query?.session_id==="string"?req.query.session_id:"";
   const match=/^cs_(test|live)_[a-zA-Z0-9]{10,200}$/.exec(sessionId);
   if(!match||match[1]!==mode)return error(400,"A valid checkout session is required.");

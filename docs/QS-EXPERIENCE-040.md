@@ -149,3 +149,5 @@ The status endpoint defaults off; enable only with explicitly selected mode (tes
 5. Record independent visual review of all 41 routes at controlled widths and exact-commit technical evidence. Owner/legal review remains outstanding. Before merge or production deployment, require a separately authorized release with explicit approved SHA and resolved recovery, schema, configuration and commercial gates.
 
 No provider mutation, deployment, merge, migration, production write, live payment, or secret retrieval was performed.
+
+First draft runtime revision `7f61644f8592039dea7de3b50fd0ba9e82d0ac90`: 20 isolated mocked handler assertions passed, full local pnpm check blocked by the four existing dependency trust downgrades. Security run 52762160324 failed on one Semgrep non-literal-regexp finding (no scanner errors; CodeQL passed). Replace the generated regex with a fixed literal that captures key mode and compares it against the explicit mode; no scanner exception or workflow change. Fresh exact-head CI is mandatory.
