@@ -26,3 +26,18 @@ export function navigateAuthenticatedNext(value: string | null | undefined): voi
   }
   window.location.replace(destination.href);
 }
+
+type EntryRoute = "/sign-in" | "/sign-up" | "/forgot-password" | "/update-password";
+
+export function authEntryHref(route: EntryRoute, next: string | null | undefined): string {
+  return `${route}?next=${encodeURIComponent(safeAuthenticatedNext(next))}`;
+}
+
+export function authCallbackUrl(origin: string, next: string, purpose: "signup" | "recovery"): string {
+  const url = new URL("/callback", origin);
+  url.searchParams.set("next", safeAuthenticatedNext(next));
+  if (purpose === "recovery") url.searchParams.set("purpose", purpose);
+  return url.toString();
+}
+
+export type EntrySearchParams = Promise<{ next?: string | string[]; error?: string | string[] }>;

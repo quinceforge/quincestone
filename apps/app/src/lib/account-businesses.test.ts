@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type TestUser = { id: string; email: string };
 type Membership = { workspace_id: string; user_id: string; role: string };
+type DatabaseError = { code: string };
+let membershipReadError: DatabaseError | null = null;
 type MembershipField = keyof Membership;
 type MembershipQuery = {
   eq(field: MembershipField, value: string): MembershipQuery;
-  order(): Promise<{ data: Membership[]; error: null }>;
+  order(): Promise<{ data: Membership[]; error: DatabaseError | null }>;
   maybeSingle(): Promise<{ data: { role: string } | null; error: null }>;
 };
 
@@ -25,7 +27,7 @@ function table(name: string) {
       let rows = memberships.slice();
       const chain: MembershipQuery = {
         eq: (field, value) => { rows = rows.filter(row => row[field] === value); return chain; },
-        order: async () => ({ data: rows, error: null }),
+        order: async () => ({ data: rows, error: membershipReadError }),
         maybeSingle: async () => ({ data: rows[0] ? { role: rows[0].role } : null, error: null }),
       };
       return chain;
@@ -41,10 +43,11 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { getAuthorizedBusinessBySlug, listAccountBusinesses } from "./account-businesses";
+import { BusinessDirectoryUnavailableError, getAuthorizedBusinessBySlug, listAccountBusinesses } from "./account-businesses";
 
 describe("individual/business authority separation", () => {
   beforeEach(() => {
+    membershipReadError = null;
     user = { id: "user-a", email: "a@example.test" };
     memberships = [{ workspace_id: "ws-a", user_id: "user-a", role: "owner" }];
   });
@@ -52,6 +55,11 @@ describe("individual/business authority separation", () => {
   it("lists zero businesses without requiring a workspace", async () => {
     memberships = [];
     await expect(listAccountBusinesses()).resolves.toEqual([]);
+  });
+
+  it("distinguishes a missing workspace schema from an empty membership list", async () => {
+    membershipReadError = { code: "PGRST205" };
+    await expect(listAccountBusinesses()).rejects.toBeInstanceOf(BusinessDirectoryUnavailableError);
   });
 
   it("authorizes the matching membership and preserves its role", async () => {

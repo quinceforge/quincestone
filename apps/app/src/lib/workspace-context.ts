@@ -1,6 +1,9 @@
-import { createClient } from "@/lib/supabase/server";
+import { getAuthorizedBusinessBySlug } from "./account-businesses";
+import { createClient } from "./supabase/server";
 
-export async function getCurrentWorkspace() {
+export async function getCurrentWorkspace(slug?: string) {
+  if (slug !== undefined) return getAuthorizedBusinessBySlug(slug);
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
@@ -29,3 +32,5 @@ export async function getCurrentWorkspace() {
     workspace,
   };
 }
+
+export type WorkspaceContext = NonNullable<Awaited<ReturnType<typeof getCurrentWorkspace>>>;

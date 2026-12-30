@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { AccountShell } from "@/components/account/account-shell";
 import "../../account/account.css";
+import "./business.css";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthorizedBusinessBySlug } from "@/lib/account-businesses";
 export default async function BusinessLayout({children,params}:{children:React.ReactNode;params:Promise<{workspace:string}>}){

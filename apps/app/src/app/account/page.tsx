@@ -1,20 +1,56 @@
 import Link from "next/link";
-import { EmptyState } from "@/components/account/empty-state";
-import { resolveCommerceCustomer } from "@/lib/account/customer";
 import { listOrders } from "@/lib/account/orders";
-import { listSavedProducts } from "@/lib/account/saved";
+
+const activeOrderStatuses = new Set(["pending_payment", "paid", "fulfillment_required", "fulfilled"]);
+const orderLabels: Record<string, string> = {
+  pending_payment: "Awaiting payment",
+  fulfillment_required: "Preparing your order",
+};
+
+const shortcuts = [
+  { label: "Saved items", href: "/account/saved" },
+  { label: "Delivery addresses", href: "/account/addresses" },
+  { label: "Get help", href: "/account/support" },
+] as const;
 
 export default async function OverviewPage() {
-  const [customer, orders, saved] = await Promise.all([resolveCommerceCustomer(), listOrders(), listSavedProducts()]);
-  const firstName = customer.data?.name.split(/\s+/)[0] || null;
-  return <main className="page-stack">
-    <header className="hero"><p className="eyebrow">QUINCESTONE ACCOUNT</p><h1>{firstName ? `Hello, ${firstName}` : "Your Quincestone relationship, in one place."}</h1>{firstName ? <p>Your Quincestone relationship, in one place.</p> : null}</header>
-    <div className="overview-grid">
-      <section className="panel span-2"><p className="section-label">RECENT</p><p className="muted">{orders.error ? "Recent purchase activity is temporarily unavailable." : orders.data?.[0] ? `Order #${orders.data[0].order_number} · ${orders.data[0].status.replaceAll("_", " ")}` : "No recent purchase activity."}</p></section>
-      <section className="panel"><p className="section-label">ORDERS</p>{orders.error ? <EmptyState title="Orders unavailable." body={orders.error} actionHref="/account/orders" actionLabel="View orders" /> : <EmptyState title={orders.data?.length ? `${orders.data.length} order${orders.data.length === 1 ? "" : "s"}` : "No orders yet."} body="Verified purchases and fulfillment state." actionHref="/account/orders" actionLabel="View orders" />}</section>
-      <section className="panel"><p className="section-label">SAVED</p>{saved.error ? <EmptyState title="Saved unavailable." body={saved.error} actionHref="/account/saved" actionLabel="View saved" /> : <EmptyState title={saved.data?.length ? `${saved.data.length} saved product${saved.data.length === 1 ? "" : "s"}` : "Nothing saved yet."} body="Products you are considering." actionHref="/account/saved" actionLabel="View saved" />}</section>
-      <section className="panel"><p className="section-label">ACCOUNT</p><div className="link-stack"><Link href="/account/profile">Profile</Link><Link href="/account/addresses">Addresses</Link><Link href="/account/security">Security</Link><Link href="/account/notifications">Notifications</Link></div></section>
-      <section className="panel"><p className="section-label">SUPPORT</p><div className="link-stack"><Link href="/account/support">Get help</Link><a href="https://shop.quincestone.com">Continue shopping ↗</a></div></section>
+  const orders = await listOrders();
+  const latest = orders.data?.find((order) => activeOrderStatuses.has(order.status)) ?? orders.data?.[0];
+  const status = latest?.status.replaceAll("_", " ");
+
+  return (
+    <div className="page-stack personal-overview">
+      <h1>Overview</h1>
+      <section className="panel personal-order-summary" aria-labelledby="personal-orders-title">
+        <h2 id="personal-orders-title">Your orders</h2>
+        {orders.error ? (
+          <>
+            <p className="muted">We couldn’t load your orders right now.</p>
+            <Link className="personal-primary" href="/account/orders">Open orders</Link>
+          </>
+        ) : latest && status ? (
+          <>
+            <p className="personal-order-id">Order #{latest.order_number}</p>
+            <p className="muted">{orderLabels[latest.status] ?? (status.charAt(0).toUpperCase() + status.slice(1))}</p>
+            <div className="personal-order-actions">
+              <Link className="personal-primary" href={`/account/orders/${latest.id}`}>View order</Link>
+              <Link className="text-link" href="/account/orders">All orders</Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="muted">You haven’t placed an order yet.</p>
+            <a className="personal-primary" href="https://shop.quincestone.com">Explore the Shop</a>
+          </>
+        )}
+      </section>
+      <nav className="personal-shortcuts" aria-label="Quick links">
+        {shortcuts.map(({ label, href }) =>
+          <Link key={href} href={href}>
+            <span>{label}</span><span aria-hidden="true">›</span>
+          </Link>,
+        )}
+      </nav>
     </div>
-  </main>;
+  );
 }

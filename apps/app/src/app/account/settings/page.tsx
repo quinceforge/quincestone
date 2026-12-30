@@ -1,3 +1,26 @@
+import Link from "next/link";
 import { SectionPage } from "@/components/account/section-page";
 
-export default function SettingsPage() { return <SectionPage eyebrow="ACCOUNT" title="Settings" intro="Personal preferences and data controls for your individual Quincestone identity."><div className="panel settings-list">{[["Preferences", "Not configured"], ["Region", "Not configured"], ["Language", "English"], ["Privacy", "Review controls when available"], ["Data controls", "Not yet available"], ["Close account", "Requires explicit confirmation and backend support"]].map(([name, state]) => <div key={name}><strong>{name}</strong><span className="status muted">{state}</span></div>)}</div></SectionPage>; }
+const destinations = [
+  { label: "Profile", description: "Update your name and contact information.", href: "/account/profile" },
+  { label: "Security", description: "Manage your password and active sessions.", href: "/account/security" },
+  { label: "Notifications", description: "Choose which updates you want to receive.", href: "/account/notifications" },
+  { label: "Delivery addresses", description: "Manage the addresses you use for Shop orders.", href: "/account/addresses" },
+  { label: "Privacy and data requests", description: "Contact support about your personal data.", href: "/account/support" },
+] as const;
+
+export default function SettingsPage() {
+  return (
+    <SectionPage eyebrow="Account" title="Settings" intro="Manage your Quincestone account.">
+      <nav className="personal-shortcuts" aria-label="Account settings">
+        {destinations.map(({ label, description, href }) => (
+          <Link key={href} href={href}>
+            <span><strong>{label}</strong><span className="account-setting-description">{description}</span></span>
+            <span aria-hidden="true">›</span>
+          </Link>
+        ))}
+        <a href="https://quincestone.com/privacy">Privacy policy<span aria-hidden="true">↗</span></a>
+      </nav>
+    </SectionPage>
+  );
+}

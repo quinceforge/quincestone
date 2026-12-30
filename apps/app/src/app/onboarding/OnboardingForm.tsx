@@ -25,6 +25,9 @@ export default function OnboardingForm() {
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.error?.message ?? "The workspace could not be created.");
+      if (response.status !== 201 || typeof payload?.workspaceId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.workspaceId)) {
+        throw new Error("Workspace creation could not be confirmed. Check your businesses before retrying.");
+      }
       window.location.assign("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "The workspace could not be created.");

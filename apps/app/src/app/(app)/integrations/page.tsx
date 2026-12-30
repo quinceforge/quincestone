@@ -1,10 +1,7 @@
-import { EdgeInstallationsPanel } from "@/components/EdgeInstallationsPanel";
+import { IntegrationsPage as View } from "@/components/business/workspace/integrations";
+import { getCurrentWorkspace } from "@/lib/workspace-context";
 
-export default function IntegrationsPage() {
-  return <section className="page-section">
-    <div className="eyebrow">Platform</div>
-    <h1>Integrations</h1>
-    <p className="lede">Connect approved business systems to the Quincestone operating layer without exposing provider credentials to the browser.</p>
-    <EdgeInstallationsPanel assetUrl={process.env.NEXT_PUBLIC_EDGE_ASSET_URL ?? ""} gatewayUrl={process.env.NEXT_PUBLIC_EDGE_GATEWAY_URL ?? ""} />
-  </section>;
+export default async function Page() {
+  const context = await getCurrentWorkspace();
+  return context ? <View context={context} /> : null;
 }

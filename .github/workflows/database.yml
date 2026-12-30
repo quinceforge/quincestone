@@ -1,0 +1,134 @@
+name: database
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  migrations:
+    # Replays the full tracked migration history into a disposable local Supabase
+    # Postgres and runs every SQL regression and concurrency test. No hosted project,
+    # credential or secret is used.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify modernization ledger source fingerprints
+        run: python3 scripts/db/verify-modernization-ledger.py
+      - name: Verify disposable replay guard without database access
+        run: |
+          set -euo pipefail
+          sandbox="$(mktemp -d)"
+          trap 'rm -rf -- "$sandbox"' EXIT
+          mkdir -p "$sandbox/scripts/db" "$sandbox/supabase/tests/bootstrap" "$sandbox/bin" "$sandbox/supabase/migrations"
+          cp scripts/db/replay-migrations.sh "$sandbox/scripts/db/"
+          touch "$sandbox/supabase/tests/bootstrap/probe.sql" "$sandbox/supabase/migrations/20000101000000_probe.sql"
+          cat > "$sandbox/bin/psql" <<'STUB'
+          #!/usr/bin/env bash
+          set -eu
+          [[ -f "${@: -1}" ]]
+          printf '%s|%s|%s|%s\n' "$PGHOSTADDR" "${PGSERVICE-unset}" "${PGSERVICEFILE-unset}" "${@: -1}" >> "$PROBE_LOG"
+          STUB
+          chmod +x "$sandbox/bin/psql"
+          export PATH="$sandbox/bin:$PATH" PROBE_LOG="$sandbox/probe.log"
+          export PGHOSTADDR=192.0.2.1 PGSERVICE=unexpected PGSERVICEFILE=/nonexistent
+          runner="$sandbox/scripts/db/replay-migrations.sh"
+          accept() {
+            : > "$PROBE_LOG"
+            DATABASE_URL="$1" bash "$runner" migrations >/dev/null
+            local expected
+            printf -v expected '%s|unset|unset|%s\n%s|unset|unset|%s' "$2" "$sandbox/supabase/tests/bootstrap/probe.sql" "$2" "$sandbox/supabase/migrations/20000101000000_probe.sql"
+            [[ "$(cat "$PROBE_LOG")" == "$expected" ]]
+            echo 'pass accepted local URI and pinned address'
+          }
+          reject() {
+            : > "$PROBE_LOG"
+            local rc=0
+            DATABASE_URL="$1" bash "$runner" "$2" >/dev/null 2>&1 || rc=$?
+            [[ "$rc" == 2 && ! -s "$PROBE_LOG" ]]
+            echo 'pass refused before any database invocation'
+          }
+          accept 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' '127.0.0.1'
+          accept 'postgres://postgres@localhost:54322/postgres' '127.0.0.1'
+          accept 'postgresql://postgres@[::1]:54322/postgres' '::1'
+          reject 'postgresql://postgres@db.example.invalid:54322/postgres' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322,db.example.invalid:5432/postgres' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322/postgres?host=remote' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322/postgres?hostaddr=192.0.2.1' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322/postgres?service=remote' migrations
+          reject 'postgresql://postgres@127.0.0.1.evil.invalid:54322/postgres' migrations
+          reject 'host=127.0.0.1 dbname=postgres' migrations
+          reject 'postgresql://postgres@127.0.0.1:54322/postgres' typo
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 3.5.0
+      - name: Start empty local Supabase database
+        run: |
+          mkdir -p "$RUNNER_TEMP/sb" && cd "$RUNNER_TEMP/sb"
+          supabase init --force
+          sed -i 's/"project_id": "[^"]*"/"project_id": "quincestone-ci"/' supabase/config.jsonc
+          supabase db start
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Replay migrations
+        run: scripts/db/replay-migrations.sh migrations
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: SQL regression tests
+        run: scripts/db/replay-migrations.sh tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: Concurrency tests
+        run: scripts/db/replay-migrations.sh concurrency
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      # Certify the tracked migration after full replay and all regression tests.
+      # No hosted credentials or deployment operations.
+      - name: Certify tracked Corporate intake migration
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          set -euo pipefail
+          case "$DATABASE_URL" in
+            *@127.0.0.1:54322/postgres) ;;
+            *) echo "refusing non-disposable database" >&2; exit 2 ;;
+          esac
+          out="$RUNNER_TEMP/qs-corporate-intake-candidate"
+          mkdir -p "$out"
+          candidate="supabase/migrations/20261226154308_corporate_intake_reconciliation.sql"
+          python3 - "$candidate" <<'PY'
+          from pathlib import Path
+          import sys
+          source = Path("supabase/tests/corporate_intake_reconciliation_rehearsal.sql").read_text()
+          markers = [
+              "-- Existing production already has these five review columns.",
+              "-- Preserve a terminal review and all its pre-existing values.",
+              "-- Explicitly remove direct intake mutations at both relation and column levels.",
+              "-- The rehearsal must not change any existing row, including the terminal decision.",
+          ]
+          assert all(source.count(m) == 1 for m in markers), "candidate boundaries changed"
+          a,b,c,d = (source.index(m) for m in markers)
+          assert a < b < c < d
+          expected = "-- Review-only candidate; independent release acceptance required.\n" + source[a:b] + source[c:d]
+          assert Path(sys.argv[1]).read_text() == expected, "tracked migration diverges from rehearsal"
+          PY
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/db/hosted-corporate-intake-preflight.sql
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -v corporate_candidate=true -f supabase/tests/api_role_privileges.sql
+          cp "$candidate" "$out/"
+          (cd "$out" && sha256sum ./*.sql > SHA256SUMS)
+          git rev-parse HEAD > "$out/checkout-sha.txt"
+          sha256sum supabase/tests/corporate_intake_reconciliation_rehearsal.sql > "$out/source-sha256.txt"
+      - name: Retain tracked Corporate intake migration evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: corporate-intake-migration-candidate
+          path: ${{ runner.temp }}/qs-corporate-intake-candidate/
+          if-no-files-found: error
+          retention-days: 7
