@@ -29,7 +29,7 @@ describe("QS-EXPERIENCE-040.3 conversion paths (isolated fixtures)", () => {
     render(<MemoryRouter initialEntries={["/"+path]}><App/></MemoryRouter>);
     const brief = screen.getByRole("region",{name:"Practical context"});
     const links = within(brief).getAllByRole("link").map(link=>link.getAttribute("href"));
-    expect(links.some(to=>["/apply","/assessment","/contact"].includes(to))).toBe(true);
+    expect(links.some(to=>["/apply","/assessment","/contact"].includes(to ?? ""))).toBe(true);
   });
 
   it("keeps contact and implementation state separate, rejects non-web URLs, preserves an unconfirmed request and shows only a confirmed receipt", async () => {
