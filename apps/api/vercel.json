@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": {"brand/qs-brand-001": false, "brand/qs-brand-002-recovery-219": false} },
   "version": 2,
   "rewrites": [
     {
