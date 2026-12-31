@@ -1,4 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": { "integration/qs-unified-001": false } }
+  "git": {
+    "deploymentEnabled": {
+      "integration/qs-unified-001": false,
+      "web/qs-web-002": false
+    }
+  }
 }
