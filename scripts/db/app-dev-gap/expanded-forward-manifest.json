@@ -1,0 +1,129 @@
+{
+  "anchor": "07fa5053205418252b73d076cda6c88755b34b19",
+  "files": [
+    {
+      "file": "20260907235416_vacuum_backpack_merchandising.sql",
+      "sha256": "5d783c3d1ec4d678cfb5e58041ca9b6b1ff56e88ef7b36c20b410def24fd847d"
+    },
+    {
+      "file": "20260907235910_strengthen_product_launch_media_content_gates.sql",
+      "sha256": "0ca707521186a5f80ba25dd49dc8916ddff12bff6c55f6807bbe1fc7221fd452"
+    },
+    {
+      "file": "20260908000142_harden_public_media_boundary.sql",
+      "sha256": "02da1ec4c0dbe28a34c65dd188bd881929c63aa741df4566e2731dea41348008"
+    },
+    {
+      "file": "20260908140630_commerce_product_media_storage.sql",
+      "sha256": "5e989623ca6cc5a65ad6cbde6746b1c1d8d7f3aac75d1dd464d2bf9b4bc00207"
+    },
+    {
+      "file": "20260909101903_commerce_shopify_projection_boundary.sql",
+      "sha256": "9b04ad08f9ad37477d395dc2a1affc5fb79b952ed4ec3cfbbdb7027bc332c606"
+    },
+    {
+      "file": "20260909103306_commerce_shopify_projection_rpc.sql",
+      "sha256": "fb3092f85048917728ce0f38ac43498a4f11d7ceefb7fd7e9e859089d480fe9d"
+    },
+    {
+      "file": "20260915001453_qde_3_1_deal_graph.sql",
+      "sha256": "07e0164163e5a15594a9e68526df5e988820fa9f2931bd498598dde8cac6f72d"
+    },
+    {
+      "file": "20260915003926_qde_3_1_transactional_deal_drafts.sql",
+      "sha256": "a8d39518c0cac3467473c40dc7ec2a0dd61d49c8ac1185edaed4871a76c0516a"
+    },
+    {
+      "file": "20260915004800_qde_3_1_negotiation_authority_runtime.sql",
+      "sha256": "c6265b36fc0f064de1e15df3eaaddb9fddaf4d790f3c5309d2791c4831e71547"
+    },
+    {
+      "file": "20261206033000_commerce_create_product_draft.sql",
+      "sha256": "bd6e4436ca741ac0916f1807ef8414060d56a13f47bb921a2f02fe704d629bef"
+    },
+    {
+      "file": "20261206034000_commerce_publication_authority.sql",
+      "sha256": "f79fdfdf04e9f67a67fbbe0c14295b727c67669d80ff54fa88008448f92f23d9"
+    },
+    {
+      "file": "20261206035000_commerce_private_product_editing.sql",
+      "sha256": "f14feee57432aa39dcb56ce8d281e796248b15bc41b57cf5182113ea09fd3d6c"
+    },
+    {
+      "file": "20261206040000_commerce_canonical_departments.sql",
+      "sha256": "b3994ebb846dbd60be0010f8576c46ea88bfaded74def01c04e5f0af331a41f8"
+    },
+    {
+      "file": "20261206041000_commerce_canonical_draft_departments.sql",
+      "sha256": "be48328d1458c62c2c428d564d6a62a6fb1b92f4d069c77bd9da31521411bf50"
+    },
+    {
+      "file": "20261206042000_commerce_supplier_evidence_commands.sql",
+      "sha256": "cbd5a4799b5dbfdf246a12bd806a46ae1ae7b828398a886cf6eb909f2b7ee6df"
+    },
+    {
+      "file": "20261206043000_commerce_private_media_intake.sql",
+      "sha256": "b597cbcf89f7d7404c1076affdae0f1c7f326878e4f5ebacab673ba23c36cc14"
+    },
+    {
+      "file": "20261207010000_payment_event_ledger.sql",
+      "sha256": "b4a3b8f20cdce822692eb8469e5222f1da53a7ddf12e73340bb554a64773254c"
+    },
+    {
+      "file": "20261207011000_payment_reconciliation_rpc.sql",
+      "sha256": "011085bfc2c462dba5218d3f086ec4eefc5683a4f7a2195383b07ae394bca8b3"
+    },
+    {
+      "file": "20261221163747_payment_terminal_event_integrity.sql",
+      "sha256": "2e13fb9bc83c33491a017ab3fe6ff3818209beca0d275f006ec32cac25168eb7"
+    },
+    {
+      "file": "20261221181203_payment_binding_integrity.sql",
+      "sha256": "c493555e00e7c486d40c5c8dd00a96e38aa289c48bc76aa9e0661e858479e0ea"
+    },
+    {
+      "file": "20261228130000_commerce_stale_version_conflict.sql",
+      "sha256": "189b98ce2fd686b289d23f7cb51ee541b7327aeb125ad1446feb97bff8457a7d"
+    },
+    {
+      "file": "20261229070000_shop_payment_processing_ready.sql",
+      "sha256": "d4ca5aef064d324039bd80bc43210e06078209e995526a6473cda4a7389fc8b7"
+    },
+    {
+      "file": "20261231000100_qde_governed_mutations.sql",
+      "sha256": "ea142df25a540c4ef40d325426c7066f880f740de6ff42c812bfc4b277c09ed0"
+    },
+    {
+      "file": "20261231000200_qde_negotiation_integrity.sql",
+      "sha256": "815b334203766054fb7450a81d02c983dd7281f1ef659c4865e7c40eb16507a0"
+    },
+    {
+      "file": "20261231000300_corporate_intake.sql",
+      "sha256": "da2bd68a3211089811fcd9884f52ceec9b5a722f8514848f4a65f735651c2001"
+    },
+    {
+      "file": "20261231042142_qs_app_opportunity_pipeline.sql",
+      "sha256": "8f9429bbe5d1c56ddd8d1cc6960148dbd1f2a6f2c5ffe01a9190617519ffb036"
+    },
+    {
+      "file": "20261231042552_qs_qde_decision_request_idempotency.sql",
+      "sha256": "340a9b13b35ea585397a387068c6ba97f326911eed69b2ceb1aafd256acb5270"
+    },
+    {
+      "file": "20261231043952_qs_qde_commercial_lifecycle.sql",
+      "sha256": "9f0f1d2b46d8c33aeaa1c54b1ad199272fdb3fb7827ddb17317180d280bc71b0"
+    },
+    {
+      "file": "20261231044950_qs_qde_sandbox_payment_execution.sql",
+      "sha256": "89417dc8ab1fc728b5911a61361d511c2887ccfe3ff5900693b7e2e2d47dd716"
+    },
+    {
+      "file": "20261231050035_qs_business_execution_os.sql",
+      "sha256": "62d9cc708e0dfd7a588ec57d9fafb2c21de9fd5fa19b4c6ccfd53b5469c41cef"
+    },
+    {
+      "file": "20261231050652_qs_business_financial_intelligence.sql",
+      "sha256": "e4d4b7c91ec98fbefa292b25e74c9a05f40c984931bd46bedd8f012bc5340beb"
+    }
+  ]
+}

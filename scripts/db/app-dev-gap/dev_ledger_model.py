@@ -137,7 +137,7 @@ def emit(label, query):
     print(sql(query), flush=True)
     print(label+"_END", flush=True)
 
-def main():
+def reconstruct():
     require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("DATABASE_URL") == DB,
             "Only run in disposable Actions database")
     require(execute(["git","rev-parse","HEAD"]) == os.environ.get("SOURCE_SHA"),
@@ -171,6 +171,9 @@ def main():
             path.write_text("\n".join(statements)+"\n")
             print("Ledger model",version,flush=True)
             execute(args+["-f",str(path)])
+
+def main():
+    reconstruct()
     emit("LEDGER_APP", (ROOT/"scripts/db/qs-app-readiness.sql").read_text())
     emit("LEDGER_COMMERCE", (ROOT/"scripts/db/commerce-readiness.sql").read_text())
     emit("LEDGER_PRIVILEGES", (HERE/"privilege-surface.sql").read_text())
