@@ -32,7 +32,7 @@ const webhookKey = randomBytes(32).toString("hex");
 Object.assign(process.env, {
   NEXT_PUBLIC_SUPABASE_URL: rest, SUPABASE_URL: rest, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ui?.key ?? token("anon"),
   SUPABASE_SERVICE_ROLE_KEY: service, SHOP_PUBLIC_URL: "https://shop.example.invalid",
-  STRIPE_SECRET_KEY: "synthetic", STRIPE_WEBHOOK_SECRET: webhookKey,
+  STRIPE_SECRET_KEY: "sk_test_qs018synthetic", STRIPE_WEBHOOK_SECRET: webhookKey,
 });
 if (!ui) query(`insert into auth.users(id) values ('${actor}'), ('${reviewer}'), ('${customer}');
   insert into public.platform_admins(user_id,role,active) values
@@ -40,7 +40,7 @@ if (!ui) query(`insert into auth.users(id) values ('${actor}'), ('${reviewer}'),
 
 // PostgREST listens without the hosted /rest/v1 prefix. Refuse all external traffic.
 const localFetch = globalThis.fetch;
-const session = { id: "cs_test_qs018", url: "https://checkout.example.invalid/session", status: "open" };
+const session = { id: "cs_test_qs018", url: "https://checkout.stripe.com/c/pay/cs_test_qs018", status: "open", livemode: false };
 let creates = 0, retrieves = 0, stripeForm;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input instanceof Request ? input.url : input);
