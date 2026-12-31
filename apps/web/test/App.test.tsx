@@ -37,9 +37,9 @@ describe("Quincestone application", () => {
 
   it("renders the new institutional homepage and direct product pathways", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getByRole("heading", { level: 1, name: "Building what moves people and businesses forward." })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Different needs. One connected company." })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Visit the Shop" }).getAttribute("href")).toBe("https://shop.quincestone.com");
+    expect(screen.getByRole("heading", { level: 1, name: "Build better businesses. Create lasting value." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What do you want to achieve?" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Visit the Shop/ }).getAttribute("href")).toBe("https://shop.quincestone.com");
     expect(screen.getByRole("link", { name: "Explore Quincestone" }).getAttribute("href")).toBe("/platform");
   });
 
@@ -51,7 +51,7 @@ describe("Quincestone application", () => {
 
   it("hands individual identity to the unified App surface", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getAllByRole("link", { name: "Sign in" }).some((link) => link.getAttribute("href") === "https://app.quincestone.com/sign-in")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "Client sign in" }).some((link) => link.getAttribute("href") === "https://app.quincestone.com/sign-in")).toBe(true);
   });
 
   it.each([
@@ -67,7 +67,7 @@ describe("Quincestone application", () => {
 
   it("keeps human authority and trust visible on the homepage", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getByRole("heading", { name: "Clarity before action." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Intent into outcomes." })).toBeTruthy();
     expect(screen.getByRole("link", { name: /How we approach security/i }).getAttribute("href")).toBe("/security");
   });
 

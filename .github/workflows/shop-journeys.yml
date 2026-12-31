@@ -1,0 +1,49 @@
+name: Shop browser journeys
+on:
+  pull_request:
+    paths: ['apps/shop/**', 'scripts/shop-journeys.mjs', '.github/workflows/shop-journeys.yml']
+permissions:
+  contents: read
+jobs:
+  rendered-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://certification.invalid
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_certification_fixture
+      PLAYWRIGHT_MODULE: /tmp/qs-browser/node_modules/playwright/index.mjs
+      CERTIFIED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10.26.0
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Verify checked-out source
+        run: test "$(git rev-parse HEAD)" = "$CERTIFIED_SOURCE_SHA"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @quincestone/shop build
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix /tmp/qs-browser --no-package-lock playwright@1.56.1 axe-core@4.10.3
+          /tmp/qs-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Check Shop with isolated catalog
+        run: |
+          pnpm --filter @quincestone/shop exec next start -p 3419 &
+          for i in {1..45}; do curl -fsS http://localhost:3419/ >/dev/null && break; sleep 1; done
+          node scripts/shop-journeys.mjs
+      - name: Preserve rendered evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: shop-${{ github.event.pull_request.head.sha || github.sha }}
+          path: shop-evidence/
+          if-no-files-found: error
+          retention-days: 14

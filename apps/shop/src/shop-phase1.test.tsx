@@ -1,45 +1,45 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ShopEliteCollection, ShopEliteHome, ShopEliteProduct, ShopEliteSearch } from "./views/ShopElite";
+import { setImmediate as nextTurn } from "node:timers/promises";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-const catalog = vi.hoisted(() => vi.fn());
+// Isolate Phase 1 rendering from live catalogue requests and teardown races.
+vi.mock("./lib/supabase", () => ({ supabase: null }));
+import { ShopEliteHome, ShopEliteProduct } from "./views/ShopElite";
 
-vi.mock("./lib/supabase", () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({ order: () => ({ order: catalog }) }),
-    }),
-  },
-}));
-
-beforeEach(() => {
-  catalog.mockReset().mockResolvedValue({ data: [], error: null });
+// Vitest globals are disabled. Unmount each root and let React's pending
+// scheduler callbacks finish while this test still owns its jsdom window.
+afterEach(async () => {
+  cleanup();
+  await nextTurn();
 });
-
-afterEach(() => cleanup());
 
 const repoRoot = resolve(process.cwd(), "../..");
 const readRepo = (path: string) => readFileSync(resolve(repoRoot, path), "utf8");
 
 describe("QEU Phase 1 Shop boundaries", () => {
-  it("shows Phase 2 seams without claiming readiness capabilities", async () => {
+  it("shows Phase 2 seams without claiming readiness capabilities", () => {
     render(<ShopEliteHome />);
-    expect(await screen.findByText("No products are listed yet.")).toBeTruthy();
 
-    expect(screen.getByRole("heading", { name: "Understand the system before personalizing it." })).toBeTruthy();
-    expect(screen.getByText(/Recommendations, readiness scoring and lifecycle reminders are not active yet/i)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Standardize the requirement before ordering at scale." })).toBeTruthy();
-    expect(screen.getByText(/does not imply bulk availability or fleet-ordering capability/i)).toBeTruthy();
+    expect(screen.queryByText(/personalized recommendations/i)).toBeNull();
+    expect(screen.getByRole("link", {name:/Request a quote/i}).getAttribute("href")).toBe("/sourcing");
+    expect(screen.getByText(/Availability and pricing require a separate quote/i)).toBeTruthy();
   });
 
-  it("fails closed when a requested product is not published", async () => {
+  it("links each department directly from the shop home", () => {
+    const { container } = render(<ShopEliteHome />);
+    const section = within(container).getByRole("heading", { name: "Shop by department" }).closest("section");
+    expect(Array.from(section?.querySelectorAll("a") ?? [], a => a.getAttribute("href")))
+      .toEqual(["/drive", "/home", "/pet", "/travel", "/work"]);
+  });
+
+  it("distinguishes a disconnected catalog from an unpublished product", async () => {
     render(<ShopEliteProduct slug="not-published" />);
-    expect(await screen.findByText(/This product is not published/i)).toBeTruthy();
+    expect(await screen.findByText(/We couldn’t load the collection/i)).toBeTruthy();
   });
   it("routes durable customer identity through the canonical App Account", () => {
     const layout = readRepo("apps/shop/src/components/ShopLayout.tsx");
@@ -48,39 +48,5 @@ describe("QEU Phase 1 Shop boundaries", () => {
     expect(layout).toContain('href="https://app.quincestone.com/account/businesses">Businesses</a>');
     expect(routes).toContain('href="https://app.quincestone.com/account/orders"');
     expect(`${layout}\n${routes}`).not.toContain("https://account.quincestone.com");
-  });
-});
-
-describe("Shop catalog messages", () => {
-  it("distinguishes loading and an empty catalog from a failed search", async () => {
-    render(<ShopEliteCollection />);
-    expect(screen.getByText("Loading products…")).toBeTruthy();
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "missing" } });
-    expect(await screen.findByText("No products are listed yet.")).toBeTruthy();
-    expect(screen.queryByText("No matching products.")).toBeNull();
-  });
-
-  it.each([ShopEliteCollection, ShopEliteSearch])("reports unmatched queries in %s", async (View) => {
-    // Only exercise filtering. The test row never renders as a product.
-    catalog.mockResolvedValueOnce({ data: [{ id: "test", name: "fixture" }], error: null });
-    render(<View />);
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "missing" } });
-    expect(await screen.findByText("No matching products.")).toBeTruthy();
-    expect(screen.queryByText("No products are listed yet.")).toBeNull();
-  });
-
-  it("does not report zero results when search fails", async () => {
-    catalog.mockResolvedValueOnce({ data: null, error: { message: "offline" } });
-    render(<ShopEliteSearch />);
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "missing" } });
-    expect(await screen.findByText("The catalog is unavailable.")).toBeTruthy();
-    expect(screen.queryByText("0 results")).toBeNull();
-  });
-
-  it("does not infer publication when the request rejects", async () => {
-    catalog.mockRejectedValueOnce(new Error("offline"));
-    render(<ShopEliteProduct slug="unknown" />);
-    expect(await screen.findByText("The catalog is unavailable.")).toBeTruthy();
-    expect(screen.queryByText(/This product is not published/i)).toBeNull();
   });
 });

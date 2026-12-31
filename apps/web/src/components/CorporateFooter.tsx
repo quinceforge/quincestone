@@ -5,47 +5,8 @@ import { QuincestoneWordmark } from "@quincestone/ui/brand-signature";
 type FooterLink = { label: string; to: string; external?: boolean };
 type FooterGroup = { label: string; links: FooterLink[] };
 
-const groups: FooterGroup[] = [
-  {
-    label: "Platform",
-    links: [
-      { label: "Platform", to: "/platform" },
-      { label: "Intelligence", to: "/intelligence" },
-      { label: "Operations", to: "/operate" },
-      { label: "Outcomes", to: "/scale" },
-    ],
-  },
-  {
-    label: "Products",
-    links: [
-      { label: "Business", to: "/business" },
-      { label: "Edge", to: "/edge" },
-      { label: "Commerce", to: "/commerce" },
-      { label: "Shop", to: "https://shop.quincestone.com", external: true },
-      { label: "Deal", to: "/deal" },
-    ],
-  },
-  {
-    label: "Account",
-    links: [
-      { label: "Sign in", to: "https://app.quincestone.com/sign-in", external: true },
-      { label: "Create account", to: "https://app.quincestone.com/sign-up", external: true },
-      { label: "Orders", to: "https://app.quincestone.com/account/orders", external: true },
-      { label: "Saved", to: "https://app.quincestone.com/account/saved", external: true },
-    ],
-  },
-  {
-    label: "Company",
-    links: [
-      { label: "About", to: "/about" },
-      { label: "Research", to: "/research" },
-      { label: "Careers", to: "/careers" },
-      { label: "Security", to: "/security" },
-      { label: "Contact", to: "/contact" },
-    ],
-  },
-];
-
+import { groups as directoryGroups } from "../corporate-directory";
+const groups: FooterGroup[] = directoryGroups.map(group=>({label:group.label,links:group.items.map(item=>({...item,label:item.to==="/platform"?"Platform":item.label}))}));
 const legal: FooterLink[] = [
   { label: "Privacy", to: "/privacy" },
   { label: "Terms", to: "/terms" },
@@ -61,11 +22,11 @@ export function CorporateFooter() {
   return (
     <footer className="corporate-footer" aria-label="Quincestone corporate footer">
       <div className="corporate-footer__inner">
-        <section className="corporate-footer__identity" aria-labelledby="corporate-footer-statement">
+        <section className="corporate-footer__identity" aria-label="Quincestone identity">
           <Link className="corporate-footer__wordmark" to="/" aria-label="Quincestone home"><QuincestoneWordmark /></Link>
           <div>
-            <p id="corporate-footer-statement" className="corporate-footer__statement">Intent into outcomes.</p>
-            <p className="corporate-footer__descriptor">Quincestone turns intent into coordinated action and measurable outcomes.</p>
+            <p id="corporate-footer-statement" className="corporate-footer__statement">Technology for a world in motion.</p>
+            <p className="corporate-footer__descriptor">Digital experiences, commerce and business infrastructure.</p>
           </div>
         </section>
 
@@ -88,7 +49,7 @@ export function CorporateFooter() {
         </nav>
 
         <div className="corporate-footer__utility">
-          <span>© Quincestone</span>
+          <span>© Quincestone</span><a href="https://app.quincestone.com/sign-in">Client sign in</a>
           <nav aria-label="Legal"><div>{legal.map((link) => <FooterAnchor key={link.label} link={link} />)}</div></nav>
         </div>
       </div>

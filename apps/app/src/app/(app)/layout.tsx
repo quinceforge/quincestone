@@ -1,21 +1,13 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
-import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceSelection } from "@/lib/workspace-context";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/sign-in");
-
-  const { count } = await supabase
-    .from("workspace_members")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
-
-  if ((count ?? 0) === 0) redirect("/onboarding");
+  const selection = await getWorkspaceSelection();
+  if (selection.kind === "unauthenticated") redirect("/sign-in");
+  if (selection.kind === "none") redirect("/onboarding");
+  if (selection.kind === "multiple") redirect("/account/businesses");
+  if (selection.kind !== "single") throw new Error("We couldn't resolve your Quincestone workspace.");
 
   return <AppShell>{children}</AppShell>;
 }

@@ -8,9 +8,13 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
+    "test:providers": "vitest run --config test/provider.config.ts",
+    "test:cj-audit": "vitest run --config test/cj-audit.config.ts",
+    "typecheck:providers": "tsc -p test/sandbox.config.json --noEmit --incremental false",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
+    "@quincestone/config": "workspace:*",
     "@quincestone/ui": "workspace:*",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.55.0",

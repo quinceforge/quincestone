@@ -1,0 +1,222 @@
+/* QS-EXPERIENCE-040: Corporate-only reading rhythm, purposeful motion and route families.
+   The existing QVS brand, approved artwork and shared tokens remain authoritative. */
+.corporate-shell .qs040-section-lede {max-width:65ch;margin:0 0 clamp(24px,3vw,40px);line-height:1.65;color:var(--qs-text-secondary)}
+.corporate-shell .qs-gateway .qs015-hero-copy h1 {max-width:16ch;font-size:clamp(2.75rem,5.4vw,5.5rem);line-height:1.04;letter-spacing:-.045em}
+.corporate-shell .qs-gateway-section {padding-block:clamp(48px,6vw,88px)}
+.corporate-shell .qs-gateway-card {gap:12px}
+.corporate-shell .qs-gateway-card p {max-width:46ch;line-height:1.62}
+.corporate-shell .qs040-hero--capability {padding-block:clamp(48px,6vw,84px)}
+.corporate-shell .qs040-hero--industry {padding-block:clamp(56px,8vw,112px)}
+.corporate-shell .qs040-hero--company {padding-block:clamp(44px,6vw,80px)}
+.corporate-shell .qs040-grid--capability > article,
+.corporate-shell .qs040-grid--company > article {background:transparent;border:none;border-top:1px solid var(--qs-border-default);border-radius:0;padding-inline:0}
+.corporate-shell .qs040-grid--industry > article {border-radius:0;min-height:0}
+.corporate-shell .qs040-grid--lifecycle > article {border-radius:0;border-inline:0;border-bottom:0;background:transparent}
+.corporate-shell :is(.detail-page,.pillar-page,.business-page,.legal-page,.form-page,.qs-discovery,.p6-page,.edge-assessment,.operations) :is(p,li) {overflow-wrap:break-word}
+.corporate-shell :is(.qs040-review-steps,.qs040-discovery-guidance) {margin-block:24px;padding-block:20px;border-top:1px solid var(--qs-border-default)}
+.corporate-shell .qs040-review-steps ol {padding-inline-start:1.4em;line-height:1.7}
+.corporate-shell .qs040-review-steps li+li {margin-top:12px}
+.corporate-shell .qs040-discovery-guidance h3 {margin:0 0 8px}
+.corporate-shell .qs040-discovery-guidance p {margin:0 0 20px}
+.corporate-shell .p6-price__action {gap:12px}
+.corporate-shell :is(a,button,input,textarea,select):focus-visible {outline:2px solid currentColor;outline-offset:4px}
+.corporate-shell :is(.button,.qs-gateway-primary,.qs-gateway-secondary,.qs-discovery-options button) {min-height:44px;transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease}
+@media(max-width:700px) {
+  .corporate-shell .qs-gateway .qs015-hero-copy h1 {font-size:clamp(2.4rem,9.5vw,3.5rem);max-width:17ch}
+  .corporate-shell .qs-gateway-section {padding-block:44px}
+  .corporate-shell :is(.qs-gateway-actions,.edge-assessment__complete .actions,.p6-price__action) {align-items:stretch;flex-wrap:wrap}
+  .corporate-shell .qs040-review-steps {margin-block:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .corporate-shell :is(.button,.qs-gateway-primary,.qs-gateway-secondary,.qs-discovery-options button,.edge-assessment__progress i,.qs-discovery-progress i) {transition:none;animation:none}
+}
+
+/* Align the operating sequence even when the final step has no arrow. */
+.corporate-shell .pillar-flow > div {
+  grid-template-rows: auto 1fr;
+  align-content: stretch;
+}
+.corporate-shell .pillar-flow > div > span { grid-column: 1; grid-row: 1; }
+.corporate-shell .pillar-flow > div > strong {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+}
+.corporate-shell .qs-gateway .qs015-hero-copy h1 { text-wrap: balance; }
+
+/* QS-EXPERIENCE-040.3 — distinct editorial families, compact first actions and
+   readable assisted intake. Institutional imagery and tokens remain unchanged. */
+.corporate-shell .qs-gateway .qs015-hero-copy h1 {max-width:18ch;font-size:clamp(2.6rem,5vw,5rem);line-height:1.06}
+.corporate-shell .qs015-hero-copy {max-width:62%}
+.corporate-shell .business-hero {padding-block:clamp(48px,6vw,92px)}
+.corporate-shell .business-hero h1 {max-width:19ch;font-size:clamp(2.4rem,5.7vw,5.8rem);line-height:1.04;margin-block:12px 24px}
+.corporate-shell .business-hero .actions {margin-top:24px}
+.corporate-shell .corporate-content-hero h1 {max-width:21ch;font-size:clamp(2.4rem,5.2vw,5rem);line-height:1.06}
+.corporate-shell .qs040-hero--company {padding-block:clamp(40px,5vw,72px)}
+.corporate-shell .qs040-hero--industry {background:var(--qs-bg-surface);border-bottom:1px solid var(--qs-border-default)}
+.corporate-shell .qs040-grid--capability {grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px)}
+.corporate-shell .qs040-grid--capability > article {padding-block:22px}
+.corporate-shell .qs040-grid--company {grid-template-columns:minmax(0,1fr);gap:0}
+.corporate-shell .qs040-grid--company > article {display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1.35fr);gap:24px;padding-block:24px;align-items:start}
+.corporate-shell .qs040-grid--company > article p {margin:0}
+.corporate-shell .qs040-grid--industry {background:var(--qs-bg-canvas);grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
+.corporate-shell .qs043-directory {padding:clamp(32px,5vw,64px) var(--qs-content-inset);border-block:1px solid var(--qs-border-default)}
+.corporate-shell .qs043-directory h2 {font-size:clamp(1.6rem,3vw,2.6rem);margin:0 0 24px;line-height:1.15}
+.corporate-shell .qs043-directory-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--qs-border-default)}
+.corporate-shell .qs043-directory-grid a {display:grid;grid-template-rows:auto 1fr auto;gap:12px;background:var(--qs-bg-canvas);padding:clamp(16px,2.5vw,32px);color:var(--qs-text-primary);text-decoration:none;min-width:0}
+.corporate-shell .qs043-directory-grid a:hover {background:var(--qs-bg-raised)}
+.corporate-shell .qs043-directory-grid a strong {font-size:clamp(1.1rem,2vw,1.5rem);line-height:1.25}
+.corporate-shell .qs043-directory-grid a span:not(.qs043-directory-arrow) {color:var(--qs-text-secondary);line-height:1.5}
+.corporate-shell .qs043-directory-arrow {font-size:1.4rem;justify-self:end}
+.corporate-shell .qs043-editorial-next {display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;margin-top:24px;padding-top:24px;border-top:1px solid var(--qs-border-default)}
+.corporate-shell .qs043-editorial-next p {margin:0;color:var(--qs-text-secondary);max-width:54ch;line-height:1.5}
+.corporate-shell .qs043-form-page {padding-block:clamp(32px,5vw,76px)}
+.corporate-shell .qs043-form-heading {margin-bottom:clamp(20px,3vw,40px)}
+.corporate-shell .qs043-form-heading h1 {font-size:clamp(2.35rem,4.4vw,4.5rem);line-height:1.06;max-width:22ch;margin-block:10px 16px}
+.corporate-shell .qs043-form-layout {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.75fr);gap:clamp(28px,5vw,72px);align-items:start}
+.corporate-shell .qs043-form-main {min-width:0}
+.corporate-shell .qs043-form-guide {padding:24px 0 0;border-top:1px solid var(--qs-border-default)}
+.corporate-shell .qs043-form-guide h2 {font-size:clamp(1.3rem,2.4vw,2rem);line-height:1.2;margin:0 0 14px}
+.corporate-shell .qs043-form-guide h3 {margin:24px 0 8px;font-size:1.1rem}
+.corporate-shell .qs043-form-guide p,.corporate-shell .qs043-form-safety {color:var(--qs-text-secondary);line-height:1.6}
+.corporate-shell .qs043-form-safety {margin:0 0 20px;font-size:.9rem}
+.corporate-shell .qs043-form-main .lead-form {max-width:100%;margin-top:0}
+.corporate-shell :is(.demo-page,.operations) {padding-block:clamp(26px,4vw,64px)}
+.corporate-shell :is(.demo-page,.operations) .demo-head {margin:clamp(20px,3vw,36px) 0;align-items:start}
+.corporate-shell :is(.demo-page,.operations) .demo-head h1 {font-size:clamp(2.3rem,4.8vw,4.6rem);line-height:1.08;max-width:22ch;margin-block:8px 12px}
+.corporate-shell :is(.demo-page,.operations) .demo-head .lede {max-width:64ch;line-height:1.55}
+.corporate-shell :is(.demo-page,.operations) .demo-notice {line-height:1.45}
+.corporate-shell .qs-discovery-hero {padding:0 0 clamp(24px,4vw,48px);gap:clamp(20px,4vw,60px)}
+.corporate-shell .qs-discovery-hero h1 {font-size:clamp(2.4rem,5.2vw,5rem);line-height:1.05;margin-block:8px 16px}
+.corporate-shell .legal-page {padding-block:clamp(36px,5vw,80px)}
+.corporate-shell .legal-hero {padding-bottom:clamp(24px,4vw,48px)}
+@media(max-width:900px) {
+  .corporate-shell .qs015-hero-copy {max-width:72%}
+  .corporate-shell .qs043-directory-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+  .corporate-shell .qs015-hero-copy {max-width:100%}
+  .corporate-shell .qs-gateway .qs015-hero-copy h1 {font-size:clamp(2.35rem,9vw,3.3rem);max-width:18ch}
+  .corporate-shell .business-hero h1,.corporate-shell .corporate-content-hero h1 {font-size:clamp(2.3rem,9vw,3.5rem);max-width:100%}
+  .corporate-shell .qs040-grid--capability,.corporate-shell .qs040-grid--company > article,.corporate-shell .qs043-form-layout {grid-template-columns:minmax(0,1fr)}
+  .corporate-shell .qs040-grid--company > article {gap:8px}
+  .corporate-shell .qs043-directory-grid {grid-template-columns:minmax(0,1fr)}
+  .corporate-shell .qs043-directory-grid a {grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:6px 12px}
+  .corporate-shell .qs043-directory-grid a span:not(.qs043-directory-arrow) {grid-column:1}
+  .corporate-shell .qs043-directory-arrow {grid-column:2;grid-row:1 / span 2;align-self:center}
+  .corporate-shell .qs043-form-heading h1,.corporate-shell :is(.demo-page,.operations) .demo-head h1 {font-size:clamp(2.1rem,8.5vw,3.25rem)}
+  .corporate-shell .qs-discovery-hero h1 {font-size:clamp(2.15rem,8.5vw,3.4rem)}
+}
+/* Dedicated product pages preserve their original artwork and motion boundaries,
+   while lifecycle pages surface a clear first action instead of a dead-end hero. */
+.corporate-shell .pillar-hero {min-height:0;padding-block:clamp(52px,7vw,100px)}
+.corporate-shell .pillar-hero h1,.corporate-shell .detail-hero h1 {font-size:clamp(2.5rem,5.8vw,5.7rem);line-height:1.05;max-width:19ch}
+.corporate-shell .pillar-hero__copy>p:not(.eyebrow) {max-width:var(--qs-width-reading);color:var(--qs-text-secondary)}
+.corporate-shell .pillar-hero__copy .actions {margin-top:22px}
+.corporate-shell .pillar-flow {margin-top:clamp(32px,5vw,72px)}
+.corporate-shell .detail-hero {padding-block:clamp(48px,6vw,88px)}
+.corporate-shell .p6-page {padding-block:clamp(40px,6vw,86px)}
+.corporate-shell .p6-price {margin-top:clamp(24px,4vw,48px)}
+@media(min-width:701px) and (max-width:900px) {
+  .corporate-shell .qs040-grid--capability {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+  .corporate-shell .pillar-hero h1,.corporate-shell .detail-hero h1 {font-size:clamp(2.35rem,9vw,3.5rem);max-width:100%}
+  .corporate-shell .pillar-hero {padding-block:44px}
+}
+
+/* QS-EXPERIENCE-040.4 — make the sandbox usable before the first scroll.
+   Warning remains directly above and programmatically associated with the input. */
+.corporate-shell .demo-page > .demo-head {margin-top:0;margin-bottom:16px}
+.corporate-shell .demo-page > .demo-head .lede {margin-bottom:0}
+.corporate-shell .demo-page > #demo-safety {max-width:72ch;margin-bottom:16px}
+.corporate-shell .qs044-demo-input {margin-bottom:24px;padding:clamp(18px,3vw,40px)}
+.corporate-shell .qs044-demo-input label {margin-bottom:8px}
+.corporate-shell .qs044-demo-input textarea {resize:vertical;min-height:6.5rem}
+.corporate-shell .qs044-demo-input .actions {margin-top:16px}
+@media(max-width:430px) {
+  .corporate-shell .demo-page {padding-block:20px 36px}
+  .corporate-shell .demo-page > .demo-head {margin-bottom:12px;gap:0}
+  .corporate-shell .demo-page > .demo-head h1 {font-size:clamp(2rem,8vw,2.5rem);margin-block:6px 8px}
+  .corporate-shell .demo-page > .demo-head .lede {font-size:1rem;line-height:1.45}
+  .corporate-shell .demo-page > #demo-safety {padding:10px 12px;margin-bottom:12px;line-height:1.45}
+  .corporate-shell .qs044-demo-input {padding:14px 12px}
+  .corporate-shell .qs044-demo-input textarea {height:7rem}
+  .corporate-shell .qs044-demo-input .actions {margin-top:12px;gap:8px}
+  .corporate-shell .qs044-demo-input .actions > * {width:100%;justify-content:center}
+}
+
+/* QS-EXPERIENCE-040.5: editorial reading surfaces, not repeated oversized heroes.
+   Approved institutional imagery and QVS role tokens remain unchanged. */
+.corporate-shell .corporate-content-hero {min-height:0;justify-content:start;padding-block:clamp(32px,5vw,76px)}
+.corporate-shell .corporate-content-hero .actions {margin-top:20px}
+.corporate-shell .corporate-content-hero:has(.qs045-context) {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);align-items:center;gap:clamp(24px,5vw,72px)}
+.corporate-shell .qs045-content-copy {min-width:0}
+.corporate-shell .qs045-context {min-width:0;border-left:1px solid var(--qs-border-default);padding:24px 0 24px clamp(20px,3vw,44px)}
+.corporate-shell .qs045-context h2 {font-size:clamp(1.35rem,2.4vw,2.25rem);line-height:1.16;margin:8px 0 14px}
+.corporate-shell .qs045-context p:last-child {margin:0;line-height:1.6;color:var(--qs-text-secondary)}
+.corporate-shell .qs040-hero--capability {background:var(--qs-bg-canvas)}
+.corporate-shell .qs040-hero--industry .qs045-context {background:var(--qs-bg-raised);border:1px solid var(--qs-border-default);padding:clamp(20px,3vw,40px)}
+.corporate-shell .corporate-content-grid {margin-top:0;padding-block:clamp(24px,4vw,56px)}
+.corporate-shell .qs040-grid--capability > article {border-top:1px solid var(--qs-border-default);border-inline:0;border-bottom:0;background:transparent;padding:20px 0}
+.corporate-shell .qs040-grid--company > article {border-inline:0;border-bottom:0;min-height:0;padding-inline:0}
+.corporate-shell .qs015-practical-brief {border-top:1px solid var(--qs-border-default);padding-block:clamp(30px,5vw,68px)}
+.corporate-shell .qs015-brief--capability .qs015-editorial-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.corporate-shell .qs015-brief--industry .qs015-editorial-list {background:var(--qs-bg-surface);border:1px solid var(--qs-border-default);padding:0 20px}
+.corporate-shell .qs015-brief--company .qs015-editorial-grid {grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+.corporate-shell .qs015-decision-guide {margin-block:clamp(20px,3vw,40px)}
+.corporate-shell .qs-discovery {padding-block:clamp(28px,4vw,64px)}
+.corporate-shell .qs-discovery-hero {align-items:center;gap:24px;padding-bottom:20px}
+.corporate-shell .qs-discovery-hero .lede,.corporate-shell .qs-discovery-note p {margin:0}
+.corporate-shell .qs-discovery-workspace {padding-block:clamp(20px,4vw,48px)}
+.corporate-shell .qs-discovery-progress {margin-bottom:clamp(16px,3vw,32px)}
+.corporate-shell .qs-discovery-question h2 {margin-block:8px 20px;font-size:clamp(1.6rem,3.8vw,3.2rem);line-height:1.12}
+.corporate-shell .qs-discovery-options button {min-height:64px;padding:16px}
+.corporate-shell .qs-discovery-workspace .actions {margin-top:16px}
+.corporate-shell .qs-discovery-result {padding-block:clamp(24px,4vw,56px)}
+.corporate-shell .qs-discovery-principle {padding-top:clamp(24px,4vw,56px)}
+.corporate-shell .qs-discovery-options button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+.corporate-shell .qs045-contact-context {padding:18px 0;border-top:1px solid var(--qs-border-default);margin-top:20px}
+.corporate-shell .qs045-contact-context h3 {margin:0 0 8px}
+.corporate-shell .qs045-commercial-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--qs-border-default);margin-top:24px}
+.corporate-shell .qs045-commercial-choices a {display:flex;flex-direction:column;gap:8px;padding:20px;background:var(--qs-bg-surface);text-decoration:none;color:var(--qs-text-primary)}
+.corporate-shell .qs045-commercial-choices a:hover {background:var(--qs-bg-raised)}
+.corporate-shell .qs045-commercial-choices span {font-size:.9rem;line-height:1.5;color:var(--qs-text-secondary)}
+.corporate-shell .legal-section {scroll-margin-top:100px}
+.corporate-shell .legal-section p {line-height:1.75}
+@media(max-width:900px) {
+  .corporate-shell .corporate-content-hero:has(.qs045-context) {grid-template-columns:minmax(0,1fr);gap:24px}
+  .corporate-shell .qs045-context {border-left:0;border-top:1px solid var(--qs-border-default);padding:20px 0 0}
+}
+@media(max-width:700px) {
+  .corporate-shell .corporate-content-hero {padding-block:28px}
+  .corporate-shell .qs015-brief--capability .qs015-editorial-grid,.corporate-shell .qs015-brief--company .qs015-editorial-grid,.corporate-shell .qs045-commercial-choices {grid-template-columns:minmax(0,1fr)}
+  .corporate-shell .qs-discovery-hero {gap:12px;padding-bottom:16px}
+  .corporate-shell .qs-discovery-note {border:0;padding:0}
+  .corporate-shell .qs-discovery-hero h1 {font-size:clamp(2rem,8vw,3rem);margin-block:6px 10px}
+  .corporate-shell .qs-discovery-question h2 {font-size:clamp(1.55rem,6vw,2.4rem)}
+  .corporate-shell .qs-discovery-options button {min-height:56px;padding:12px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .corporate-shell .qs045-commercial-choices a {transition:background-color 160ms ease}
+}
+.corporate-shell .edge-assessment__intro-map {margin-block:20px;gap:6px}
+.corporate-shell .edge-assessment__intro-map span {padding:8px 10px}
+.corporate-shell .edge-assessment__intro h1 {line-height:1.06;margin-block:10px 18px}
+.corporate-shell .operations .ops-metrics {margin-block:20px}
+.corporate-shell .p6-price__action small {line-height:1.5}
+@media(max-width:700px) {
+  .corporate-shell .edge-assessment__intro {padding-block:20px}
+  .corporate-shell .operations .ops-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .corporate-shell .operations .ops-metrics div {padding:12px}
+}
+/* Product and institutional editorial transitions share the same restrained rhythm. */
+.corporate-shell .detail-page .qs015-editorial {border-top:1px solid var(--qs-border-default)}
+.corporate-shell .detail-page .qs015-editorial-grid > div {min-width:0}
+.corporate-shell .detail-page .detail-instrument__intro h2 {max-width:28ch;line-height:1.12}
+.corporate-shell .detail-page .detail-cta h2 {max-width:24ch;line-height:1.12}
+.corporate-shell .pillar-interface__heading p,.corporate-shell .business-demo__truth {max-width:62ch;line-height:1.6}
+.corporate-shell .qs-gateway-card h3 {line-height:1.15}
+.corporate-shell .qs-gateway-card small {margin-bottom:0}
+.corporate-shell .qs-gateway-card a {margin-top:auto}
+.corporate-shell .p6-page .p6-notice,.corporate-shell .p6-page .p6-confirmed {line-height:1.5}

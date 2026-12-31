@@ -10,3 +10,14 @@ export async function createClient() {
     },
   });
 }
+
+// Assessment-specific authority returns only the current authenticated user's role.
+// Do not call the removed public is_platform_* helpers or accept a client-supplied actor.
+export async function requireAssessmentAuthority(required: "operator" | "admin" = "operator") {
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw new Error("Unauthenticated");
+  const { data, error } = await supabase.rpc("assessment_review_authority");
+  if (error || (data !== "admin" && (data !== "operator" || required === "admin"))) throw new Error("Forbidden");
+  return { supabase, role: data as "operator" | "admin" };
+}
