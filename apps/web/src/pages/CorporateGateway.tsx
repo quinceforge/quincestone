@@ -50,7 +50,7 @@ export function CorporateGateway() {
     <section className="qw2-section" aria-labelledby="qw2-model"><div className="qw2-wrap">
       <div className="qw2-section-heading"><h2 id="qw2-model">A clearer way to progress.</h2><p>Understand the opportunity, build the foundation, operate responsibly and improve from real outcomes.</p></div>
       <div className="qw2-stages">{stages.map(([label,description,to])=><Link to={to} key={label}><h3>{label}</h3><p>{description}</p><span aria-hidden="true">→</span></Link>)}</div>
-      <Link className="qw2-text-link" to="/platform">Explore the platform <span aria-hidden="true">→</span></Link>
+      <Link className="qw2-text-link" to="/platform">Explore Quincestone <span aria-hidden="true">→</span></Link>
     </div></section>
     <section className="qw2-section qw2-section--silver" aria-labelledby="qw2-possibilities"><div className="qw2-wrap">
       <div className="qw2-section-heading"><h2 id="qw2-possibilities">Explore what is possible.</h2><p>Find relevant opportunities, understand how we approach industry challenges and learn the principles behind our work.</p></div>
@@ -61,7 +61,7 @@ export function CorporateGateway() {
       <p className="qw2-note">Supplier procurement and automated fulfillment capabilities are introduced only when independently verified and available.</p>
     </div></section>
     <section className="qw2-section" aria-labelledby="qw2-trust"><div className="qw2-wrap qw2-split">
-      <div><h2 id="qw2-trust">Intent into outcomes.</h2><p>We distinguish demonstrations from live services, preserve human judgment and communicate our operating boundaries.</p><Link className="qw2-text-link" to="/security">Our approach to security <span aria-hidden="true">→</span></Link></div>
+      <div><h2 id="qw2-trust">Intent into outcomes.</h2><p>We distinguish demonstrations from live services, preserve human judgment and communicate our operating boundaries.</p><Link className="qw2-text-link" to="/security">How we approach security <span aria-hidden="true">→</span></Link></div>
       <div className="qw2-contact"><h3>Let’s discuss your next step.</h3><p>Tell us what you need to build, improve or source.</p><Link className="qw2-button qw2-button--dark" to="/assessment">Start an assessment</Link><Link className="qw2-text-link" to="/contact">Contact Quincestone <span aria-hidden="true">→</span></Link></div>
     </div></section>
   </div>;
