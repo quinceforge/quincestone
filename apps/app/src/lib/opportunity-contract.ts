@@ -3,10 +3,11 @@ export type OpportunityInput = { title: string; customerId: string; currency: st
 export type OpportunityRecord = OpportunityInput & { id: string; workspaceId: string; stage: OpportunityStage; version: number };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Direct manual transitions cannot create a canonical proposal or assert a verified win.
 const allowed: Record<OpportunityStage, readonly OpportunityStage[]> = {
   new: ["qualified", "lost"],
-  qualified: ["proposal", "lost"],
-  proposal: ["won", "lost"],
+  qualified: ["lost"],
+  proposal: [],
   won: [],
   lost: [],
 };
