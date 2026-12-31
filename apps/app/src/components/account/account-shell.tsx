@@ -19,7 +19,7 @@ export function AccountShell({ email, children, businessHref = "/account/busines
             <Link href={businessRoot} aria-current={workspace ? "true" : undefined}>{workspace || businessCount > 0 ? "Business" : "Business access"}</Link>
             {workspace && <Link href="/account/businesses">Business access</Link>}
           </nav>
-          <nav aria-label={workspace ? "Business navigation" : "Personal navigation"} className="account-nav">{workspace ? <><Link href={businessRoot}>Overview</Link><Link href={`${businessRoot}/setup`}>Business profile</Link></> : primary.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</nav>
+          <nav aria-label={workspace ? "Business navigation" : "Personal navigation"} className="account-nav">{workspace ? <><Link href={businessRoot}>Overview</Link><Link href={`${businessRoot}/setup`}>Business profile</Link><Link href={`${businessRoot}/demand`}>Customer activity</Link></> : primary.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</nav>
           <a className="account-shop-link" href="https://shop.quincestone.com">Shop ↗</a>
         </div>
       </details>
