@@ -1,3 +1,4 @@
+import { getAuthorizedBusinessBySlug } from "./account-businesses";
 import { createClient } from "@/lib/supabase/server";
 import { resolveUnscopedWorkspace, unscopedBusinessDestination } from "./workspace-selection";
 
@@ -37,7 +38,8 @@ export async function getWorkspaceSelection() {
   return { kind: "single", context: { user, role: membership.role, workspace } } as const;
 }
 
-export async function getCurrentWorkspace() {
+export async function getCurrentWorkspace(slug?: string) {
+  if (slug !== undefined) return getAuthorizedBusinessBySlug(slug);
   const selection = await getWorkspaceSelection();
   return selection.kind === "single" ? selection.context : null;
 }
