@@ -9,7 +9,8 @@
       "audit/qs-app-015-dev-gap-rehearsal": false,
       "audit/qs-app-016-dev-privilege-reconciliation": false,
       "audit/qs-app-016-dev-ledger-model": false,
-      "audit/qs-app-016-expanded-forward-rehearsal": false
+      "audit/qs-app-016-expanded-forward-rehearsal": false,
+      "audit/qs-app-017-atomic-ledger-rehearsal": false
     }
   },
   "$schema": "https://openapi.vercel.sh/vercel.json",
