@@ -1,0 +1,114 @@
+/* QS-EXPERIENCE-002 / Corporate only. A single final composition authority.
+   Keep official shared brand assets and functional product tokens unchanged. */
+.corporate-shell {
+  --institution-ink:#101214; --institution-paper:#f7f7f7;
+  --institution-line:#cbd0d3; --institution-dark:#0a0a0b;
+  --institution-space:clamp(2rem,5vw,4.75rem);
+  --institution-title:clamp(2.25rem,5.2vw,4.25rem);
+  --institution-heading:clamp(1.65rem,3.3vw,2.75rem);
+}
+.corporate-shell .qs-gateway { --experience-gutter:clamp(1.125rem,4vw,3rem); }
+.corporate-shell .qs-gateway h1 {font-size:clamp(2.8rem,6.1vw,5.4rem);line-height:1.02;letter-spacing:-.05em}
+.corporate-shell .qs-gateway h2 {font-size:var(--institution-heading);max-width:28ch;line-height:1.12;letter-spacing:-.035em}
+.corporate-shell .qs-gateway h3 {font-size:clamp(1.05rem,1.8vw,1.4rem);line-height:1.25}
+.corporate-shell .qs-gateway p {line-height:1.55}
+.corporate-shell .qs-gateway-section,.corporate-shell .qs-gateway-final {padding-block:var(--institution-space)}
+.corporate-shell .qs-gateway-hero {padding-top:var(--institution-space)}
+.corporate-shell .qs-gateway-hero-grid {gap:clamp(1.25rem,4vw,4rem)}
+.corporate-shell .qs-gateway-material {border:1px solid #41474b}
+.corporate-shell .qs-gateway-material .qs-editorial-visual {aspect-ratio:1.45;object-position:center}
+.corporate-shell .qs-gateway-flow {margin-top:1.5rem!important}
+.corporate-shell .qs-gateway-grid {gap:1px;background:var(--institution-line);border:1px solid var(--institution-line);margin-block:1.25rem .5rem}
+.corporate-shell .qs-gateway-card {background:#fff;border:0;padding:clamp(.875rem,2vw,1.5rem)}
+.corporate-shell .qs-gateway-card:hover {background:#eceeef}
+.corporate-shell .qs-gateway-card p {font-size:.9rem;line-height:1.45}
+.corporate-shell .qs-gateway-commerce {margin-top:1.25rem}
+.corporate-shell .qs-gateway-commerce-card {background:#fff;border:1px solid var(--institution-line)}
+.corporate-shell .qs-gateway-commerce-card>div:last-child {padding:clamp(.875rem,2vw,1.5rem)}
+.corporate-shell .qs-gateway-commerce-card .qs-editorial-visual {aspect-ratio:3/2}
+.corporate-shell .qs-gateway-commerce-card p {font-size:.9375rem}
+.corporate-shell .qs-gateway-services {gap:0 1rem}
+.corporate-shell .qs-gateway-services article {padding:1rem 0}
+.corporate-shell .qs-gateway-console {border-radius:6px}
+.corporate-shell .qs-gateway-stage-panel {padding-block:1rem}
+.corporate-shell .qs-gateway-outcomes {margin-top:1.25rem}
+.corporate-shell .qs-gateway-outcome-panel {background:#eef0f1}
+.corporate-shell .qs-gateway-final .qs-gateway-container {display:grid;justify-items:start}
+.corporate-shell .qs-gateway-final .qs-gateway-actions {margin-top:1rem}
+.corporate-shell .qs-menu-group {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;padding-block:14px;border-bottom:1px solid #353739}
+.corporate-shell .qs-menu-group p {grid-column:1/-1;margin:0 0 4px;color:#c9cdd1;font-size:.75rem;font-weight:600;letter-spacing:.05em}
+.corporate-shell .qs-menu-group a,.corporate-shell .qs-menu-destinations a {display:flex;align-items:center;min-height:48px;padding:10px 0;color:#f7f7f7;border:0;font-size:1rem;line-height:1.35}
+.corporate-shell .qs-menu-group a.active {text-decoration:underline;text-underline-offset:5px}
+.corporate-shell .qs-menu-destinations {display:grid;gap:8px;padding-block:16px}
+.corporate-shell .qs-menu-destinations a {justify-content:center;background:#f7f7f7;color:#101214;border-radius:6px;text-align:center;padding:10px 12px}
+.corporate-shell .qs-menu-destinations a:last-child {background:transparent;color:#f7f7f7;border:1px solid #8c9094}
+.corporate-shell .mobile-panel {overscroll-behavior:contain;overflow-y:auto}
+.corporate-shell .qs-detail-editorial {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);align-items:center;gap:clamp(1.5rem,4vw,4rem);padding:var(--institution-space) var(--qs-content-inset);border-bottom:1px solid var(--qs-border-default)}
+.corporate-shell .qs-detail-editorial .detail-hero {padding:0;min-height:0;border:0}
+.corporate-shell .qs-detail-editorial .qs-detail-visual {width:100%;margin:0;padding:0}
+.corporate-shell :is(.detail-hero,.pillar-hero,.business-hero,.corporate-content-hero) {min-height:0;padding-block:var(--institution-space)}
+.corporate-shell :is(.detail-hero,.pillar-hero,.business-hero,.corporate-content-hero) h1 {font-size:var(--institution-title);max-width:23ch;line-height:1.08;letter-spacing:-.04em;margin:.5rem 0 1rem}
+.corporate-shell :is(.detail-hero>p:not(.eyebrow),.pillar-hero__copy>p:last-child,.business-hero .lede,.corporate-content-hero .lede) {font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.6}
+.corporate-shell :is(.detail-instrument,.pillar-interface,.business-editorial,.business-demo,.business-split,.business-cta,.detail-cta,.detail-rule,.pillar-next,.pillar-principle,.corporate-content-grid) {padding-block:var(--institution-space);min-height:0}
+.corporate-shell :is(.detail-instrument__intro,.pillar-interface__heading) {gap:12px 4vw;margin-bottom:1.5rem}
+.corporate-shell :is(.detail-instrument__intro h2,.pillar-interface__heading h2,.detail-rule h2,.detail-cta h2,.pillar-next h2,.business-editorial h2,.business-demo h2,.business-split h2,.business-cta h2) {font-size:var(--institution-heading);line-height:1.15;letter-spacing:-.03em;max-width:28ch;margin:.5rem 0}
+.corporate-shell .pillar-principle blockquote {font-size:var(--institution-heading);line-height:1.2;max-width:32ch;margin:1rem 0}
+.corporate-shell .pillar-flow {margin-top:1.75rem}
+.corporate-shell .pillar-flow div {min-height:64px;padding:.75rem}
+.corporate-shell :is(.pillar-console,.pillar-console__detail,.edge-layer-result,.commerce-state) {min-height:0}
+.corporate-shell :is(.pillar-console__detail,.edge-layer-result,.commerce-state) {padding:clamp(1rem,3vw,2.5rem)}
+.corporate-shell :is(.pillar-console__detail h3,.edge-layer-result h3,.commerce-state strong) {font-size:clamp(1.5rem,3vw,2.5rem);line-height:1.15;letter-spacing:-.02em;margin:.5rem 0 .75rem}
+.corporate-shell :is(.pillar-tabs button,.edge-layer-tabs button,.commerce-loop button) {min-height:56px;padding:.75rem;gap:.5rem;grid-template-columns:auto minmax(0,1fr)}
+.corporate-shell .pillar-trace {margin-top:1.25rem}
+.corporate-shell .belief-grid {width:min(100%,78rem);margin-inline:auto;padding-inline:var(--qs-corporate-gutter);grid-template-columns:repeat(2,minmax(0,1fr));gap:1px}
+.corporate-shell .belief-grid article {min-height:0;padding:clamp(1.25rem,3vw,2.25rem);border:1px solid var(--qs-border-default)}
+.corporate-shell .belief-grid h2 {margin:0 0 .75rem;font-size:clamp(1.25rem,2.5vw,1.9rem);line-height:1.25}
+.corporate-shell .belief-grid p {margin:0;line-height:1.55}
+.corporate-shell .corporate-content-grid {gap:1rem}
+.corporate-shell .corporate-content-card {min-height:0;padding:clamp(1rem,2.5vw,2rem)}
+.corporate-shell .corporate-content-card h2 {margin:0 0 .75rem;font-size:clamp(1.2rem,2vw,1.65rem);line-height:1.25}
+.corporate-shell .corporate-content-card p {line-height:1.6;margin:0}
+.corporate-shell .business-demo__rail button {min-height:56px}
+.corporate-shell .edge-assessment__intro .qs-approved-visual {margin-top:1rem}
+.corporate-shell :is(.edge-assessment__question h1,.edge-assessment__complete h1,.edge-assessment__intro h1,.qs-discovery-hero h1,.p6-page h1,.form-page h1,.legal-hero h1) {font-size:var(--institution-title);line-height:1.1;max-width:27ch}
+.corporate-shell .edge-assessment__body {padding-block:var(--institution-space)}
+.corporate-shell .corporate-footer__identity {padding-bottom:1rem}
+@media(max-width:760px){
+ .corporate-shell {--institution-title:clamp(2.1rem,8.2vw,2.75rem);--institution-heading:clamp(1.6rem,6.4vw,2.15rem);--institution-space:2rem;--qs-corporate-gutter:clamp(1.125rem,5vw,1.5rem)}
+ .corporate-shell .qs-gateway h1 {font-size:clamp(2.5rem,10vw,3.2rem)}
+ .corporate-shell .qs-gateway-hero-grid {gap:1.125rem}
+ .corporate-shell .qs-gateway-material .qs-editorial-visual {aspect-ratio:2.1}
+ .corporate-shell .qs-gateway .qs-gateway-lede {font-size:1rem;margin-top:12px}
+ .corporate-shell .qs-gateway-actions {margin-top:16px;gap:8px}
+ .corporate-shell .qs-gateway-actions>a {flex:1 1 140px;padding-inline:10px}
+ .corporate-shell .qs-gateway-flow {margin-top:1rem!important}
+ .corporate-shell .qs-gateway-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .corporate-shell .qs-gateway-commerce {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .corporate-shell .qs-gateway-commerce-card>div:last-child {padding:12px}
+ .corporate-shell .qs-gateway-commerce-card .qs-gateway-link {margin-right:0}
+ .corporate-shell .qs-gateway-services {grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+ .corporate-shell .qs-gateway-services article {padding:12px 0}
+ .corporate-shell .qs-gateway-edge-art {margin-top:12px;max-width:none}
+ .corporate-shell .qs-gateway-split,.corporate-shell .qs-gateway-outcomes {gap:16px}
+ .corporate-shell .qs-gateway-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .corporate-shell .qs-gateway-options button {padding:10px!important;min-height:64px}
+ .corporate-shell .qs-detail-editorial {grid-template-columns:1fr;gap:1.25rem}
+ .corporate-shell .qs-detail-editorial .detail-hero {padding:0}
+ .corporate-shell :is(.detail-instrument__intro,.pillar-interface__heading) {grid-template-columns:1fr}
+ .corporate-shell .belief-grid {grid-template-columns:1fr}
+ .corporate-shell .pillar-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .corporate-shell .detail-cta,.corporate-shell .pillar-next {gap:1rem}
+ .corporate-shell .edge-request {gap:.75rem;padding:1rem}
+ .corporate-shell .qs-gateway-final .qs-gateway-container {display:block}
+}
+@media(max-width:360px){
+ .corporate-shell .qs-gateway-commerce {grid-template-columns:1fr}
+ .corporate-shell .qs-gateway-actions>a {flex-basis:100%}
+}
+
+/* Final visual-review refinements: hero actions stay compact; presets remain readable. */
+@media(max-width:760px){
+ .corporate-shell .qs-gateway-hero .qs-gateway-actions>a {font-size:.875rem;min-height:48px;gap:6px;padding:10px 8px}
+ .corporate-shell .business-demo__presets {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:1rem}
+ .corporate-shell .business-demo__presets button {min-width:0;width:100%;padding:10px;font-family:var(--qs-font-body);font-size:.875rem;line-height:1.35}
+}

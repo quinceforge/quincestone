@@ -22,7 +22,7 @@ const groups: FooterGroup[] = [
       { label: "Edge", to: "/edge" },
       { label: "Commerce", to: "/commerce" },
       { label: "Shop", to: "https://shop.quincestone.com", external: true },
-      { label: "Deal", to: "/deal" },
+      { label: "Deals", to: "/deal" },
     ],
   },
   {
@@ -30,8 +30,6 @@ const groups: FooterGroup[] = [
     links: [
       { label: "Sign in", to: "https://app.quincestone.com/sign-in", external: true },
       { label: "Create account", to: "https://app.quincestone.com/sign-up", external: true },
-      { label: "Orders", to: "https://app.quincestone.com/account/orders", external: true },
-      { label: "Saved", to: "https://app.quincestone.com/account/saved", external: true },
     ],
   },
   {
@@ -65,7 +63,7 @@ export function CorporateFooter() {
           <Link className="corporate-footer__wordmark" to="/" aria-label="Quincestone home"><QuincestoneWordmark /></Link>
           <div>
             <p id="corporate-footer-statement" className="corporate-footer__statement">Intent into outcomes.</p>
-            <p className="corporate-footer__descriptor">Quincestone turns intent into coordinated action and measurable outcomes.</p>
+            <p className="corporate-footer__descriptor">Technology, commerce and business infrastructure.</p>
           </div>
         </section>
 

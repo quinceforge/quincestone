@@ -10,7 +10,7 @@ describe("QCF 2.0 corporate footer", () => {
     render(<MemoryRouter><CorporateFooter /></MemoryRouter>);
 
     expect(screen.getByText("Intent into outcomes.")).toBeTruthy();
-    expect(screen.getByText("Quincestone turns intent into coordinated action and measurable outcomes.")).toBeTruthy();
+    expect(screen.getByText("Technology, commerce and business infrastructure.")).toBeTruthy();
 
     for (const label of ["Platform", "Products", "Account", "Company"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);

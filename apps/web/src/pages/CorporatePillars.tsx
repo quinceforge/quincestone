@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { applySeo } from "../seo";
+import { ApprovedVisual } from "../components/CorporateVisual";
 
 type Pillar = "discover" | "build" | "operate" | "scale";
 
@@ -67,16 +68,16 @@ export function CorporatePillarPage({ pillar }: { pillar: Pillar }) {
 
   return <div className={`pillar-page pillar-page--${pillar}`}>
     <section className="pillar-hero">
-      <div className="pillar-hero__number" aria-hidden="true">{page.number}</div>
       <div className="pillar-hero__copy"><p className="eyebrow">{page.eyebrow} / QUINCESTONE</p><h1>{page.title}</h1><p>{page.intro}</p></div>
       <div className="pillar-flow" aria-label={`${page.eyebrow} operating sequence`}>{page.flow.map((item, index) => <div key={item}><span>{String(index + 1).padStart(2, "0")}</span><strong>{item}</strong>{index < page.flow.length - 1 && <i aria-hidden="true">→</i>}</div>)}</div>
     </section>
 
+    {pillar === "discover" && <div className="qs-detail-visual"><ApprovedVisual name="opportunities" eager /></div>}
     <section className="pillar-interface" aria-labelledby={`${pillar}-interface-title`}>
-      <div className="pillar-interface__heading"><p className="eyebrow">SYSTEM NAVIGATOR</p><h2 id={`${pillar}-interface-title`}>Explore what {pillar} means in practice.</h2><p>Select a layer. The interface explains the work it performs inside the operating model.</p></div>
+      <div className="pillar-interface__heading"><p className="eyebrow">CAPABILITIES</p><h2 id={`${pillar}-interface-title`}>Explore what {pillar} means in practice.</h2><p>Choose a capability to understand how it works.</p></div>
       <div className="pillar-console">
         <div className="pillar-tabs" role="tablist" aria-label={`${page.eyebrow} capabilities`}>{page.capabilities.map(([title], index) => <button type="button" role="tab" aria-selected={selected === index} className={selected === index ? "is-active" : ""} onClick={() => setSelected(index)} key={title}><span>{String(index + 1).padStart(2, "0")}</span><strong>{title}</strong></button>)}</div>
-        <div className="pillar-console__detail" role="tabpanel"><p className="eyebrow">ACTIVE LAYER</p><h3>{active[0]}</h3><p>{active[1]}</p><div className="pillar-trace"><span>INPUT</span><i>→</i><strong>{active[0].toUpperCase()}</strong><i>→</i><span>USEFUL NEXT STATE</span></div></div>
+        <div className="pillar-console__detail" role="tabpanel"><h3>{active[0]}</h3><p>{active[1]}</p><div className="pillar-trace"><span>INPUT</span><i>→</i><strong>{active[0].toUpperCase()}</strong><i>→</i><span>USEFUL NEXT STATE</span></div></div>
       </div>
     </section>
 

@@ -8,8 +8,9 @@ describe("Corporate unified account destination", () => {
   it("uses the canonical App host for account entry", () => {
     expect(source).toContain("https://app.quincestone.com/sign-up");
     expect(source).toContain('href="https://app.quincestone.com"');
-    expect(source).toContain("https://app.quincestone.com/account/orders");
-    expect(source).toContain("https://app.quincestone.com/account/saved");
+    expect(source).toContain("https://app.quincestone.com/sign-in");
+    expect(source).not.toContain("https://app.quincestone.com/account/orders");
+    expect(source).not.toContain("https://app.quincestone.com/account/saved");
   });
   it("does not route visitors to the retired standalone Account host", () => {
     expect(source).not.toContain("account.quincestone.com");

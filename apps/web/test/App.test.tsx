@@ -25,7 +25,7 @@ describe("Quincestone application", () => {
 
     fireEvent.click(screen.getAllByRole("link", { name: "Business" })[0]);
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your website should do more than receive people.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Build a better digital business.");
     expect(document.title).toBe("Quincestone Business — From interaction to outcome");
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("https://www.quincestone.com/business");
     expect(document.querySelector('meta[property="og:title"]')?.getAttribute("content")).toBe(document.title);
@@ -37,10 +37,10 @@ describe("Quincestone application", () => {
 
   it("renders the new institutional homepage and direct product pathways", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getByRole("heading", { level: 1, name: "Building what moves people and businesses forward." })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Different needs. One connected company." })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /Intent\s*into outcomes\./ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Find your way forward." })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Visit the Shop" }).getAttribute("href")).toBe("https://shop.quincestone.com");
-    expect(screen.getByRole("link", { name: "Explore Quincestone" }).getAttribute("href")).toBe("/platform");
+    expect(screen.getByRole("link", { name: /Explore the operating model/ }).getAttribute("href")).toBe("/platform");
   });
 
   it("renders a functional not-found route", () => {
@@ -67,14 +67,14 @@ describe("Quincestone application", () => {
 
   it("keeps human authority and trust visible on the homepage", () => {
     render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
-    expect(screen.getByRole("heading", { name: "Clarity before action." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Automation should know when to stop." })).toBeTruthy();
     expect(screen.getByRole("link", { name: /How we approach security/i }).getAttribute("href")).toBe("/security");
   });
 
   it.each([
-    ["/edge", "Intelligence with an authority boundary."],
-    ["/commerce", "A considered way to discover and shop."],
-    ["/about", "Built for the distance between demand and outcome."],
+    ["/edge", "Intelligence with human oversight."],
+    ["/commerce", "Products chosen with purpose."],
+    ["/about", "Built to turn intent into outcomes."],
   ])("renders the upgraded corporate detail at %s", (route, heading) => {
     render(<MemoryRouter initialEntries={[route]}><App /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
