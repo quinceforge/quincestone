@@ -1,4 +1,5 @@
-import selection from "@quincestone/config/cj-selection.json" with { type: "json" };
+import { createRequire } from "node:module";
+const selection = createRequire(import.meta.url)("@quincestone/config/cj-selection.json") as Listing[];
 
 export interface Listing {
   pid:string; variantId:string|null; usdCents:number; mediaRights:string;
