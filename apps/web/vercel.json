@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "integration/qs-unified-001": false,
-      "integration/qs-app-014-release-candidate": false
+      "integration/qs-app-014-release-candidate": false,
+      "audit/qs-app-015-dev-gap-rehearsal": false
     }
   }
 }

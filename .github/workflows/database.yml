@@ -167,3 +167,70 @@ jobs:
           path: commerce-protected/
           if-no-files-found: error
           retention-days: 14
+
+  app-dev-gap-rehearsal:
+    if: github.event_name == 'pull_request' && github.head_ref == 'audit/qs-app-015-dev-gap-rehearsal'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install pinned Supabase CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qs-supabase-cli" --no-audit --no-fund supabase@3.5.0
+          echo "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin/supabase" --version
+      - name: Start disposable baseline database
+        run: |
+          mkdir -p "$RUNNER_TEMP/qs-app-015-original"
+          cd "$RUNNER_TEMP/qs-app-015-original"
+          supabase init --force
+          supabase db start
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Model Dev gaps and verify rollback and forward sequence
+        run: python3 scripts/db/app-dev-gap/rehearse.py
+      - name: Start distinct recovery database
+        run: |
+          cd "$RUNNER_TEMP/qs-app-015-original"
+          supabase stop
+          mkdir "$RUNNER_TEMP/qs-app-015-restored"
+          cd "$RUNNER_TEMP/qs-app-015-restored"
+          supabase init --force
+          supabase db start
+      - name: Restore synthetic archive and repeat rollback and forward sequence
+        run: python3 scripts/db/app-dev-gap/rehearse.py --restore
+      - name: SQL regression suite on restored and upgraded model
+        run: bash scripts/db/replay-migrations.sh tests
+      - name: Concurrency suite on restored and upgraded model
+        run: bash scripts/db/replay-migrations.sh concurrency
+      - name: Check commerce objects and permissions
+        run: |
+          gaps="$(psql "$DATABASE_URL" -XAtq -v ON_ERROR_STOP=1 -f scripts/db/commerce-readiness.sql)"
+          if [[ -n "$gaps" ]]; then
+            printf '%s\n' "$gaps"
+            exit 1
+          fi
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          version: 10.26.0
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked lifecycle dependencies
+        timeout-minutes: 3
+        run: pnpm install --frozen-lockfile
+      - name: Prepare isolated PostgREST
+        timeout-minutes: 2
+        run: docker pull postgrest/postgrest:v12.2.3
+      - name: Exercise signed commerce lifecycle on restored model
+        timeout-minutes: 3
+        run: bash scripts/db/run-commerce-lifecycle.sh
