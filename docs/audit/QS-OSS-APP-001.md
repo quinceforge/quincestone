@@ -33,3 +33,14 @@ Quincestone App uses Next.js 16, React 19, pnpm monorepo, Supabase Auth and work
 ## Initial outcome
 
 **Recommendation:** reuse design and test patterns first; prioritize a working native service-business journey over installing full CRM/ERP stacks. No claimed engineering savings until concrete file-level estimates and integration tests are available.
+
+## QS-OSS-APP-003 — Twenty component compatibility inspection
+
+Inspected exact upstream paths:
+- `twentyhq/twenty/packages/twenty-ui/src/primitives/data-display/Chip/Chip.tsx`
+- `twentyhq/twenty/packages/twenty-ui/src/components/data-display/MetricRow/MetricRow.tsx`
+- `twentyhq/twenty/packages/twenty-ui/src/primitives/data-display/index.ts`
+
+The upstream `twenty-ui` package declares MIT and has its own MIT LICENSE, but **directly copying individual Chip or MetricRow components is not dependency-free**: both use `@base-ui/react/use-render`, `@sniptt/guards`, `clsx`, SCSS modules and several internal `@ui/*` components/utilities. Twenty root requires Node ^26.5.1 and Yarn 4.18.1; Quincestone's current app uses pnpm, Next 16 and React 19. A whole-package import is therefore **deferred** until pinned version and transitive dependencies are verified. Do not import Twenty's AGPL CRM business logic.
+
+**Decision:** use Twenty's component composition and accessibility behavior as a benchmark while building native QVS-compatible business UI on the existing React/Next stack. Candidate direct adoption requires an exact pinned commit, dependency closure, retained MIT notices, size comparison, typecheck, browser accessibility tests and owner approval. No production change.
