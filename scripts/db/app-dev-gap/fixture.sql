@@ -6,14 +6,14 @@ insert into public.workspaces(id,name,slug,created_by) values
  ('a1510000-0000-4000-8000-000000000012','Rehearsal B','qs151-b','a1510000-0000-4000-8000-000000000002');
 -- Workspace creation must automatically create the two owner memberships.
 -- Keep the trigger active; the generated memberships are captured in the archive.
-do $ begin
+do $qs_fixture$ begin
   if (select count(*) from public.workspace_members m join public.workspaces w
       on m.workspace_id=w.id and m.user_id=w.created_by
       where w.id in ('a1510000-0000-4000-8000-000000000011','a1510000-0000-4000-8000-000000000012')
       and m.role='owner') <> 2 then
     raise exception 'Expected automatic owner memberships';
   end if;
-end $;
+end; $qs_fixture$;
 insert into public.customers(id,workspace_id,full_name) values
  ('a1510000-0000-4000-8000-000000000031','a1510000-0000-4000-8000-000000000011','Synthetic customer A'),
  ('a1510000-0000-4000-8000-000000000032','a1510000-0000-4000-8000-000000000012','Synthetic customer B');
