@@ -1,5 +1,5 @@
-import { canDeliver } from "./cj-delivery";
-import { receiptToken, receiptCookie } from "./receipt";
+import { canDeliver } from "./cj-delivery.ts";
+import { receiptToken, receiptCookie } from "./receipt.ts";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
