@@ -15,12 +15,21 @@ export async function handlePaymentStatus(req:Request,env:Env,transport:typeof f
   const match=/^cs_(test|live)_[a-zA-Z0-9]{10,200}$/.exec(sessionId);
   if(!match||match[1]!==mode)return error(400,"A valid checkout session is required.");
   try {
-    const response=await transport("https://api.stripe.com/v1/checkout/sessions/"+encodeURIComponent(sessionId),{headers:{Authorization:"Bearer "+secret},redirect:"error",signal:globalThis.AbortSignal.timeout(8000)});
+    const response=await transport("https://api.stripe.com/v1/checkout/sessions/"+encodeURIComponent(sessionId)+"?expand[]=line_items",{headers:{Authorization:"Bearer "+secret},redirect:"error",signal:globalThis.AbortSignal.timeout(8000)});
     if(!response.ok)return response.status===404?error(404,"Checkout session not found."):invalidProvider();
     const data:unknown=await response.json();
     if(!data||typeof data!=="object"||Array.isArray(data))return invalidProvider();
     const session=data as Record<string,unknown>;
     if(session.id!==sessionId||session.livemode!==(mode==="live")||typeof session.status!=="string"||!["open","complete","expired"].includes(session.status)||typeof session.payment_status!=="string"||!["paid","unpaid","no_payment_required"].includes(session.payment_status))return invalidProvider();
+    // A paid Shop or Deals session cannot stand in for an assessment.
+    const items = session.line_items as {has_more?: boolean; data?: {price?: {id?: string}; quantity?: number}[]} | undefined;
+    const metadata = session.metadata as {assessment_reference?: string} | undefined;
+    if (session.mode !== "payment" || typeof session.client_reference_id !== "string" ||
+        !session.client_reference_id.trim() || metadata?.assessment_reference !== session.client_reference_id ||
+        items?.has_more !== false || !Array.isArray(items.data) || items.data.length !== 1 ||
+        items.data[0]?.price?.id !== "price_1U3dgMDkiDyuKOPPBLvnH3jh" || items.data[0]?.quantity !== 1) {
+      return error(404,"Checkout session not found.");
+    }
     // A zero-amount/no-payment-required session is not a paid commercial engagement.
     if(session.payment_status==="paid"&&session.status!=="complete")return invalidProvider();
     const paid=session.payment_status==="paid";

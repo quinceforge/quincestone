@@ -67,6 +67,7 @@ export async function handlePublicIntake(req: Input, env: Env, transport: typeof
     const persisted = await rpc("submit_public_intake_v2",{request_id:requestId,submission_kind:kind,payload});
     if (!persisted.ok) {
       const detail: unknown = await persisted.json().catch(()=>null);
+      if (plain(detail) && detail.code === "PT429") return result(429,"rate_limited");
       if (plain(detail) && detail.code === "22023") return result(400,"invalid_request");
       return result(503,"unconfirmed");
     }

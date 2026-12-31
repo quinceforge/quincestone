@@ -28,4 +28,6 @@ jobs:
         run: node --test scripts/qs-one-governance.test.mjs
       - name: Synthetic public-intake PostgreSQL qualification
         run: bash scripts/qualification/public-intake/run.sh
+      - name: Verify selected intake and negotiation migrations in disposable PostgreSQL
+        run: bash scripts/qualification/unified/run.sh
       - run: pnpm check

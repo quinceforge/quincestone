@@ -3,7 +3,7 @@ import handler from "../api/payment-status";
 
 const sessionId = "cs_test_assessment";
 const session = {
-  id: sessionId,
+  id: sessionId, livemode: false,
   mode: "payment",
   client_reference_id: "assessment-private",
   metadata: { assessment_reference: "assessment-private", customer_name: "Private Name", company: "Private Company" },
@@ -14,7 +14,7 @@ const session = {
 };
 
 async function invoke(data: unknown, ok = true, method = "GET") {
-  const fetchMock = vi.fn().mockResolvedValue({ ok, json: async () => data });
+  const fetchMock = vi.fn().mockResolvedValue({ ok, status: ok ? 200 : 404, json: async () => data });
   vi.stubGlobal("fetch", fetchMock);
   const res = { status: vi.fn().mockReturnThis(), json: vi.fn(), setHeader: vi.fn() };
   await handler({ method, query: { session_id: sessionId } }, res);
@@ -22,7 +22,7 @@ async function invoke(data: unknown, ok = true, method = "GET") {
 }
 
 describe("corporate guest payment status", () => {
-  beforeEach(() => { vi.stubEnv("STRIPE_SECRET_KEY", "test-only"); });
+  beforeEach(() => { vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fixture"); vi.stubEnv("QUINCESTONE_PAYMENT_STATUS_ENABLED","true"); vi.stubEnv("QUINCESTONE_PAYMENT_STATUS_MODE","test"); });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
   it("returns only payment state, disables caching, and never returns customer details", async () => {
@@ -35,7 +35,7 @@ describe("corporate guest payment status", () => {
 
   it.each([
     { mode: "subscription" },
-    { id: "cs_test_other" },
+    { client_reference_id: "different" },
     { metadata: {} },
     { line_items: { has_more: true, data: session.line_items.data } },
     { line_items: { has_more: false, data: [{ price: { id: "price_other" }, quantity: 1 }] } },

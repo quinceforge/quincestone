@@ -13,7 +13,7 @@ const id="cs_test_1234567890";
 const env={QUINCESTONE_PAYMENT_STATUS_ENABLED:"true",QUINCESTONE_PAYMENT_STATUS_MODE:"test",STRIPE_SECRET_KEY:"sk_test_fixture"};
 const request={method:"GET",query:{session_id:id}};
 const response=(data:unknown,status=200)=>({ok:status===200,status,json:async()=>data});
-const valid={id,livemode:false,status:"complete",payment_status:"paid",customer:"private-fixture",metadata:{owner:"private"}};
+const valid={id,livemode:false,status:"complete",payment_status:"paid",customer:"private-fixture",mode:"payment",client_reference_id:"review",metadata:{owner:"private",assessment_reference:"review"},line_items:{has_more:false,data:[{price:{id:"price_1U3dgMDkiDyuKOPPBLvnH3jh"},quantity:1}]}};
 
 describe("QS-EXPERIENCE-040.6 Corporate root runtime boundary",()=>{
   it("resolves root API adapters to their canonical implementations",()=>{
