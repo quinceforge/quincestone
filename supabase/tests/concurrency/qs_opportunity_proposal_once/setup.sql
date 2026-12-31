@@ -1,0 +1,5 @@
+insert into auth.users(id) values ('af610000-0000-4000-8000-000000000001');
+insert into public.workspaces(id,name,slug,created_by) values ('af610000-0000-4000-8000-0000000000a1','Concurrency opportunity','qs-opportunity-concurrency','af610000-0000-4000-8000-000000000001');
+insert into public.workspace_members(workspace_id,user_id,role) values ('af610000-0000-4000-8000-0000000000a1','af610000-0000-4000-8000-000000000001','owner') on conflict(workspace_id,user_id) do nothing;
+insert into public.customers(id,workspace_id,full_name) values ('af610000-0000-4000-8000-0000000000c1','af610000-0000-4000-8000-0000000000a1','Concurrency fixture');
+insert into public.business_opportunities(id,workspace_id,customer_id,title,currency,stage,version,request_id,created_by) values ('af610000-0000-4000-8000-0000000000d1','af610000-0000-4000-8000-0000000000a1','af610000-0000-4000-8000-0000000000c1','Concurrent proposal','USD','qualified',2,'af610000-0000-4000-8000-0000000000e1','af610000-0000-4000-8000-000000000001');
