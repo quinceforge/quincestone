@@ -1,0 +1,48 @@
+/* Corporate chrome and visual hierarchy; no shared package mutations. */
+.corporate-shell.qs-web-002{--qw2-chrome:#17181a;--qw2-chrome-line:#36393d;--qw2-chrome-text:#f2f3f4;--qw2-chrome-muted:#c1c4c8}
+.corporate-shell.qs-web-002 .marketing-header{position:sticky;top:0;min-height:72px;background:var(--qw2-chrome);color:var(--qw2-chrome-text);border-bottom:1px solid var(--qw2-chrome-line);backdrop-filter:none;padding-inline:clamp(16px,4vw,64px);gap:clamp(16px,3vw,48px)}
+.corporate-shell.qs-web-002 .marketing-header .brand,.corporate-shell.qs-web-002 .nav-trigger,.corporate-shell.qs-web-002 .header-icon,.corporate-shell.qs-web-002 .marketing-menu{color:var(--qw2-chrome-text)}
+.corporate-shell.qs-web-002 .master-wordmark{width:clamp(144px,13vw,184px)}
+.corporate-shell.qs-web-002 .marketing-nav{gap:clamp(12px,2vw,30px)}
+.corporate-shell.qs-web-002 .nav-trigger{font-size:.92rem;font-weight:500;gap:8px;padding-inline:7px;border-radius:4px}
+.corporate-shell.qs-web-002 .nav-trigger:hover,.corporate-shell.qs-web-002 .nav-trigger[aria-expanded=true]{color:#fff;background:#383b40}
+.qw2-chevron{width:7px;height:7px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.nav-trigger[aria-expanded=true] .qw2-chevron{transform:rotate(225deg)}
+.corporate-shell.qs-web-002 .header-signup{display:inline-flex;align-items:center;min-height:44px;border:1px solid #e5e6e8;border-radius:5px;background:#f2f3f4;color:#17181a;padding:9px 17px;font-weight:600;white-space:nowrap}
+.corporate-shell.qs-web-002 .header-signup:hover{background:#c9cdd1;color:#17181a}
+.corporate-shell.qs-web-002 .nav-group .nav-popover,.corporate-shell.qs-web-002 .search-popover{background:#f8f9fa;color:#17181a;border:1px solid #d4d6d8;border-radius:8px;box-shadow:0 18px 50px #1113;padding:12px}
+.corporate-shell.qs-web-002 .nav-group .nav-popover a,.corporate-shell.qs-web-002 .search-popover a{border-radius:4px;padding:12px;color:#17181a;min-height:44px}
+.corporate-shell.qs-web-002 .nav-group .nav-popover a:hover,.corporate-shell.qs-web-002 .search-popover a:hover{background:#e5e7e9}
+.corporate-shell.qs-web-002 :is(.nav-popover,.search-popover) strong{color:#17181a;font-size:.95rem}
+.corporate-shell.qs-web-002 :is(.nav-popover,.search-popover) small{color:#53575c;font-size:.8rem}
+.corporate-shell.qs-web-002 .marketing-menu{border:1px solid #64676c;border-radius:4px}
+.corporate-shell.qs-web-002 .mobile-panel[hidden]{display:none!important}
+.corporate-shell.qs-web-002 .mobile-panel[data-open=true]{background:#17181a;color:#f2f3f4;border-top-color:#36393d;padding:20px 20px 40px}
+.corporate-shell.qs-web-002 .mobile-panel :is(a,button,label){color:#f2f3f4}
+.corporate-shell.qs-web-002 .mobile-panel .mobile-cta{background:#f2f3f4;color:#17181a;border-radius:5px}
+.corporate-shell.qs-web-002 .mobile-panel .qs015-mobile-group{border-color:#484b50}
+.corporate-shell.qs-web-002 .mobile-panel .qs015-mobile-group button{min-height:56px;font-size:1.2rem}
+.corporate-shell.qs-web-002 .mobile-panel input{background:#24262a;color:#fff;border:1px solid #777b80;border-radius:5px}
+.corporate-shell.qs-web-002 .mobile-panel input::placeholder{color:#c1c4c8}
+.corporate-shell.qs-web-002 .mobile-panel a{border-color:#484b50}
+.corporate-shell.qs-web-002 .qw2-footer{background:#17181a;color:#f2f3f4;border-top:1px solid #36393d}
+.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__inner{width:min(calc(100% - 64px),1280px);padding:clamp(40px,6vw,80px) 0 28px;margin:auto;gap:40px}
+.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__identity{border-bottom:1px solid #484b50;padding-bottom:32px;gap:24px}
+.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__statement{font-size:clamp(1.3rem,2vw,2rem);line-height:1.25;color:#f2f3f4;letter-spacing:-.025em}
+.corporate-shell.qs-web-002 .qw2-footer :is(.corporate-footer__descriptor,a,.corporate-footer__utility){color:#c1c4c8}
+.corporate-shell.qs-web-002 .qw2-footer a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__wordmark{color:#f2f3f4}
+.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__group h2,.corporate-shell.qs-web-002 .qw2-footer summary{color:#f2f3f4;font-size:.95rem;font-weight:600}
+.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__group a{font-size:.9rem;line-height:1.5}
+.corporate-shell.qs-web-002 .qw2-footer :is(.corporate-footer__utility,.corporate-footer__disclosure){border-color:#484b50}
+.corporate-shell.qs-web-002 .qw2-footer .qw2-footer-contact{display:inline-flex;align-items:center;gap:12px;min-height:44px;font-weight:600;white-space:nowrap;color:#f2f3f4}
+.corporate-shell.qs-web-002 :is(.marketing-header,.qw2-footer) :is(a,button,input,summary):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:1100px){.corporate-shell.qs-web-002 .marketing-header{min-height:64px}.corporate-shell.qs-web-002 .marketing-nav,.corporate-shell.qs-web-002 .marketing-actions{display:none}.corporate-shell.qs-web-002 .marketing-menu{display:block;margin-left:auto}}
+@media(max-width:700px){.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__inner{width:calc(100% - 32px);gap:25px}.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__identity{padding-bottom:20px;gap:15px}.corporate-shell.qs-web-002 .qw2-footer summary{min-height:48px}}
+@media(prefers-reduced-motion:reduce){.corporate-shell.qs-web-002 :is(.marketing-header,.mobile-panel,.nav-popover,.search-popover,.qw2-chevron){transition:none!important}}
+
+.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__identity{grid-template-columns:minmax(160px,.7fr) minmax(0,1.8fr) auto}
+.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__statement{max-width:26ch}
+.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__nav--desktop{grid-template-columns:repeat(4,minmax(0,1fr));padding-block:32px 40px}
+@media(max-width:900px){.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__identity{grid-template-columns:1fr}.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__nav--desktop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__nav--desktop{display:none}.corporate-shell.qs-web-002 .qw2-footer .corporate-footer__statement{max-width:22ch}}

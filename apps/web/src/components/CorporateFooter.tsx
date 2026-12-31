@@ -20,7 +20,7 @@ function FooterAnchor({ link }: { link: FooterLink }) {
 
 export function CorporateFooter() {
   return (
-    <footer className="corporate-footer" aria-label="Quincestone corporate footer">
+    <footer className="corporate-footer qw2-footer" aria-label="Quincestone corporate footer">
       <div className="corporate-footer__inner">
         <section className="corporate-footer__identity" aria-label="Quincestone identity">
           <Link className="corporate-footer__wordmark" to="/" aria-label="Quincestone home"><QuincestoneWordmark /></Link>
@@ -28,6 +28,7 @@ export function CorporateFooter() {
             <p id="corporate-footer-statement" className="corporate-footer__statement">Technology for a world in motion.</p>
             <p className="corporate-footer__descriptor">Digital experiences, commerce and business infrastructure.</p>
           </div>
+          <Link className="qw2-footer-contact" to="/contact">Contact us <span aria-hidden="true">→</span></Link>
         </section>
 
         <nav className="corporate-footer__nav corporate-footer__nav--desktop" aria-label="Footer navigation">

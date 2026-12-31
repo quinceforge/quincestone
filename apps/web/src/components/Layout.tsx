@@ -20,6 +20,7 @@ export function Layout(){
   const[open,setOpen]=useState<string|null>(null);
   const[mobile,setMobile]=useState(false);
   const[searchQuery,setSearchQuery]=useState("");
+  const headerRef=useRef<ComponentRef<"header">>(null);
   const mobileButtonRef=useRef<ComponentRef<"button">>(null);
   const mobilePanelRef=useRef<ComponentRef<"div">>(null);
   const groupButtons=useRef<Record<string,ComponentRef<"button">|null>>({});
@@ -38,21 +39,28 @@ export function Layout(){
     window.addEventListener("resize", resize);
     return () => { release(); window.removeEventListener("resize", resize); };
   }, [mobile]);
+  useEffect(()=>{
+    if(!open)return;
+    const dismiss=(event:Event)=>{if(event.target instanceof window.Node&&!headerRef.current?.contains(event.target)){setOpen(null);setSearchQuery("");}};
+    const focusOutside=(event:Event)=>{if(event.target instanceof window.Node&&!headerRef.current?.contains(event.target)){setOpen(null);setSearchQuery("");}};
+    document.addEventListener("pointerdown",dismiss);document.addEventListener("focusin",focusOutside);
+    return()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("focusin",focusOutside);};
+  },[open]);
   const close=()=>{setOpen(null);setMobile(false);setMobileGroup(null);setSearchQuery("");};
-  useEffect(()=>{setOpen(null);setMobile(false);setMobileGroup(null);},[pathname]);
-  return <div className="site-shell corporate-shell">
+  useEffect(()=>{setOpen(null);setMobile(false);setMobileGroup(null);setSearchQuery("");},[pathname]);
+  return <div className="site-shell corporate-shell qs-web-002">
     <a className="skip-link" href="#content">Skip to content</a>
-    <header className="marketing-header">
+    <header ref={headerRef} className="marketing-header">
       <Link className="brand" to="/" aria-label="Quincestone home" onClick={close}><QuincestoneWordmark className="master-wordmark" /></Link>
       <nav className="marketing-nav" aria-label="Primary navigation">
-        {groups.map(group=><div key={group.label} className="nav-group" data-open={open===group.label}><button type="button" ref={node=>{groupButtons.current[group.label]=node;}} className="nav-trigger" aria-expanded={open===group.label} aria-controls={open===group.label?"nav-"+group.label:undefined} onClick={()=>setOpen(open===group.label?null:group.label)}>{group.label}</button>{open===group.label&&<div id={"nav-"+group.label} className="nav-popover qs-mega" aria-label={group.label+" destinations"}>{group.items.map(item=><DestinationLink key={item.to} item={item} close={close}/>)}</div>}</div>)}
+        {groups.map(group=><div key={group.label} className="nav-group" data-open={open===group.label}><button type="button" ref={node=>{groupButtons.current[group.label]=node;}} className="nav-trigger" aria-expanded={open===group.label} aria-controls={open===group.label?"nav-"+group.label:undefined} onClick={()=>{setSearchQuery("");setOpen(open===group.label?null:group.label);}}>{group.label}<span className="qw2-chevron" aria-hidden="true"/></button>{open===group.label&&<div id={"nav-"+group.label} className="nav-popover qs-mega" aria-label={group.label+" destinations"}>{group.items.map(item=><DestinationLink key={item.to} item={item} close={close}/>)}</div>}</div>)}
       </nav>
       <div className="marketing-actions header-utilities">
-        <div className="header-search"><button ref={searchButtonRef} className="header-icon" type="button" aria-label="Search" aria-expanded={open==="search"} aria-controls={open==="search"?"corporate-search":undefined} onClick={()=>setOpen(open==="search"?null:"search")}><SearchIcon/></button>{open==="search"&&<div id="corporate-search" className="search-popover"><label htmlFor="site-search">Search Quincestone</label><input id="site-search" autoFocus value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} placeholder="Find a product, solution or page" /><div className="qs015-search-results">{searchResults.map(item=><DestinationLink key={item.to} item={item} close={close}/>)}</div>{searchResults.length===0&&<p role="status">No destinations found. Try a different term.</p>}</div>}</div>
+        <div className="header-search"><button ref={searchButtonRef} className="header-icon" type="button" aria-label="Search" aria-expanded={open==="search"} aria-controls={open==="search"?"corporate-search":undefined} onClick={()=>{setSearchQuery("");setOpen(open==="search"?null:"search");}}><SearchIcon/></button>{open==="search"&&<div id="corporate-search" className="search-popover"><label htmlFor="site-search">Search Quincestone</label><input id="site-search" autoFocus value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} placeholder="Find a product, solution or page" /><div className="qs015-search-results">{searchResults.map(item=><DestinationLink key={item.to} item={item} close={close}/>)}</div>{searchResults.length===0&&<p role="status">No destinations found. Try a different term.</p>}</div>}</div>
         <Link className="header-signup" to="/assessment" onClick={close}>Get started</Link>
       </div>
-      <button ref={mobileButtonRef} className="marketing-menu" aria-label={mobile?"Close menu":"Open menu"} aria-expanded={mobile} aria-controls="mobile-panel" onClick={()=>{setOpen(null);setMobile(v=>!v);setMobileGroup(null);}}><span/></button>
-      <div ref={mobilePanelRef} id="mobile-panel" className="mobile-panel" data-open={mobile} aria-hidden={!mobile}>
+      <button ref={mobileButtonRef} className="marketing-menu" aria-label={mobile?"Close menu":"Open menu"} aria-expanded={mobile} aria-controls="mobile-panel" onClick={()=>{setOpen(null);setMobile(v=>!v);setMobileGroup(null);setSearchQuery("");}}><span/></button>
+      <div ref={mobilePanelRef} id="mobile-panel" className="mobile-panel" data-open={mobile} hidden={!mobile} aria-hidden={!mobile}>
         <Link className="mobile-cta button" to="/assessment" onClick={close}>Start an assessment</Link>
         <label className="qs015-mobile-search">Search Quincestone<input value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} placeholder="Find a page"/></label>
         {searchQuery.trim()?<div className="qs015-mobile-results">{searchResults.length?searchResults.map(item=><DestinationLink key={item.to} item={item} close={close} detail={false}/>):<p role="status">No destinations found.</p>}</div>:groups.map(group=><div className="qs015-mobile-group" key={group.label}><button type="button" aria-expanded={mobileGroup===group.label} aria-controls={"mobile-"+group.label} onClick={()=>setMobileGroup(mobileGroup===group.label?null:group.label)}>{group.label}<span aria-hidden="true">{mobileGroup===group.label?"−":"+"}</span></button><div id={"mobile-"+group.label} hidden={mobileGroup!==group.label}>{group.items.map(item=><DestinationLink key={item.to} item={item} close={close} detail={false}/>)}</div></div>)}
