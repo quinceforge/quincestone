@@ -1,0 +1,14 @@
+.page { max-width: 1040px; margin-inline: auto; min-width: 0; overflow-wrap: anywhere; display: grid; gap: 24px; }
+.header { display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.header > div { min-width: 0; }
+.header p { margin-bottom: 0; }
+.notice { border: 1px solid var(--qs-brand-border); padding: 12px 16px; font-size: 13px; color: var(--qs-brand-text-secondary); }
+.preview { border: 1px solid var(--qs-brand-border); background: var(--qs-brand-surface); border-radius: var(--qs-radius-md); overflow: hidden; }
+.hero { padding: clamp(24px, 6vw, 72px); background: var(--qs-brand-background); border-bottom: 1px solid var(--qs-brand-border); }
+.hero h2 { font-family: var(--qs-font-display); font-size: clamp(28px, 5vw, 56px); line-height: 1.1; margin-block: 12px 20px; }
+.hero p:last-child { max-width: 64ch; line-height: 1.65; white-space: pre-wrap; }
+.offerings { padding: clamp(24px, 4vw, 48px); }
+.offerings h3 { margin-top: 0; }
+.offerings ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.offerings li { display: flex; align-items: center; padding: 20px; border: 1px solid var(--qs-brand-border); border-radius: var(--qs-radius-md); min-width: 0; }
+@media (max-width: 480px) { .header { align-items: start; } }
