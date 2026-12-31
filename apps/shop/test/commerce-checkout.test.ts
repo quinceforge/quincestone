@@ -1,15 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { DuplicateError, PersistenceError, StripeError, checkoutPublicOrigin, processCheckout, type CheckoutDependencies } from "../api/commerce-checkout";
+import { DuplicateError, PersistenceError, StripeError, checkoutPublicOrigin, processCheckout, realDependencies, type CheckoutDependencies } from "../api/commerce-checkout";
 
 const attemptId = "11111111-1111-4111-8111-111111111111";
 const variantId = "22222222-2222-4222-8222-222222222222";
 const product = { lifecycle_status: "active", merchandising_status: "published", publication_state: "published", name: "Trusted product" };
-const request = { checkoutAttemptId: attemptId, email: "buyer@example.com", items: [{ variantId, quantity: 2 }] };
+const request = { shippingAddress: { name: "Buyer", line1: "Test street", city: "Lagos", country: "NG" }, checkoutAttemptId: attemptId, email: "buyer@example.com", items: [{ variantId, quantity: 2 }] };
 
 function dependencies(overrides: Partial<CheckoutDependencies> = {}) {
   let order: Awaited<ReturnType<CheckoutDependencies["insertOrder"]>> | undefined;
   let payment: Awaited<ReturnType<CheckoutDependencies["insertPayment"]>> | undefined;
   const deps: CheckoutDependencies = {
+    reconciliationReady: vi.fn(async () => true),
     loadVariants: vi.fn(async () => [{ id: variantId, sku: "SKU-1", price_amount: 2500, currency: "usd", status: "active", inventory_policy: "tracked", commerce_products: product }]),
     loadInventory: vi.fn(async () => 10),
     insertOrder: vi.fn(async (value) => (order = { id: "order-1", order_number: 42, total_amount: value.total_amount as number, currency: value.currency as string, status: "pending_payment", checkout_fingerprint: value.checkout_fingerprint as string })),
@@ -34,7 +35,9 @@ describe("commerce checkout", () => {
     expect(deps.createStripeSession).toHaveBeenCalledWith(expect.any(URLSearchParams), expect.stringMatching(/^qs_checkout_11111111-.*_[0-9a-f]{64}$/));
     const params = vi.mocked(deps.createStripeSession).mock.calls[0][0];
     expect(params.get("line_items[0][price_data][unit_amount]")).toBe("2500");
+    expect(params.get("client_reference_id")).toBe("order-1");
     expect(params.get("metadata[order_id]")).toBe("order-1");
+    expect(params.get("metadata[checkout_attempt_id]")).toBe(attemptId);
     expect(params.get("success_url")).toBe("https://shop.example/order/42?session_id={CHECKOUT_SESSION_ID}");
     expect(params.get("cancel_url")).toBe("https://shop.example/bag?checkout=cancelled");
   });
@@ -143,5 +146,154 @@ describe("commerce checkout", () => {
   it("uses Vercel preview origin outside production and never trusts a request host", () => {
     expect(checkoutPublicOrigin({ VERCEL_ENV: "preview", VERCEL_URL: "preview.example.vercel.app" })).toBe("https://preview.example.vercel.app");
     expect(checkoutPublicOrigin({ VERCEL_ENV: "production", VERCEL_URL: "untrusted.example" })).toBe("https://shop.quincestone.com");
+  });
+});
+
+
+describe("checkout payment session binding", () => {
+  function paymentStore(initial: string | null | undefined, failure?: "update" | "read") {
+    let binding = initial;
+    const writes: string[] = [];
+    const read = vi.fn(async () => ({
+      data: binding === undefined ? null : { provider_checkout_session_id: binding },
+      error: failure === "read" ? { message: "read failed" } : null,
+    }));
+    const update = vi.fn((value: { provider_checkout_session_id: string }) => ({
+      eq: (column: string, id: string) => {
+        expect([column, id]).toEqual(["id", "payment-1"]);
+        return {
+          is: (field: string, condition: null) => {
+            expect([field, condition]).toEqual(["provider_checkout_session_id", null]);
+            return {
+              select: (fields: string) => {
+                expect(fields).toBe("id");
+                return { maybeSingle: async () => {
+                  if (failure === "update") return { data: null, error: { message: "update failed" } };
+                  if (binding !== null) return { data: null, error: null };
+                  binding = value.provider_checkout_session_id;
+                  writes.push(binding);
+                  return { data: { id: "payment-1" }, error: null };
+                } };
+              },
+            };
+          },
+        };
+      },
+    }));
+    const supabase = {
+      from: (table: string) => {
+        expect(table).toBe("commerce_payments");
+        return {
+          update,
+          select: (fields: string) => {
+            expect(fields).toBe("provider_checkout_session_id");
+            return { eq: (column: string, id: string) => {
+              expect([column, id]).toEqual(["id", "payment-1"]);
+              return { maybeSingle: read };
+            } };
+          },
+        };
+      },
+    };
+    return { deps: realDependencies(supabase, "unused-test-key"), writes, read, binding: () => binding };
+  }
+
+  it("binds an unbound payment exactly once and accepts an identical retry", async () => {
+    const store = paymentStore(null);
+    await store.deps.recordSession("payment-1", "cs_test_first");
+    await store.deps.recordSession("payment-1", "cs_test_first");
+    expect(store.writes).toEqual(["cs_test_first"]);
+    expect(store.binding()).toBe("cs_test_first");
+    expect(store.read).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not replace an established binding or expose the conflicting checkout URL", async () => {
+    const store = paymentStore("cs_test_webhook");
+    const deps = dependencies({ recordSession: store.deps.recordSession });
+    const result = await processCheckout(request, "https://shop.example", deps);
+    expect(result.status).toBe(503);
+    expect(result.body).not.toHaveProperty("checkoutUrl");
+    expect(store.binding()).toBe("cs_test_webhook");
+    expect(store.writes).toEqual([]);
+  });
+
+  it("allows only one binding when different sessions race", async () => {
+    const store = paymentStore(null);
+    const results = await Promise.allSettled([
+      store.deps.recordSession("payment-1", "cs_test_one"),
+      store.deps.recordSession("payment-1", "cs_test_two"),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(store.writes).toHaveLength(1);
+    expect(store.binding()).toBe(store.writes[0]);
+    const rejected = results.find((result) => result.status === "rejected");
+    expect(rejected?.status === "rejected" ? rejected.reason : undefined).toBeInstanceOf(PersistenceError);
+  });
+
+  it("rejects a missing payment instead of treating zero updated rows as success", async () => {
+    const store = paymentStore(undefined);
+    await expect(store.deps.recordSession("payment-1", "cs_test_first")).rejects.toBeInstanceOf(PersistenceError);
+    expect(store.writes).toEqual([]);
+  });
+
+  it.each(["update", "read"] as const)("fails closed after a %s error", async (failure) => {
+    const store = paymentStore("cs_test_first", failure);
+    await expect(store.deps.recordSession("payment-1", "cs_test_first")).rejects.toBeInstanceOf(PersistenceError);
+    expect(store.writes).toEqual([]);
+  });
+});
+
+it("requires renewed review when the displayed price or currency has changed", async () => {
+  for (const change of [{expectedSubtotal: 4999}, {expectedCurrency: "EUR"}]) {
+    const deps = dependencies();
+    const response = await processCheckout({...request,...change}, "https://shop.example", deps);
+    expect(response.status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  }
+});
+
+describe("checkout prerequisites", () => {
+  it.each([null, 0, 1, NaN, Infinity, 2.5])("requires verified supplier inventory, received %s", async available => {
+    const deps = dependencies({loadInventory: vi.fn(async () => available)});
+    vi.mocked(deps.loadVariants).mockResolvedValueOnce([{ id: variantId, sku: "SKU", price_amount: 2500, currency: "USD", status: "active", inventory_policy: "supplier", commerce_products: product }]);
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, {...request.shippingAddress, city:"  "}, {...request.shippingAddress,country:"Nigeria"}])("requires usable delivery information", async shippingAddress => {
+    const deps = dependencies();
+    expect((await processCheckout({...request,shippingAddress}, "https://shop.example", deps)).status).toBe(400);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+  });
+
+  it.each(["unavailable","offline"])("makes no writes if reconciliation is %s", async state => {
+    const deps = dependencies({reconciliationReady:async () => {
+      if(state==="offline") throw new Error("network unavailable");
+      return false;
+    }});
+    const result = await processCheckout(request, "https://shop.example", deps);
+    expect(result.status).toBe(503);
+    expect(result.body.code).toBe("checkout_unavailable");
+    for(const write of [deps.insertOrder,deps.upsertItems,deps.insertPayment,deps.createStripeSession,deps.recordSession]) expect(write).not.toHaveBeenCalled();
+  });
+
+  it("requires webhook configuration and an explicit true response from the database", async () => {
+    const rpc = vi.fn();
+    const deps = realDependencies({rpc}, "test");
+    try {
+      vi.stubEnv("STRIPE_WEBHOOK_SECRET", "");
+      expect(await deps.reconciliationReady()).toBe(false);
+      expect(rpc).not.toHaveBeenCalled();
+      vi.stubEnv("STRIPE_WEBHOOK_SECRET", "isolated-fixture");
+      for(const data of [false,null,"true",true]){
+        rpc.mockResolvedValueOnce({data,error:null});
+        expect(await deps.reconciliationReady()).toBe(data===true);
+      }
+      rpc.mockResolvedValueOnce({data:true,error:{code:"PGRST202"}});
+      expect(await deps.reconciliationReady()).toBe(false);
+      expect(rpc).toHaveBeenCalledWith("shop_payment_processing_ready");
+    } finally { vi.unstubAllEnvs(); }
   });
 });

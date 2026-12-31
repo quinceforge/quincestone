@@ -9,50 +9,6 @@ function slugify(value: string) {
     .slice(0, 70);
 }
 
-export async function getCurrentWorkspaceMembership() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-
-  // Keep membership resolution as two explicit reads. The previous embedded
-  // `workspaces(...)` relation made the auth boundary depend on the related
-  // table's RLS policy and could turn a valid no-workspace state into a 500.
-  const { data: membership, error: membershipError } = await supabase
-    .from("workspace_members")
-    .select("workspace_id, role")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (membershipError) {
-    throw new Error("We couldn't resolve your Quincestone workspace.");
-  }
-
-  if (!membership) return null;
-
-  const { data: workspace, error: workspaceError } = await supabase
-    .from("workspaces")
-    .select("id, name, slug")
-    .eq("id", membership.workspace_id)
-    .maybeSingle();
-
-  if (workspaceError) {
-    throw new Error("We couldn't resolve your Quincestone workspace.");
-  }
-
-  if (!workspace) return null;
-
-  return {
-    workspace_id: membership.workspace_id,
-    role: membership.role,
-    workspaces: workspace,
-  };
-}
-
 export async function createWorkspace(name: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
