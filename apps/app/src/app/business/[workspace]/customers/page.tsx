@@ -18,13 +18,13 @@ export default async function BusinessCustomersPage({ params, searchParams }: {
     <span className="eyebrow">Business · {directory.workspaceName}</span>
     <h1>Customers</h1>
     <p className="lede">People and organizations recorded in this workspace.</p>
-    <p><Link href={`${root}/demand`}>Customer activity →</Link></p>
+    <p><Link href={`${root}/demand`}>Record customer enquiry →</Link></p>
     {directory.status === "unavailable" ? <div className="panel panel-empty" role="status">
       <h2>Customers unavailable</h2><p>We could not load your customer records. Please try again later.</p><Link href={href}>Retry directory</Link>
     </div> : <>
       <p className="muted">{directory.total} {directory.total === 1 ? "customer" : "customers"}</p>
       {directory.total === 0 ? <div className="panel panel-empty">
-        <h2>No customers yet</h2><p>Customer records appear here when they are created through an authorized intake workflow.</p><Link href={`${root}/demand`}>View customer activity</Link>
+        <h2>No customers yet</h2><p>Record a customer enquiry to create or reuse a customer record through the authorized intake workflow.</p><Link href={`${root}/demand`}>View customer activity</Link>
       </div> : directory.customers.length === 0 ? <div className="panel panel-empty">
         <h2>No records on this page</h2><Link href={href}>Return to first page</Link>
       </div> : <div className="record-list" aria-label="Workspace customers">
