@@ -44,6 +44,6 @@ describe("QS-WEB-002 Corporate gateway and chrome",()=>{
     fireEvent.keyDown(window,{key:"Escape"});
     expect(panel.hidden).toBe(true);
     fireEvent.click(button);
-    expect((within(panel).getByLabelText("Search Quincestone") as HTMLInputElement).value).toBe("");
+    expect(within(panel).getByDisplayValue("")).toBe(within(panel).getByLabelText("Search Quincestone"));
   });
 });
