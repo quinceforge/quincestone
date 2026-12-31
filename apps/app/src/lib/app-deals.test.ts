@@ -11,8 +11,8 @@ const business = { kind: "business", slug: "authorized" } as const;
 const personal = { kind: "personal" } as const;
 
 function query(result: unknown) {
-  const q = { select: vi.fn(), eq: vi.fn(), is: vi.fn(), order: vi.fn(), limit: vi.fn(), maybeSingle: vi.fn() };
-  q.select.mockReturnValue(q); q.eq.mockReturnValue(q); q.is.mockReturnValue(q); q.order.mockReturnValue(q);
+  const q = { select: vi.fn(), eq: vi.fn(), is: vi.fn(), order: vi.fn(), limit: vi.fn(), maybeSingle: vi.fn(), in:vi.fn(), not:vi.fn(), neq:vi.fn() };
+  q.in.mockReturnValue(q);q.not.mockReturnValue(q);q.neq.mockReturnValue(q);q.select.mockReturnValue(q); q.eq.mockReturnValue(q); q.is.mockReturnValue(q); q.order.mockReturnValue(q);
   q.limit.mockResolvedValue(result); q.maybeSingle.mockResolvedValue(result);
   return q;
 }
@@ -67,8 +67,28 @@ describe("App Deals boundary", () => {
     const blocked = query({ data: null, error: { code: "42501" } });
     setupClient(vi.fn().mockImplementation(table => table === "deals" ? parent : table === "deal_terms" ? blocked : children));
     expect(await getAppDealRoom(business, dealId)).toEqual({ status: "unavailable" });
-    expect(children.eq.mock.calls).toEqual(Array(3).fill(["deal_id", dealId]));
+    expect(children.eq.mock.calls.filter(call=>call[0]==="deal_id")).toEqual(Array(5).fill(["deal_id", dealId]));
+    expect(children.eq).toHaveBeenCalledWith("user_id","actor");
     expect(blocked.eq).toHaveBeenCalledWith("deal_id", dealId);
+  });
+  it("restricts shared portfolio to active invited account and excludes drafts",async()=>{
+    const invitations=query({data:[{deal_id:dealId}],error:null});
+    const deals=query({data:[],count:0,error:null});
+    setupClient(vi.fn().mockImplementation(table=>table==="deal_participants"?invitations:deals));
+    await listAppDeals({kind:"shared"});
+    expect(invitations.eq).toHaveBeenCalledWith("user_id","actor");
+    expect(invitations.is).toHaveBeenCalledWith("removed_at",null);
+    expect(deals.in).toHaveBeenCalledWith("id",[dealId]);
+    expect(deals.not).toHaveBeenCalledWith("workspace_id","is",null);
+    expect(deals.neq).toHaveBeenCalledWith("status","draft");
+  });
+  it("denies a shared deep link with no active invitation",async()=>{
+    const parent=query({data:null,error:null});const invitation=query({data:null,error:null});
+    setupClient(vi.fn().mockImplementation(table=>table==="deal_participants"?invitation:parent));
+    expect(await getAppDealRoom({kind:"shared"},dealId)).toEqual({status:"denied"});
+    expect(invitation.eq).toHaveBeenCalledWith("user_id","actor");
+    expect(invitation.is).toHaveBeenCalledWith("removed_at",null);
+    expect(parent.maybeSingle).not.toHaveBeenCalled();
   });
   it("doesn't round unsafe integers or imply payment", () => {
     expect(dealValueLabel(1001, "USD")).toBe("USD 10.01");
