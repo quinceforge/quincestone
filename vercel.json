@@ -7,7 +7,8 @@
       "integration/qs-unified-001": false,
       "integration/qs-app-014-release-candidate": false,
       "audit/qs-app-015-dev-gap-rehearsal": false,
-      "audit/qs-app-016-dev-privilege-reconciliation": false
+      "audit/qs-app-016-dev-privilege-reconciliation": false,
+      "audit/qs-app-016-dev-ledger-model": false
     }
   },
   "installCommand": "pnpm install --frozen-lockfile",
