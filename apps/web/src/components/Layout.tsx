@@ -41,8 +41,8 @@ export function Layout(){
   }, [mobile]);
   useEffect(()=>{
     if(!open)return;
-    const dismiss=(event:PointerEvent)=>{if(event.target instanceof Node&&!headerRef.current?.contains(event.target)){setOpen(null);setSearchQuery("");}};
-    const focusOutside=(event:FocusEvent)=>{if(event.target instanceof Node&&!headerRef.current?.contains(event.target)){setOpen(null);setSearchQuery("");}};
+    const dismiss=(event:Event)=>{if(event.target instanceof window.Node&&!headerRef.current?.contains(event.target)){setOpen(null);setSearchQuery("");}};
+    const focusOutside=(event:Event)=>{if(event.target instanceof window.Node&&!headerRef.current?.contains(event.target)){setOpen(null);setSearchQuery("");}};
     document.addEventListener("pointerdown",dismiss);document.addEventListener("focusin",focusOutside);
     return()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("focusin",focusOutside);};
   },[open]);
