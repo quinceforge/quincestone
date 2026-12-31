@@ -1,23 +1,27 @@
-# QS-APP-003.3 — Customer and Opportunity persistence contract (design only)
+# QS-APP-003.4 — Canonical customer directory and persistence reconciliation
 
-Status: **not deployed, not an active migration**. The current App has validated customer and opportunity domain contracts, but no verified canonical write schema for them. Do not pretend the `interactions` table is a customer CRM or insert into guessed columns.
+## Outcome and boundaries
 
-## Proposed canonical tables (requires schema/recovery review)
+Baseline 56459ae3bf8efa6e9c01d26cc36e5d51a1deb2a9 (draft PR #243 targeting #240). Scope: persistent customer directory read path, using existing RLS and column grants, no new roles, no hosted migrations or credential changes. Rollback: revert this source slice; no data was modified. Independent acceptance, responsive/hosted runtime proof, and production release remain pending.
 
-- `business_customers`: `id uuid PK`, `workspace_id uuid NOT NULL`, `name text`, `email text NULL`, `phone text NULL`, `notes text NULL`, `created_by uuid`, `created_at timestamptz`, `updated_at timestamptz`.
-- `business_opportunities`: `id uuid PK`, `workspace_id uuid NOT NULL`, `customer_id uuid NOT NULL`, `title text`, `currency char(3)`, `estimated_amount_minor integer NULL`, `stage text`, `version integer NOT NULL DEFAULT 1`, `created_by uuid`, timestamps.
-- Customer FK must bind `(workspace_id,customer_id)` to the same workspace. Never permit cross-workspace references.
-- Enforce RLS with current verified workspace membership and least-privilege operations. Client-supplied `workspace_id`, role, owner, version or status must never grant authority.
-- Opportunity stage transitions and version increment must be atomic in a governed RPC or guarded update; the TypeScript domain contract alone does not prevent races.
-- Customer create/update requires validated contact data, authenticated membership and server-side role checks; all writes audited and idempotency handled where relevant.
-- No payment or revenue can be inferred from opportunity estimates; `won` does not imply collected funds.
+## Read-only hosted schema evidence (2026-12-30)
 
-## Required implementation gate
+- Production project named `quincestone` and the separate existing Dev project named `quincestone dev` both have RLS-enabled `public.customers`, with id, workspace_id, full_name, email, phone, metadata and timestamps. Both link customers to workspaces, interactions, traces and human reviews.
+- **Do not create `business_customers`.** Supersedes the earlier speculative duplicate-table design. `commerce_customers` remains the separate existing Shop/account relationship model; do not merge these records without governed identity reconciliation.
+- Database metadata queries confirmed the authenticated SELECT policy on customers uses `private.is_workspace_member(workspace_id)` in both projects. Dev grants SELECT on id, workspace_id, full_name, email; production currently grants none of those columns. Neither grants authenticated INSERT on full_name. The existing source migration `20261219121751_qs_build_007_workspace_member_read_contract.sql` restores exactly those read grants; the source email repair `20261219130748_qs_build_007_customer_email_contract.sql` is reflected in Dev but not production.
+- Existing source migration `20261220003700_edge_atomic_customer_intake.sql` defines a service-only atomic customer resolution/intake function and existing per-workspace email deduplication. Preserve that authority; do not grant browser INSERT or invent a parallel customer write path.
+- Production has `deals`, `deal_participants`, `deal_offers`, `deal_terms`, `deal_decisions`, `deal_events`; Dev metadata did not contain those tables. Neither project has a dedicated opportunity table. An opportunity record is not the same as a negotiated agreement; reconcile the existing QDE contracts and recovery candidate before any new schema.
 
-1. Inventory existing production, Dev and migration schemas; reconcile recovery-bound PR #219 and unified PR #240 before proposing DDL.
-2. Prove role isolation and FK integrity using disposable/restored PostgreSQL tests, including malicious workspace IDs and concurrent transitions.
-3. Implement typed Supabase repository, server actions, real customer/opportunity screens and empty/error states.
-4. Test new-user, multi-workspace, member-versus-admin and denied-role journeys.
-5. Independent security and release acceptance; no hosted migration or production deployment without separate approval.
+## Implemented source
 
-The proposed fields are a design specification, **not proof that these tables exist**.
+- Customer directory uses authenticated server client, verified membership for the workspace slug, explicit workspace filter, exact count, deterministic ordering, 50-record pagination and only the granted fields. No service key or privileged fallback. Real empty and failed states are separate.
+- Accessible route and Business navigation links. No fake records, no sales or revenue inferred.
+- Mocked query tests cover unauthorized access, selected columns, tenant filtering, pagination, empty and permission error states. CI and live multi-tenant browser evidence must be recorded at final revision.
+
+## Remaining write and release gates
+
+1. Reconcile recovery candidate #219 and unified #240 against hosted migration history; verify Dev/production drift independently. Do not apply hosted migrations as part of this unit.
+2. Reuse canonical customer service operation for authorized intake; any standalone customer create/update must be explicitly governed and audited, with no raw browser DML.
+3. Design opportunity storage only after QDE source/Dev parity; enforce same-workspace customer FK, authorization, versioned transitions and idempotency in SQL. A won opportunity is not collected money.
+4. Complete authorized customer create/update UI, opportunity and proposal journey, Deals App integration, and payment/work/outcome persistence.
+5. Exact-head CI, database and role-isolation tests, responsive/accessibility and independent acceptance before production promotion. Production customer directory currently cannot succeed with its existing grants.
