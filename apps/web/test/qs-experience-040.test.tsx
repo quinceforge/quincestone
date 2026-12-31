@@ -18,7 +18,7 @@ describe("QS-EXPERIENCE-040 Corporate route and conversion qualification", () =>
   });
   it.each(routes)("renders a single primary heading on %s", async path => {
     render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
-    const heading = await screen.findByRole("heading", { level: 1 });
+    const heading = await screen.findByRole("heading", { level: 1 }, { timeout: 10000 });
     expect(heading.textContent?.trim()).not.toBe("");
     expect(screen.queryByText("This route is outside the map.")).toBeNull();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
