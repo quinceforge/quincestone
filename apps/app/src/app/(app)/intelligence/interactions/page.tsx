@@ -22,9 +22,9 @@ export default async function InteractionsPage() {
       <h1>Interactions</h1>
       <p className="lede">Customer demand enters Quincestone as an interaction. Edge now turns that interaction into a governed intent, qualification, policy decision, workflow route, proposed action and recorded outcome.</p>
 
-      <EdgeRunPanel />
+      <EdgeRunPanel key={`${context.user.id}:${context.workspace.id}`} workspace={context.workspace.slug} workspaceId={context.workspace.id} actorId={context.user.id} />
 
-      {hasData ? (
+      {error ? <p role="alert">Customer interactions could not be loaded. Try again later.</p> : hasData ? (
         <div className="record-list" aria-label="Recent customer interactions">
           {interactions!.map((interaction) => (
             <article className="record" key={interaction.id}>
