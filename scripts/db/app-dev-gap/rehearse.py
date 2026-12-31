@@ -35,8 +35,11 @@ def execute(args, *, input_text=None, abort=False):
     proc = subprocess.run(args, input=input_text, text=True, capture_output=True,
                           timeout=150, check=False, cwd=ROOT)
     if abort:
-        require(proc.returncode == 3 and f"ERROR:  {ABORT}" in proc.stderr,
-                "Expected only the deliberate final abort: " + proc.stderr[-3000:])
+        errors = [line for line in proc.stderr.splitlines() if "ERROR:" in line]
+        require(proc.returncode == 3 and len(errors) == 1
+                and errors[0].endswith(f"ERROR:  P0001: {ABORT}"),
+                "Expected only deliberate final script abort (rc=%s): %s"
+                % (proc.returncode, proc.stderr[-3000:]))
     else:
         require(proc.returncode == 0, proc.stderr[-3000:])
     return proc.stdout.strip()
@@ -51,8 +54,12 @@ def files(paths, *, abort=False):
     for path in paths:
         args.extend(["-f", str(path)])
     if abort:
-        args.extend(["-c", f"do $$ begin raise exception '{ABORT}'; end $$;"])
-    execute(args, abort=abort)
+        # psql -c failure uses a different exit status from script failure.
+        # Run a final stdin script, with machine-checkable SQLSTATE.
+        args.extend(["-v", "VERBOSITY=verbose", "-f", "-"])
+        execute(args, input_text=f"do $$ begin raise exception '{ABORT}'; end $$;\n", abort=True)
+    else:
+        execute(args)
 
 
 def selected():
@@ -164,6 +171,16 @@ def catalog_snapshot():
     """)
 
 
+def qualify_membership():
+    before = data_snapshot()
+    schema = catalog_snapshot()
+    execute(["psql", DB, "-Xq", "-v", "ON_ERROR_STOP=1", "-f",
+             str(HERE / "membership-qualification.sql")])
+    require(before == data_snapshot() and schema == catalog_snapshot(),
+            "Membership qualification changed persistent fixture or catalog")
+    print("Source and hosted-style workspace policy passed five role contexts; no persistent change")
+
+
 def preserve(before):
     after = data_snapshot()
     for table, expected in before.items():
@@ -241,6 +258,7 @@ def main():
         archive(data_snapshot(), False)
     before = data_snapshot()
     require(sum(map(len,before.values())) == 13 and all(before.values()), "Unexpected fixture count")
+    qualify_membership()
     schema = catalog_snapshot()
     require(bool(schema), "Empty catalog snapshot")
     files(forward, abort=True)
@@ -252,6 +270,7 @@ def main():
     require(sql("select count(*) from private.qde_sandbox_admission;") == "0",
             "Sandbox admission must remain unseeded")
     preserve(before)
+    qualify_membership()
     print("17-file forward attempt passed; all 13 prior synthetic rows preserved; admission remains closed")
     print("Source-derived Dev-gap rehearsal passed (not hosted parity or migration authorization).")
 
