@@ -3,7 +3,6 @@ Allow: /
 Disallow: /app/
 Disallow: /admin/
 Disallow: /api/
-Disallow: /onboarding
 Disallow: /checkout
 Disallow: /shop/checkout
 

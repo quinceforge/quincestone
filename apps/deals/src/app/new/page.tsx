@@ -14,7 +14,7 @@ export default function NewDealPage() {
           <div className="section-kicker">Deal composer</div>
           <h1>Create the commercial record.</h1>
         </div>
-        <p>This foundation version stores the draft only in this browser. Nothing is submitted to Quincestone yet.</p>
+        <p>Sign in to save a non-binding proposal to your account. A browser draft stays on this device.</p>
       </div>
       <DealComposer />
     </main>

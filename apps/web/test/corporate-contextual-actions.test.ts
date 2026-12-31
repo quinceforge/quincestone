@@ -8,8 +8,10 @@ const component = readFileSync(resolve(process.cwd(), "src/components/Page.tsx")
 describe("Corporate page-specific conversion paths", () => {
   it("keeps contextual actions configurable without changing default assessment behavior", () => {
     expect(component).toContain("primaryAction = { label: \"Start with an assessment\"");
-    expect(component).toContain("to={primaryAction.to}");
-    expect(component).toContain("to={secondaryAction.to}");
+    expect(component).toContain("const primary = journey?.primary ?? primaryAction;");
+    expect(component).toContain("const secondary = journey?.secondary ?? secondaryAction;");
+    expect(component).toContain("to={primary.to}");
+    expect(component).toContain("to={secondary.to}");
   });
   it.each(["research", "careers", "industries", "process"])("assigns %s a relevant action", key => {
     const start = source.indexOf(`  ${key}: { eyebrow:`);

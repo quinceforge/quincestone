@@ -1,3 +1,5 @@
+import { canDeliver } from "./cj-delivery.ts";
+import { receiptToken, receiptCookie } from "./receipt.ts";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -13,6 +15,7 @@ export class DuplicateError extends PersistenceError {}
 export class StripeError extends Error {}
 
 export type CheckoutDependencies = {
+  issueReceipt?(number: number, token: string): void;
   reconciliationReady(): Promise<boolean>;
   loadVariants(ids: string[]): Promise<Variant[]>;
   loadInventory(variantId: string): Promise<number | null>;
@@ -27,8 +30,8 @@ export type CheckoutDependencies = {
 };
 
 function parseBody(body: unknown): Record<string, unknown> {
-  if (typeof body === "string") return JSON.parse(body) as Record<string, unknown>;
-  return body && typeof body === "object" ? body as Record<string, unknown> : {};
+  if (typeof body === "string") body = JSON.parse(body);
+  return body && typeof body === "object" && !Array.isArray(body) ? body as Record<string, unknown> : {};
 }
 
 export function checkoutPublicOrigin(environment: Record<string, string | undefined> = process.env) {
@@ -70,13 +73,13 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
   const email = typeof body.email === "string" ? body.email.trim().slice(0, 254) : "";
-  const attemptId = typeof body.checkoutAttemptId === "string" ? body.checkoutAttemptId : "";
+  const attemptId = typeof body.checkoutAttemptId === "string" ? body.checkoutAttemptId.toLowerCase() : "";
   if (!rawItems.length || rawItems.length > 50 || !email || !email.includes("@") || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptId)) return { status: 400, body: { error: "Valid cart items, email, and checkout attempt are required." } };
 
   const quantities = new Map<string, number>();
   for (const rawItem of rawItems) {
     const item = rawItem && typeof rawItem === "object" ? rawItem as Record<string, unknown> : {};
-    const variantId = typeof item.variantId === "string" ? item.variantId : "";
+    const variantId = typeof item.variantId === "string" ? item.variantId.toLowerCase() : "";
     const quantity = item.quantity;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(variantId) || !Number.isInteger(quantity) || (quantity as number) < 1) return { status: 400, body: { error: "Cart is invalid." } };
     const combined = (quantities.get(variantId) || 0) + (quantity as number);
@@ -93,18 +96,22 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
       const variant = variants.find((candidate) => candidate.id === variantId);
       const product = variant ? productFor(variant) : null;
       if (!variant || variant.status !== "active" || !Number.isInteger(variant.price_amount) || (variant.price_amount || 0) <= 0 || product?.lifecycle_status !== "active" || product?.merchandising_status !== "published" || product?.publication_state !== "published") return { status: 409, body: { error: "A product is not currently sellable." } };
+      if (typeof variant.currency !== "string" || !/^[A-Za-z]{3}$/.test(variant.currency)) return { status: 409, body: { error: "A product has an invalid currency." } };
       const quantity = quantities.get(variantId)!;
       // A supplier policy describes who fulfils the order. It is not proof of stock.
       const available = await deps.loadInventory(variantId);
       if (available === null || !Number.isSafeInteger(available) || available < quantity) {
         return { status: 409, body: { error: "A product does not have verified availability." } };
       }
+      if (/^CJ-/i.test(variant.sku) && variant.currency.toUpperCase() !== "USD") return { status: 409, body: { error: "CJ products require a fixed USD price." } };
       lines.push({ variantId, sku: variant.sku, productName: String(product.name || "Product"), quantity, unitAmount: variant.price_amount!, currency: variant.currency.toUpperCase() });
     }
 
     const currency = lines[0].currency;
     if (lines.some((line) => line.currency !== currency)) return { status: 409, body: { error: "Mixed currencies are not supported in one checkout." } };
     const subtotal = lines.reduce((sum, line) => sum + line.unitAmount * line.quantity, 0);
+    // commerce_orders stores minor units in PostgreSQL integer columns.
+    if (!Number.isSafeInteger(subtotal) || subtotal > 2_147_483_647) return { status: 409, body: { error: "Cart total exceeds the supported amount." } };
     if ((body.expectedSubtotal !== undefined && body.expectedSubtotal !== subtotal) ||
         (body.expectedCurrency !== undefined && String(body.expectedCurrency).toUpperCase() !== currency)) {
       return { status: 409, body: { error: "Review the updated total before checkout." } };
@@ -112,6 +119,15 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     const address = normalizeAddress(body.shippingAddress);
     if (!address.name || !address.line1 || !address.city || !/^[A-Z]{2}$/.test(address.country || "")) {
       return { status: 400, body: { error: "A complete delivery address is required." } };
+    }
+    for (const line of lines) {
+      if (!/^CJ-/i.test(line.sku)) continue;
+      if (!address.postal_code || (address.country==="US" && (!address.state || !/^[0-9]{5}(-[0-9]{4})?$/.test(address.postal_code)))) {
+        return {status:400,body:{code:"delivery_address",error:"Check your postal code and include a state for US delivery."}};
+      }
+      if (!canDeliver(line.sku,line.unitAmount,address.country)) {
+        return {status:409,body:{code:"delivery_review",error:"This item or delivery destination needs review."}};
+      }
     }
     if (!await deps.reconciliationReady().catch(() => false)) {
       return { status: 503, body: { code: "checkout_unavailable", error: "Checkout is temporarily unavailable. Your bag is saved on this device." } };
@@ -127,6 +143,11 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
       order = existing;
     }
 
+    if (!Number.isSafeInteger(order.order_number) || order.order_number<1 || order.order_number>999999999999999 ||
+        !order.id || order.status!=="pending_payment" || order.currency!==currency ||
+        order.total_amount!==subtotal || order.checkout_fingerprint!==checkoutFingerprint) {
+      throw new PersistenceError("Order confirmation mismatch");
+    }
     await deps.upsertItems(lines.map((line) => ({ order_id: order.id, variant_id: line.variantId, sku: line.sku, product_name: line.productName, option_values: {}, quantity: line.quantity, unit_price_amount: line.unitAmount, line_total_amount: line.unitAmount * line.quantity, currency: line.currency })));
     let payment: Payment;
     try {
@@ -141,6 +162,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     let stripeSession: StripeSession;
     if (payment.provider_checkout_session_id) {
       stripeSession = await deps.retrieveStripeSession(payment.provider_checkout_session_id);
+      if (stripeSession.id!==payment.provider_checkout_session_id) throw new StripeError("Session mismatch");
     } else {
       const params = new URLSearchParams();
       params.set("mode", "payment");
@@ -162,6 +184,7 @@ export async function processCheckout(rawBody: unknown, baseUrl: string, deps: C
     }
 
     if (!stripeSession.id || !stripeSession.url || (stripeSession.status && stripeSession.status !== "open")) return { status: 409, body: { error: "This checkout session is no longer available." } };
+    deps.issueReceipt?.(order.order_number, receiptToken(order.id, attemptId, payment.id, stripeSession.id));
     return { status: 200, body: { checkoutUrl: stripeSession.url, orderNumber: order.order_number } };
   } catch (error) {
     if (error instanceof StripeError) return { status: 502, body: { error: "Stripe could not create checkout." } };
@@ -178,9 +201,17 @@ export function realDependencies(supabase: any, stripeSecret: string): CheckoutD
     return data;
   };
   const stripeRequest = async (url: string, init: { method: string; headers: Record<string, string>; body?: URLSearchParams }): Promise<StripeSession> => {
-    const response = await fetch(url, init);
-    const session = await response.json() as StripeSession;
-    if (!response.ok || !session.id || !session.url) throw new StripeError("Stripe request failed");
+    const keyMode=/^(?:sk|rk)_(test|live)_[A-Za-z0-9]+$/.exec(stripeSecret)?.[1];
+    if (!keyMode) throw new StripeError("Unrecognized Stripe credential format");
+    const response = await fetch(url, {...init,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)});
+    const session = await response.json() as StripeSession & {livemode?:boolean};
+    if (!response.ok || typeof session?.id!=="string" || !/^cs_(test|live)_[a-zA-Z0-9]+$/.test(session.id) ||
+        !session.id.startsWith("cs_"+keyMode+"_") || session.livemode!==(keyMode==="live") ||
+        typeof session.url!=="string" || !session.url.startsWith("https://checkout.stripe.com/")) throw new StripeError("Stripe request failed");
+    const hosted=new URL(session.url);
+    if (hosted.origin!=="https://checkout.stripe.com" || !["/c/pay/"+session.id, "/g/pay/"+session.id].includes(hosted.pathname)) {
+      throw new StripeError("Unexpected Stripe checkout destination");
+    }
     return session;
   };
   return {
@@ -224,6 +255,9 @@ export default async function handler(req: any, res: any) {
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   let publicOrigin: string;
   try { publicOrigin = checkoutPublicOrigin(); } catch { return res.status(503).json({ error: "Commerce checkout is not configured." }); }
-  const result = await processCheckout(req.body, publicOrigin, realDependencies(supabase, stripeSecret));
+  const deps = realDependencies(supabase, stripeSecret);
+  deps.issueReceipt = (number, token) => res.setHeader("Set-Cookie", receiptCookie(number,token));
+  res.setHeader("Cache-Control","private, no-store");
+  const result = await processCheckout(req.body, publicOrigin, deps);
   return res.status(result.status).json(result.body);
 }

@@ -1,19 +1,57 @@
 {
-  "git": { "deploymentEnabled": { "brand/qs-brand-001": false } },
+  "git": {
+    "deploymentEnabled": {
+      "brand/qs-brand-001": false,
+      "brand/qs-brand-002-recovery-219": false,
+      "commerce/qs-commerce-003": false,
+      "integration/qs-unified-001": false,
+      "integration/qs-app-014-release-candidate": false
+    }
+  },
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter @quincestone/web build",
   "outputDirectory": "apps/web/dist",
   "framework": "vite",
   "redirects": [
-    { "source": "/account", "destination": "https://app.quincestone.com/account", "permanent": true },
-    { "source": "/account/orders", "destination": "https://app.quincestone.com/account/orders", "permanent": true },
-    { "source": "/account/saved", "destination": "https://app.quincestone.com/account/saved", "permanent": true },
-    { "source": "/account/addresses", "destination": "https://app.quincestone.com/account/addresses", "permanent": true },
-    { "source": "/account/profile", "destination": "https://app.quincestone.com/account/profile", "permanent": true },
-    { "source": "/account/support", "destination": "https://app.quincestone.com/account/support", "permanent": true }
+    {
+      "source": "/account",
+      "destination": "https://app.quincestone.com/account",
+      "permanent": true
+    },
+    {
+      "source": "/account/orders",
+      "destination": "https://app.quincestone.com/account/orders",
+      "permanent": true
+    },
+    {
+      "source": "/account/saved",
+      "destination": "https://app.quincestone.com/account/saved",
+      "permanent": true
+    },
+    {
+      "source": "/account/addresses",
+      "destination": "https://app.quincestone.com/account/addresses",
+      "permanent": true
+    },
+    {
+      "source": "/account/profile",
+      "destination": "https://app.quincestone.com/account/profile",
+      "permanent": true
+    },
+    {
+      "source": "/account/support",
+      "destination": "https://app.quincestone.com/account/support",
+      "permanent": true
+    }
   ],
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/sitemap-canonical.xml" },
-    { "source": "/((?!api/|assets/|favicon\\.ico$|favicon\\.svg$|apple-touch-icon\\.png$|icon-192\\.png$|icon-512\\.png$|icon-maskable-512\\.png$|quincestone-logo\\.svg$|quincestone-mark\\.svg$|site\\.webmanifest$|robots\\.txt$|sitemap\\.xml$|sitemap-canonical\\.xml$|og/).*)", "destination": "/index.html" }
+    {
+      "source": "/sitemap.xml",
+      "destination": "/sitemap-canonical.xml"
+    },
+    {
+      "source": "/((?!api/|assets/|favicon\\.ico$|favicon\\.svg$|apple-touch-icon\\.png$|icon-192\\.png$|icon-512\\.png$|icon-maskable-512\\.png$|quincestone-logo\\.svg$|quincestone-mark\\.svg$|site\\.webmanifest$|robots\\.txt$|sitemap\\.xml$|sitemap-canonical\\.xml$|og/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

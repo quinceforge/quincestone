@@ -1,0 +1,4 @@
+{
+  "extends":"../tsconfig.json",
+  "include":["./*.ts","../src/lib/**/*.test.ts","../src/lib/commerce-regression.test.tsx"]
+}

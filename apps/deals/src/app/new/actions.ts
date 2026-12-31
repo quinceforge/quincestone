@@ -1,4 +1,5 @@
 "use server";
+import { minorUnits } from "@/lib/amount";
 
 import { redirect } from "next/navigation";
 import { rpc } from "@/lib/supabase/http";
@@ -10,16 +11,16 @@ function text(form:FormData,key:string){const value=form.get(key);return typeof 
 export async function saveDealDraft(_previous:SaveDealState,form:FormData):Promise<SaveDealState>{
   const title=text(form,"title");
   if(!title)return {error:"Add a deal title before saving to Quincestone."};
-  const rawValue=text(form,"value").replace(/,/g,"");
-  const amount=rawValue?Number(rawValue):null;
-  if(amount!==null&&(!Number.isFinite(amount)||amount<0))return {error:"Enter a valid non-negative deal value."};
+  const amount = minorUnits(text(form,"value"));
+  if (amount === undefined) return {error:"Enter a non-negative amount with up to two decimal places."};
+  if (!["USD","NGN","GBP","EUR"].includes(text(form,"currency") || "USD")) return {error:"Select a supported currency."};
   const expires=text(form,"expires");
   try{
     const dealId=await rpc<string>("create_deal_draft",{
       p_title:title,
       p_counterparty_name:text(form,"buyer")||null,
       p_currency:text(form,"currency")||"USD",
-      p_value_minor:amount===null?null:Math.round(amount*100),
+      p_value_minor:amount,
       p_scope:text(form,"scope")||null,
       p_commercial_terms:text(form,"terms")||null,
       p_expires_at:expires?`${expires}T23:59:59Z`:null,
@@ -27,6 +28,6 @@ export async function saveDealDraft(_previous:SaveDealState,form:FormData):Promi
     redirect(`/deals/${dealId}`);
   }catch(error){
     if(error instanceof Error&&error.message==="NEXT_REDIRECT")throw error;
-    return {error:error instanceof Error?error.message:"The draft could not be persisted."};
+    return {error:"Could not save the draft. Check your sign-in and reopen your portfolio before retrying."};
   }
 }

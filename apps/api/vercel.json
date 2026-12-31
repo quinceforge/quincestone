@@ -1,7 +1,23 @@
 {
-  "git": { "deploymentEnabled": { "brand/qs-brand-001": false } },
+  "git": {
+    "deploymentEnabled": {
+      "brand/qs-brand-001": false,
+      "brand/qs-brand-002-recovery-219": false,
+      "commerce/qs-commerce-003": false,
+      "integration/qs-unified-001": false,
+      "integration/qs-app-014-release-candidate": false
+    }
+  },
   "version": 2,
   "rewrites": [
+    {
+      "source": "/v1/qde/sandbox/checkout",
+      "destination": "/api/qde-sandbox-checkout"
+    },
+    {
+      "source": "/v1/qde/sandbox/webhook",
+      "destination": "/api/qde-sandbox-webhook"
+    },
     {
       "source": "/v1/:path*",
       "destination": "/api/index?__route=:path*"

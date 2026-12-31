@@ -1,3 +1,4 @@
+import { receiptCookie } from "../../../../api/receipt";
 import { createClient } from "@supabase/supabase-js";
 import { checkoutPublicOrigin, processCheckout, realDependencies } from "../../../../api/commerce-checkout";
 
@@ -16,6 +17,9 @@ export async function POST(request: Request) {
   try { publicOrigin = checkoutPublicOrigin(); } catch { return Response.json({ error: "Commerce checkout is not configured." }, { status: 503 }); }
 
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-  const result = await processCheckout(body, publicOrigin, realDependencies(supabase, stripeSecret));
-  return Response.json(result.body, { status: result.status });
+  const headers = new Headers({"Cache-Control":"private, no-store"});
+  const deps = realDependencies(supabase, stripeSecret);
+  deps.issueReceipt = (number, token) => headers.set("Set-Cookie", receiptCookie(number,token));
+  const result = await processCheckout(body, publicOrigin, deps);
+  return Response.json(result.body, { status: result.status, headers });
 }

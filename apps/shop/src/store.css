@@ -192,3 +192,15 @@ html:has(.store dialog[open]){overflow:hidden}
 .store .scroll thead :is(img,.blank){width:110px;margin-bottom:10px;font-size:.8rem}
 .store .scroll tbody th{position:sticky;left:0;background:#fafafa;min-width:6rem}
 @media(min-width:900px){.store .viewer{position:sticky;top:94px}.store .viewer>img{max-height:65vh}}
+
+.store .viewer .expandPhoto{display:flex;padding-inline:1rem;text-decoration:none}
+.store .photoDialog{width:min(96vw,1100px);max-height:96dvh;border:0;border-radius:18px;text-align:center;color:inherit}
+.store .photoDialog::backdrop{background:rgb(7 9 8 / 75%)}
+.store .photoDialog>img{display:block;width:100%;height:65dvh;object-fit:contain}
+.store .photoDialog button{padding-inline:1rem;text-decoration:none;margin:4px 8px}
+.store .photoDialog>button{display:flex;margin-left:auto}
+@media(min-width:900px){.store .pair.purchase{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr)}}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  .store .tiles img{transition:transform .25s ease}
+  .store .tiles a:is(:hover,:focus-visible) img{transform:translateY(-4px)}
+}

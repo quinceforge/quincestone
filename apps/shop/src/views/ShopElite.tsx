@@ -2,7 +2,7 @@
 
 /* Product media URLs are governed catalog data and are intentionally not given a wildcard Next Image allowlist. */
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ShopLink as Link } from "../lib/navigation";
 import { departmentLabel, departments, matchesDepartment, normalizeDepartment } from "../lib/departments";
 import { supabase } from "../lib/supabase";
@@ -302,6 +302,7 @@ export function ShopEliteProduct({slug}:{slug:string}){
   const p=state.products.find(x=>x.slug===slug);
   const [id,set]=useState("");
   const [index,show]=useState(0);
+  const zoom=useRef<HTMLDialogElement>(null);
   const [message,say]=useState("");
   if(!p)return <section><Notice {...state} empty="This product is not published."/><Link to="/products">Browse all products</Link></section>;
   const v=p.variants.find(x=>x.variant_id===id)||p.variants[0];
@@ -321,6 +322,14 @@ export function ShopEliteProduct({slug}:{slug:string}){
   }
   return <section><Link to="/products">All products</Link><div className="pair purchase">
     <div className="viewer">{photo?.asset_url?<img src={photo.asset_url} alt={photo.alt_text||p.name}/>:<Photo p={p}/>}
+      {photo?.asset_url&&<><button className="expandPhoto" onClick={()=>zoom.current?.showModal()}>Enlarge image</button>
+        <dialog ref={zoom} aria-label={p.name} className="photoDialog">
+          <button onClick={()=>zoom.current?.close()}>Close</button>
+          <img src={photo.asset_url} alt={photo.alt_text||p.name}/>
+          {photos.length>1&&<div><button onClick={()=>show((index+photos.length-1)%photos.length)}>Previous</button>
+            <span aria-live="polite">{index+1} of {photos.length}</span>
+            <button onClick={()=>show((index+1)%photos.length)}>Next</button></div>}
+        </dialog></>}
       {photos.length>1&&photos.map((m,i)=><button key={m.media_id} aria-label={"Image "+(i+1)} aria-pressed={index===i} onClick={()=>show(i)}><img src={m.asset_url!} alt=""/></button>)}</div>
     <div><small>{departmentLabel(p.collection)}</small><h1>{p.name}</h1>
       <strong>{v?.price_amount?money(v.price_amount,v.currency):"Price unavailable"}</strong>
@@ -353,6 +362,7 @@ async function checkoutAttempt(email: string, items: Item[], address:string) {
 }
 
 export function ShopBag(){
+  const [destination,setDestination]=useState("");
   const state=useCatalog();
   const [items,set]=useState<Item[]|null>(null);
   const [busy,wait]=useState(false);
@@ -378,6 +388,8 @@ export function ShopBag(){
     const p=state.products.find(x=>x.variants.some(v=>v.variant_id===item.variantId));
     return {item,p,v:p?.variants.find(x=>x.variant_id===item.variantId)};
   });
+  const cj=lines.some(({v})=>/^CJ-/i.test(v?.sku??""));
+  const us=cj&&destination==="US";
   const valid=lines.every(l=>l.v?.price_amount && l.v.currency===lines[0].v?.currency)&&items.length<=50;
   const total=lines.reduce((sum,l)=>sum+(l.v?.price_amount||0)*l.item.quantity,0);
   return <section><h1>Your bag</h1>{(!valid||!items.length||message.startsWith("Checkout cancelled"))&&<div role="status">{message}</div>}
@@ -400,14 +412,19 @@ export function ShopBag(){
           if(response.status===503&&result.code==="checkout_unavailable"){
             wait(false);say("Checkout is temporarily unavailable. Your bag is saved on this device.");return;
           }
+          if(response.status===400&&result.code==="delivery_address"){wait(false);say("Check your postal code and include a state for US delivery.");return;}
+          if(response.status===409&&result.code==="delivery_review"){wait(false);say("We can’t confirm delivery to this address. Check your address or contact Shop. Your bag is saved.");return;}
           if(response.status===409){wait(false);say("Your selection needs review. Refresh the bag to check current prices and availability.");return;}
           if(!response.ok||!result.checkoutUrl||new URL(result.checkoutUrl).origin!=="https://checkout.stripe.com")throw Error();
           location.assign(result.checkoutUrl);
         }catch{wait(false);say("Checkout unavailable. Review your bag and try again.");}
       }}>
       <h2>Subtotal {money(total,lines[0].v!.currency)}</h2><p>Price and availability are checked again at checkout.</p>
-      {["email","name","line1","line2","city","state","postal_code","country"].map((key,i)=><label key={key}>{["Email","Full name","Delivery address","Apartment (optional)","City","State or region (optional)","Postal code (optional)","Country code (two letters)"][i]}
-      <input name={key} type={i===0?"email":"text"} autoComplete={["email","name","address-line1","address-line2","address-level2","address-level1","postal-code","country"][i]} maxLength={[254,120,200,200,120,120,32,2][i]} pattern={i===7?"[A-Za-z]{2}":undefined} required={![3,5,6].includes(i)}/></label>)}
+      {["email","name","line1","line2","city","state","postal_code","country"].map((key,i)=><label key={key}>{["Email","Full name","Delivery address","Apartment (optional)","City",us?"State":"State or region (optional)",cj?"Postal code":"Postal code (optional)","Country code (two letters)"][i]}
+      <input name={key} type={i===0?"email":"text"} autoComplete={["email","name","address-line1","address-line2","address-level2","address-level1","postal-code","country"][i]} maxLength={[254,120,200,200,120,120,32,2][i]} onChange={key==="country"?e=>setDestination(e.target.value.trim().toUpperCase()):undefined}
+        pattern={i===7?"[A-Za-z]{2}":us&&key==="postal_code"?"[0-9]{5}(-[0-9]{4})?":undefined}
+        title={us&&key==="postal_code"?"Enter a five-digit ZIP or ZIP+4":undefined}
+        required={key==="state"?us:key==="postal_code"?cj:key!=="line2"}/></label>)}
       <button className="action" disabled={busy}>{busy?"Opening checkout…":"Continue to secure checkout"}</button>
       {message&&!message.startsWith("Checkout cancelled")&&<p role="alert">{message} <button type="button" onClick={()=>location.reload()}>Refresh bag</button></p>}</form>}</div>}
     <Link to="/products">Continue shopping</Link></section>;

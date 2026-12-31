@@ -73,6 +73,83 @@ describe("commerce checkout", () => {
     expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
   });
 
+  it.each(["null", "[]", "true", "123", "not json", ""])("rejects malformed or non-object serialized body %p", async (body) => {
+    const deps = dependencies();
+    expect((await processCheckout(body, "https://shop.example", deps)).status).toBe(400);
+    expect(deps.loadVariants).not.toHaveBeenCalled();
+  });
+
+  it.each([null, 1, 2.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])("rejects insufficient or invalid stock %p", async (available) => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => available) });
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.insertPayment).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { currency: "U$D", price_amount: 2500 },
+    { currency: "USD", price_amount: 1_073_741_824 },
+  ])("rejects invalid currency or overflowing subtotal %p", async (amount) => {
+    const deps = dependencies();
+    const [variant] = await deps.loadVariants([variantId]);
+    vi.mocked(deps.loadVariants).mockResolvedValue([{ ...variant, ...amount }]);
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.insertPayment).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+
+  it("checks combined duplicate quantities against stock", async () => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => 3) });
+    const cart = { ...request, items: [...request.items, ...request.items] };
+    expect((await processCheckout(cart, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+  });
+
+  it.each([null, 0, 1, 2.5, NaN, Infinity])("rejects supplier stock without verified availability %p", async (available) => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => available) });
+    const [variant] = await deps.loadVariants([variantId]);
+    vi.mocked(deps.loadVariants).mockResolvedValue([{ ...variant, inventory_policy: "supplier" }]);
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    expect(deps.createStripeSession).not.toHaveBeenCalled();
+  });
+
+  it("allows supplier checkout only with verified sufficient stock", async () => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => 2) });
+    const [variant] = await deps.loadVariants([variantId]);
+    vi.mocked(deps.loadVariants).mockResolvedValue([{ ...variant, inventory_policy: "supplier" }]);
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(200);
+    expect(deps.loadInventory).toHaveBeenCalledWith(variantId);
+  });
+
+  it.each(["10", true, null, undefined])("does not coerce malformed inventory %p", async available => {
+    const deps = realDependencies({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { available }, error: null }) }) }) }) }, "isolated-test");
+    expect(await deps.loadInventory(variantId)).toBeNull();
+  });
+
+  it("canonicalizes UUID case before combining quantities or computing retry identity", async () => {
+    const id = "abcdefab-2222-4222-8222-222222222222";
+    const attempt = "abcdefab-1111-4111-8111-111111111111";
+    const deps = dependencies({ loadInventory: vi.fn(async () => 3) });
+    const [variant] = await deps.loadVariants([variantId]);
+    vi.mocked(deps.loadVariants).mockResolvedValue([{ ...variant, id }]);
+    const cart = { ...request, checkoutAttemptId: attempt.toUpperCase(), items: [{ variantId: id, quantity: 2 }, { variantId: id.toUpperCase(), quantity: 2 }] };
+    expect((await processCheckout(cart, "https://shop.example", deps)).status).toBe(409);
+    expect(deps.loadVariants).toHaveBeenLastCalledWith([id]);
+    expect(deps.insertOrder).not.toHaveBeenCalled();
+    vi.mocked(deps.loadInventory).mockResolvedValue(4);
+    expect((await processCheckout(cart, "https://shop.example", deps)).status).toBe(200);
+    expect(deps.insertOrder).toHaveBeenCalledWith(expect.objectContaining({ checkout_attempt_id: attempt, total_amount: 10000 }));
+    expect(deps.createStripeSession).toHaveBeenCalledWith(expect.any(URLSearchParams), expect.stringContaining(attempt));
+  });
+
+  it("allows exactly the available quantity", async () => {
+    const deps = dependencies({ loadInventory: vi.fn(async () => 2) });
+    expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(200);
+  });
+
   it("handles order insert failure without creating Stripe state", async () => {
     const deps = dependencies({ insertOrder: vi.fn(async () => { throw new PersistenceError("db"); }) });
     expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(503);
@@ -115,11 +192,13 @@ describe("commerce checkout", () => {
       insertPayment: vi.fn(async () => { if (savedPayment) throw new DuplicateError("duplicate"); savedPayment = { id: "payment-1", provider_checkout_session_id: null }; return savedPayment; }),
       findPayment: vi.fn(async () => savedPayment || null),
       createStripeSession: vi.fn(async (_params, key) => { keys.push(key); return { id: "cs_test_same", url: "https://checkout.stripe.test/same", status: "open" }; }),
+      retrieveStripeSession: vi.fn(async (id:string) => ({id,url:"https://checkout.stripe.test/same",status:"open"})),
       recordSession: vi.fn(async (_id, sessionId) => { if (!savedPayment) throw new PersistenceError("missing payment"); savedPayment.provider_checkout_session_id = sessionId; }),
     });
     const [first, second] = await Promise.all([processCheckout(request, "https://shop.example", deps), processCheckout(request, "https://shop.example", deps)]);
     expect([first.status, second.status]).toEqual([200, 200]);
-    expect(new Set(keys).size).toBeLessThanOrEqual(1);
+    expect(new Set(keys).size).toBe(1);
+    expect(first.body.checkoutUrl).toBe(second.body.checkoutUrl);
     expect(savedOrder?.id).toBe("order-1");
   });
 
@@ -296,4 +375,84 @@ describe("checkout prerequisites", () => {
       expect(rpc).toHaveBeenCalledWith("shop_payment_processing_ready");
     } finally { vi.unstubAllEnvs(); }
   });
+});
+
+it("blocks non-USD CJ prices before order creation", async () => {
+  const deps = dependencies({ loadVariants: vi.fn(async () => [{
+    id: variantId, sku: "CJ-123", price_amount: 2500, currency: "EUR",
+    status: "active", inventory_policy: "tracked", commerce_products: product,
+  }]) });
+  expect((await processCheckout(request, "https://shop.example", deps)).status).toBe(409);
+  expect(deps.insertOrder).not.toHaveBeenCalled();
+});
+
+it("never returns receipt material in the checkout JSON",async()=>{
+  const issueReceipt=vi.fn();
+  const deps=dependencies({issueReceipt});
+  const result=await processCheckout(request,"https://shop.example",deps);
+  expect(result.status).toBe(200);
+  expect(issueReceipt).toHaveBeenCalledWith(42,expect.stringMatching(/^[a-f0-9]{64}$/));
+  expect(JSON.stringify(result.body)).not.toContain(issueReceipt.mock.calls[0][1]);
+});
+
+it("does not issue a receipt or create an order for an unverified destination",async()=>{
+  const issueReceipt=vi.fn();
+  const deps=dependencies({issueReceipt,loadVariants:vi.fn(async()=>[{
+    id:variantId,sku:"CJ-test",price_amount:2500,currency:"USD",status:"active",inventory_policy:"tracked",commerce_products:product,
+  }])});
+  for(const [state,postal_code,code] of [["MA","2108","delivery_address"],["","02108","delivery_address"],["MA","02108","delivery_review"]]){
+    const answer=await processCheckout({...request,shippingAddress:{...request.shippingAddress,country:"US",state,postal_code}},"https://shop.example",deps);
+    expect(answer.body.code).toBe(code);
+  }
+  const result=await processCheckout({...request,shippingAddress:{...request.shippingAddress,postal_code:"12345"}},"https://shop.example",deps);
+  expect(result.body.code).toBe("delivery_review");
+  expect(deps.insertOrder).not.toHaveBeenCalled();
+  expect(issueReceipt).not.toHaveBeenCalled();
+});
+
+it("does not issue a receipt for a different Stripe session on retry",async()=>{
+  const issueReceipt=vi.fn();
+  const deps=dependencies({issueReceipt,insertPayment:async()=>({id:"payment",provider_checkout_session_id:"cs_test_bound"}),
+    retrieveStripeSession:async()=>({id:"cs_test_other",url:"https://checkout.stripe.com/c/pay/test",status:"open"})});
+  expect((await processCheckout(request,"https://shop.example",deps)).status).toBe(502);
+  expect(issueReceipt).not.toHaveBeenCalled();
+});
+
+it("uses a test Checkout Session only with a test key and rejects redirects",async()=>{
+  const send=vi.fn(async()=>Response.json({id:"cs_test_example",livemode:false,url:"https://checkout.stripe.com/c/pay/cs_test_example#test"}));
+  vi.stubGlobal("fetch",send);
+  try {
+    const stripe=realDependencies({},"sk_test_example");
+    const params=new URLSearchParams({mode:"payment"});
+    expect((await stripe.createStripeSession(params,"attempt")).id).toBe("cs_test_example");
+    expect(send).toHaveBeenCalledWith("https://api.stripe.com/v1/checkout/sessions",expect.objectContaining({redirect:"error",cache:"no-store"}));
+    await expect(realDependencies({},"invalid").createStripeSession(params,"bad-key")).rejects.toThrow(StripeError);
+    expect(send).toHaveBeenCalledTimes(1);
+    const hosted="https://checkout.stripe.com/g/pay/cs_test_example#test";
+    send.mockResolvedValueOnce(Response.json({id:"cs_test_example",livemode:false,url:hosted}));
+    expect((await stripe.createStripeSession(params,"sandbox")).url).toBe(hosted);
+    for (const url of [
+      hosted.replace("cs_test_example","cs_test_other"),
+      hosted.replace("#test","/extra"),
+      hosted.replace("/g/","/x/"),
+      hosted.replace("stripe.com","stripe.com.invalid"),
+    ]) {
+      send.mockResolvedValueOnce(Response.json({id:"cs_test_example",livemode:false,url}));
+      await expect(stripe.createStripeSession(params,"unexpected")).rejects.toThrow(StripeError);
+    }
+    send.mockResolvedValueOnce(Response.json({id:"cs_test_example",livemode:false,url:"https://checkout.stripe.com/c/pay/cs_test_different"}));
+    await expect(stripe.createStripeSession(params,"wrong-id")).rejects.toThrow(StripeError);
+    send.mockResolvedValueOnce(Response.json({id:"cs_live_example",livemode:true,url:"https://checkout.stripe.com/c/pay/cs_live_example"}));
+    await expect(stripe.createStripeSession(params,"other")).rejects.toThrow(StripeError);
+    send.mockResolvedValueOnce(Response.json({id:"cs_test_example",url:"https://example.invalid"}));
+    await expect(stripe.createStripeSession(params,"other")).rejects.toThrow(StripeError);
+  } finally {vi.unstubAllGlobals();}
+});
+
+it.each([0,-1,1.5,Number.MAX_SAFE_INTEGER])("withholds checkout for invalid persisted order number %s",async number=>{
+  const deps=dependencies();
+  const insert=deps.insertOrder;
+  deps.insertOrder=async row=>({...await insert(row),order_number:number});
+  expect((await processCheckout(request,"https://shop.example",deps)).status).toBe(503);
+  expect(deps.createStripeSession).not.toHaveBeenCalled();
 });

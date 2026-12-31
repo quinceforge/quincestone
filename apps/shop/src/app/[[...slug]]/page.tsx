@@ -1,3 +1,4 @@
+import { OrderReceipt } from "../../components/OrderReceipt";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { departmentLabel, normalizeDepartment } from "../../lib/departments";
@@ -62,7 +63,11 @@ export default async function ShopPage({ params,searchParams }: PageProps) {
     return <ShopEliteCompare key={initialId} initialId={initialId}/>;
   }
   if (path[0] === "bag" || path[0] === "checkout") return <ShopBag />;
-  if (path[0] === "order" && path[1]) return <OrderReturn />;
+  if (path[0] === "order" && path[1]) {
+    const query=await searchParams;
+    if (query.session_id && /^[1-9]\d{0,14}$/.test(path[1])) redirect("/order/"+path[1]);
+    return <OrderReceipt reference={path[1]} failed={query.request==="check"}><OrderReturn /></OrderReceipt>;
+  }
   if (path[0] === "standard") return <ShopStandardPage />;
   if (path[0] === "shipping") return <TruthPage eyebrow="SHIPPING" title="Shipping and delivery" text="Check your product’s delivery details. If a delivery date or cost is missing, contact us before ordering. For tracking enquiries, include your order reference." />;
   if (path[0] === "returns") return <TruthPage eyebrow="RETURNS" title="Request a return" text="Check the terms for your item. Contact us with the order reference, item and reason for return. Wait for instructions before sending anything back." />;
