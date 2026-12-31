@@ -22,8 +22,9 @@ describe("opportunity contract", () => {
   });
   it("allows only ordered, versioned transitions", () => {
     const qualified = transitionOpportunity(record, "qualified", 1, workspaceId);
-    const proposed = transitionOpportunity(qualified, "proposal", 2, workspaceId);
-    expect(transitionOpportunity(proposed, "won", 3, workspaceId).stage).toBe("won");
+    expect(transitionOpportunity(qualified, "lost", 2, workspaceId).stage).toBe("lost");
+    expect(() => transitionOpportunity(qualified, "proposal", 2, workspaceId)).toThrow();
+    expect(() => transitionOpportunity({...qualified,stage:"proposal"}, "won", 2, workspaceId)).toThrow();
     expect(() => transitionOpportunity(record, "won", 1, workspaceId)).toThrow();
     expect(() => transitionOpportunity(record, "qualified", 0, workspaceId)).toThrow();
     expect(() => transitionOpportunity(record, "qualified", 1, customerId)).toThrow();
