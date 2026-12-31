@@ -163,7 +163,8 @@ console.log("Private preview data, 13 review gates, publication retry, audit and
 
 async function handle(handler, req, expected) {
   let status, body;
-  const res = { status(value) { status = value; return this; }, json(value) { body = value; return value; } };
+  const headers = new Map();
+  const res = { status(value) { status = value; return this; }, json(value) { body = value; return value; }, setHeader(name, value) { headers.set(name.toLowerCase(), value); return this; } };
   await handler(req, res);
   assert.equal(status, expected, JSON.stringify(body));
   return body;
