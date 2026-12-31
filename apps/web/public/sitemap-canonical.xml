@@ -1,21 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://www.quincestone.com/</loc></url>
+  <url><loc>https://www.quincestone.com/platform</loc></url>
   <url><loc>https://www.quincestone.com/discover</loc></url>
   <url><loc>https://www.quincestone.com/build</loc></url>
   <url><loc>https://www.quincestone.com/operate</loc></url>
   <url><loc>https://www.quincestone.com/scale</loc></url>
   <url><loc>https://www.quincestone.com/business</loc></url>
-  <url><loc>https://www.quincestone.com/commerce</loc></url>
   <url><loc>https://www.quincestone.com/edge</loc></url>
-  <url><loc>https://www.quincestone.com/platform</loc></url>
-  <url><loc>https://www.quincestone.com/assessment</loc></url>
-  <url><loc>https://www.quincestone.com/contact</loc></url>
   <url><loc>https://www.quincestone.com/industries</loc></url>
+  <url><loc>https://www.quincestone.com/process</loc></url>
+  <url><loc>https://www.quincestone.com/commerce</loc></url>
+  <url><loc>https://www.quincestone.com/deal</loc></url>
+  <url><loc>https://www.quincestone.com/opportunities</loc></url>
   <url><loc>https://www.quincestone.com/about</loc></url>
-  <url><loc>https://www.quincestone.com/demo/experience</loc></url>
-  <url><loc>https://www.quincestone.com/demo/operations</loc></url>
+  <url><loc>https://www.quincestone.com/research</loc></url>
+  <url><loc>https://www.quincestone.com/security</loc></url>
+  <url><loc>https://www.quincestone.com/careers</loc></url>
+  <url><loc>https://www.quincestone.com/contact</loc></url>
+  <url><loc>https://www.quincestone.com/intelligence</loc></url>
+  <url><loc>https://www.quincestone.com/knowledge</loc></url>
+  <url><loc>https://www.quincestone.com/policies</loc></url>
+  <url><loc>https://www.quincestone.com/workflows</loc></url>
+  <url><loc>https://www.quincestone.com/escalations</loc></url>
+  <url><loc>https://www.quincestone.com/integrations</loc></url>
+  <url><loc>https://www.quincestone.com/workflow-routing</loc></url>
+  <url><loc>https://www.quincestone.com/qualification</loc></url>
+  <url><loc>https://www.quincestone.com/operations</loc></url>
+  <url><loc>https://www.quincestone.com/industries/roofing</loc></url>
+  <url><loc>https://www.quincestone.com/industries/solar</loc></url>
+  <url><loc>https://www.quincestone.com/industries/dental</loc></url>
+  <url><loc>https://www.quincestone.com/industries/professional-services</loc></url>
   <url><loc>https://www.quincestone.com/privacy</loc></url>
   <url><loc>https://www.quincestone.com/terms</loc></url>
   <url><loc>https://www.quincestone.com/cookies</loc></url>
+  <url><loc>https://www.quincestone.com/assessment</loc></url>
+  <url><loc>https://www.quincestone.com/product-discovery</loc></url>
+  <url><loc>https://www.quincestone.com/apply</loc></url>
 </urlset>

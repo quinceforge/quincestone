@@ -26,4 +26,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Institutional complete-work governance regression
         run: node --test scripts/qs-one-governance.test.mjs
+      - name: Synthetic public-intake PostgreSQL qualification
+        run: bash scripts/qualification/public-intake/run.sh
       - run: pnpm check

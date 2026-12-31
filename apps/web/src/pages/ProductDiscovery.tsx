@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "../p5-discovery.css";
+import { recommendDiscovery } from "../lib/discovery-recommendation";
 import { applySeo } from "../seo";
 
 type Answer = { label: string; value: string };
@@ -11,19 +12,12 @@ const prompts = [
   { key: "boundary", eyebrow: "03 / THE BOUNDARY", title: "What should never happen without a person?", options: ["High-risk decisions", "Exceptions to policy", "Sensitive customer situations", "Anything consequential"] },
 ] as const;
 
-const guidance: Record<string, string> = {
-  "More qualified enquiries": "Start with Discover. Structure the public journey before adding automation.",
-  "Faster response and routing": "Start with Operate. Map intent, policy, ownership, and review before execution.",
-  "A clearer buying journey": "Start with Build. Connect demand, product discovery, transaction, and post-purchase learning.",
-  "Better operational control": "Start with Scale. Make important work visible, governed, and measurable before expanding it.",
-};
-
 export function ProductDiscovery() {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const current = prompts[step];
   const complete = Object.keys(answers).length === prompts.length;
-  const recommendation = useMemo(() => guidance[answers.problem?.value ?? ""] ?? "Begin with the journey that is costing you the most value today.", [answers.problem]);
+  const recommendation = recommendDiscovery(answers.problem?.value ?? "", answers.journey?.value ?? "", answers.boundary?.value ?? "");
 
   useEffect(() => {
     applySeo({
@@ -40,18 +34,18 @@ export function ProductDiscovery() {
 
   return <div className="qs-discovery">
     <section className="qs-discovery-hero">
-      <div><p className="eyebrow">ASK QUINCESTONE</p><h1>Start with the problem.<br /><em>We will map the system.</em></h1><p className="lede">A short product discovery path for finding the right Quincestone entry point. No technical vocabulary required.</p></div>
-      <div className="qs-discovery-note"><span>DISCOVERY MODE</span><strong>3 decisions</strong><p>Your answers shape a recommendation. Nothing is submitted or changed in your systems.</p></div>
+      <div><p className="eyebrow">ASK QUINCESTONE</p><h1>Find your starting point.</h1><p className="lede">Answer three practical questions to find the right Quincestone entry point.</p></div>
+      <div className="qs-discovery-note"><p>Your answers shape a recommendation. Nothing is submitted or changed in your systems.</p></div>
     </section>
 
     <section className="qs-discovery-workspace" aria-label="Product discovery">
-      <div className="qs-discovery-progress"><span>0{step + 1}</span><div><i style={{ width: `${((step + 1) / prompts.length) * 100}%` }} /></div><span>0{prompts.length}</span></div>
-      <div className="qs-discovery-question"><p className="eyebrow">{current.eyebrow}</p><h2>{current.title}</h2><div className="qs-discovery-options" role="group" aria-label="Discovery choices">{current.options.map((option) => <button type="button" key={option} className={answers[current.key]?.value === option ? "is-selected" : ""} onClick={() => choose(option)}><span>{answers[current.key]?.value === option ? "✓" : "→"}</span><strong>{option}</strong></button>)}</div></div>
-    </section>
+      <div className="qs-discovery-progress"><span>Step {step + 1} of {prompts.length}</span><div role="progressbar" aria-label="Discovery progress" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={prompts.length}><i style={{ width: `${((step + 1) / prompts.length) * 100}%` }} /></div></div>
+      <div className="qs-discovery-question"><p className="eyebrow">{current.eyebrow}</p><h2>{current.title}</h2><div className="qs-discovery-options" role="group" aria-label="Discovery choices">{current.options.map((option) => <button type="button" key={option} className={answers[current.key]?.value === option ? "is-selected" : ""} aria-pressed={answers[current.key]?.value === option} onClick={() => choose(option)}><span>{answers[current.key]?.value === option ? "✓" : "→"}</span><strong>{option}</strong></button>)}</div></div>
+    <div className="actions">{step>0&&<button className="secondary" type="button" onClick={()=>setStep(step-1)}>Back</button>}<button className="secondary" type="button" onClick={()=>{setStep(0);setAnswers({});}}>Start over</button></div></section>
 
     <section className="qs-discovery-result" aria-live="polite">
-      <div><p className="eyebrow">{complete ? "RECOMMENDED ENTRY POINT" : "WORKING VIEW"}</p><h2>{complete ? recommendation : "Answer the three questions to reveal the path."}</h2><p>{complete ? "This is a product recommendation, not an automated commitment. An assessment can turn it into a scoped implementation path." : "Your selections stay in this session until you choose a next step."}</p></div>
-      <div className="qs-discovery-answers">{prompts.map((prompt) => <div key={prompt.key}><span>{prompt.eyebrow}</span><strong>{answers[prompt.key]?.value ?? "Not selected"}</strong></div>)}</div>
+      <div><p className="eyebrow">{complete ? "RECOMMENDED ENTRY POINT" : "WORKING VIEW"}</p><h2>{complete && recommendation ? "Start with " + recommendation.title + "." : "Answer the three questions to reveal the path."}</h2><p>{complete && recommendation ? recommendation.detail : "Your selections stay in this session until you choose a next step."}</p></div>
+      {complete && recommendation && <div className="qs040-discovery-guidance"><h3>What to investigate</h3><p>{recommendation.journey}</p><h3>Keep this decision with a person</h3><p>{recommendation.boundary}</p><Link className="text-link" to={recommendation.to}>Explore {recommendation.title} →</Link></div>}<div className="qs-discovery-answers">{prompts.map((prompt) => <div key={prompt.key}><span>{prompt.eyebrow}</span><strong>{answers[prompt.key]?.value ?? "Not selected"}</strong></div>)}</div>
       {complete && <div className="actions"><Link className="button" to="/assessment">Turn this into an assessment</Link><Link className="text-link" to="/demo/experience">See the governed demonstration →</Link></div>}
     </section>
 
