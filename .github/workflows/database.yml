@@ -234,3 +234,61 @@ jobs:
       - name: Exercise signed commerce lifecycle on restored model
         timeout-minutes: 3
         run: bash scripts/db/run-commerce-lifecycle.sh
+
+  app-dev-privilege-reconciliation:
+    if: github.event_name == 'pull_request' && github.head_ref == 'audit/qs-app-016-dev-privilege-reconciliation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install pinned Supabase CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qs-supabase-cli" --no-audit --no-fund supabase@3.5.0
+          echo "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin/supabase" --version
+      - name: Start isolated local database
+        run: |
+          mkdir -p "$RUNNER_TEMP/qs-app-016-privileges"
+          cd "$RUNNER_TEMP/qs-app-016-privileges"
+          supabase init --force
+          supabase db start
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Compare effective source-model privilege surface
+        run: python3 scripts/db/app-dev-gap/privilege_audit.py
+
+  app-dev-ledger-model:
+    if: github.event_name == 'pull_request' && github.head_ref == 'audit/qs-app-016-dev-ledger-model'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install pinned Supabase CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qs-supabase-cli" --no-audit --no-fund supabase@3.5.0
+          echo "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/qs-supabase-cli/node_modules/.bin/supabase" --version
+      - name: Start isolated local database
+        run: |
+          mkdir -p "$RUNNER_TEMP/qs-app-016-ledger"
+          cd "$RUNNER_TEMP/qs-app-016-ledger"
+          supabase init --force
+          supabase db start
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Reconstruct ordered Dev ledger model
+        run: python3 scripts/db/app-dev-gap/dev_ledger_model.py
