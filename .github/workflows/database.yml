@@ -319,7 +319,7 @@ jobs:
           supabase db start
       - name: Install psql
         run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
-      - name: Validate complete baseline and rehearse 29 forward files
+      - name: Validate complete baseline and rehearse 31 forward files
         run: python3 scripts/db/app-dev-gap/expanded_forward.py
       - name: Start distinct recovery database
         run: |

@@ -18,6 +18,14 @@
       "sha256": "5e989623ca6cc5a65ad6cbde6746b1c1d8d7f3aac75d1dd464d2bf9b4bc00207"
     },
     {
+      "file": "20260909101903_commerce_shopify_projection_boundary.sql",
+      "sha256": "9b04ad08f9ad37477d395dc2a1affc5fb79b952ed4ec3cfbbdb7027bc332c606"
+    },
+    {
+      "file": "20260909103306_commerce_shopify_projection_rpc.sql",
+      "sha256": "fb3092f85048917728ce0f38ac43498a4f11d7ceefb7fd7e9e859089d480fe9d"
+    },
+    {
       "file": "20260915001453_qde_3_1_deal_graph.sql",
       "sha256": "07e0164163e5a15594a9e68526df5e988820fa9f2931bd498598dde8cac6f72d"
     },
