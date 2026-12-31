@@ -30,6 +30,7 @@ psql_run() { psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 phase="${1:-all}"
 
 if [[ "$phase" == all || "$phase" == migrations ]]; then
+  python3 "$root/scripts/db/verify-qs-app-migration-manifest.py"
   for f in "$root"/supabase/tests/bootstrap/*.sql; do
     [[ -e "$f" ]] || continue
     echo "bootstrap  $(basename "$f")"
@@ -56,6 +57,13 @@ if [[ "$phase" == all || "$phase" == tests ]]; then
   done
   echo "sql tests: $passed passed, $failed failed"
   [[ $failed -eq 0 ]]
+  app_gaps="$(psql_run -At -f "$root/scripts/db/qs-app-readiness.sql")"
+  if [[ -n "$app_gaps" ]]; then
+    printf "%s\n" "$app_gaps" >&2
+    echo "QS App structural readiness blocked" >&2
+    exit 1
+  fi
+  echo "QS App structural readiness: no catalog gaps in disposable replay."
 fi
 
 if [[ "$phase" == all || "$phase" == concurrency ]]; then
