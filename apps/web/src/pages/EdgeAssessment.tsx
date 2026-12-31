@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { submit } from "../lib/submissions";
+import { useEffect, useState } from "react";
+import { submitInsight } from "../lib/submissions";
 import { applySeo } from "../seo";
 
 type Answers = Record<string, string>;
@@ -19,24 +19,9 @@ const steps: Step[] = [
   { id: "outcome", eyebrow: "11 / OUTCOME", title: "If this worked, what would change first?", prompt: "Describe the business outcome you want most.", type: "text" },
 ];
 
-function scoreAnswers(answers: Answers) {
-  let score = 0;
-  const flags: string[] = [];
-  if (answers.digital_state === "We do not have a website yet.") { score += 12; flags.push("No structured digital front door"); }
-  if (answers.digital_state?.includes("does not generate")) { score += 18; flags.push("Weak conversion path"); }
-  if (answers.digital_state?.includes("poorly qualified")) { score += 22; flags.push("Qualification gap"); }
-  if (answers.digital_state?.includes("follow-up")) { score += 20; flags.push("Routing / response gap"); }
-  if (answers.digital_state?.includes("cannot see")) { score += 16; flags.push("Observability gap"); }
-  if (answers.leak) score += 12;
-  if (answers.qualification?.trim()) score += 8;
-  if (answers.knowledge?.trim()) score += 6;
-  if (answers.policy?.trim()) score += 6;
-  return { score: Math.min(100, score), flags };
-}
-
 export function EdgeAssessment() {
   useEffect(() => applySeo({
-    title: "Quincestone Assessment — Find where value is being lost",
+    title: "Quincestone Insight — Find missed sales and growth opportunities",
     description: "Map demand, qualification, knowledge, policy, routing and human review to identify where the business journey needs attention.",
     path: "/assessment",
   }), []);
@@ -48,28 +33,26 @@ export function EdgeAssessment() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const step = steps[index];
-  const result = useMemo(() => scoreAnswers(answers), [answers]);
   const progress = Math.round(((index + 1) / steps.length) * 100);
   const value = answers[step.id] ?? "";
   const setValue = (next: string) => setAnswers((current) => ({ ...current, [step.id]: next }));
-  const canContinue = step.id === "website" || value.trim().length > 0 && (step.id !== "email" || /\S+@\S+\.\S+/.test(value));
+  const limit = step.id === "name" ? 100 : step.id === "email" ? 254 : step.id === "company" ? 120 : step.id === "website" ? 300 : 1200;
+  const canContinue = value.trim().length <= limit && (step.id === "website" || (value.trim().length >= (step.id === "name" ? 2 : 1) && (step.id !== "email" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()))));
 
   async function finish() {
     if (!canContinue || busy) return;
     setBusy(true);
     setError("");
-    const report = { status: "human_review", score: result.score, flags: result.flags, priority: result.score >= 55 ? "high" : result.score >= 30 ? "medium" : "foundational", recommendation: result.score >= 55 ? "Prioritize the interaction-to-outcome path: qualification, knowledge, policy and routing." : result.score >= 30 ? "Map the customer journey and introduce a structured Edge front door around the highest-value gap." : "Establish the operating model first, then design the simplest digital front door around it." };
-    const payload = { name: answers.name ?? "", email: answers.email ?? "", company: answers.company ?? "", website: answers.website ?? "", message: `Edge assessment submitted for ${answers.company || "business"}.`, company_site: "", assessment: JSON.stringify({ version: 1, answers, report }) };
-    const response = await submit("assessment_requests", payload);
+    const response = await submitInsight(answers);
     setBusy(false);
     if (!response.ok) { setError(response.message); return; }
     setReference(response.reference);
     setSubmitted(true);
   }
 
-  if (!started) return <section className="edge-assessment edge-assessment--intro"><div className="edge-assessment__intro"><p className="eyebrow">QUINCESTONE ASSESSMENT</p><h1>Find where value is being lost.</h1><p>Map where demand enters, context disappears, qualification breaks, policy becomes manual, routing fails, human judgment is required, or outcomes stop being measured.</p><div className="edge-assessment__intro-map" aria-label="Assessment areas"><span>Demand</span><span>Interaction</span><span>Qualification</span><span>Knowledge</span><span>Policy</span><span>Routing</span><span>Human review</span><span>Outcome</span></div><button className="button" type="button" onClick={() => setStarted(true)}>Begin assessment</button><small>No automated verdict. Your submitted assessment is structured for human review.</small></div></section>;
+  if (!started) return <section className="edge-assessment edge-assessment--intro"><div className="edge-assessment__intro"><p className="eyebrow">QUINCESTONE / INSIGHT</p><h1>Find where your business may be missing sales, orders and revenue opportunities.</h1><p>Tell us how your business handles inquiries, orders and customer follow-up. We will review your answers and identify practical opportunities for improvement. Findings are not verified revenue losses.</p><div className="edge-assessment__intro-map" aria-label="Assessment areas"><span>Demand</span><span>Interaction</span><span>Qualification</span><span>Knowledge</span><span>Policy</span><span>Routing</span><span>Human review</span><span>Outcome</span></div><button className="button" type="button" onClick={() => setStarted(true)}>Begin assessment</button><small>No payment is taken on this form. Your answers become a preliminary draft for human review; recommendations are not final until verified.</small></div></section>;
 
-  if (submitted) return <section className="edge-assessment edge-assessment--complete"><div className="edge-assessment__complete"><p className="eyebrow">EDGE / HUMAN REVIEW</p><span className="edge-assessment__mark">✓</span><h1>Your assessment is now with Quincestone.</h1><p>Edge has structured the journey, identified the strongest opportunity signals, and placed the assessment into human review. We do not turn a consequential recommendation into an automated verdict.</p><div className="edge-assessment__report"><span>PRELIMINARY SIGNAL</span><strong>{result.score >= 55 ? "High opportunity" : result.score >= 30 ? "Clear opportunity" : "Foundational opportunity"}</strong><p>{result.flags.length ? result.flags.join(" · ") : "Operating model requires deeper discovery."}</p></div><small>Reference {reference}</small><a className="button" href="/">Return to Quincestone</a></div></section>;
+  if (submitted) return <section className="edge-assessment edge-assessment--complete"><div className="edge-assessment__complete"><p className="eyebrow">EDGE / HUMAN REVIEW</p><span className="edge-assessment__mark">✓</span><h1>Your assessment is now with Quincestone.</h1><p>Your answers have been saved for human review. Any potential sales or operational gaps must be verified before a final Insight Report can be delivered.</p><div className="edge-assessment__report"><span>REVIEW STATUS</span><strong>Awaiting human review</strong><p>No sales or revenue losses have been verified.</p></div><small>Reference {reference}</small><a className="button" href="/">Return to Quincestone</a></div></section>;
 
-  return <section className="edge-assessment"><div className="edge-assessment__top"><div><p className="eyebrow">QUINCESTONE EDGE / ASSESSMENT</p><span>Private business assessment</span></div><strong>{String(index + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}</strong></div><div className="edge-assessment__progress"><i style={{ width: `${progress}%` }} /></div><div className="edge-assessment__body"><div className="edge-assessment__context"><p>{step.eyebrow}</p><span>Edge is building a picture of the path between customer intent and business outcome.</span></div><div className="edge-assessment__question"><p className="eyebrow">{step.eyebrow}</p><h1>{step.title}</h1><p>{step.prompt}</p>{step.options ? <div className="edge-assessment__options">{step.options.map((option) => <button key={option} className={value === option ? "is-selected" : ""} aria-pressed={value === option} type="button" onClick={() => setValue(option)}>{option}<span>↗</span></button>)}</div> : <label><span className="sr-only">{step.prompt}</span><input autoFocus value={value} onChange={(event) => setValue(event.target.value)} type={step.type ?? "text"} placeholder={step.id === "website" ? "https://" : "Type your answer…"} autoComplete={step.id === "email" ? "email" : step.id === "name" ? "name" : "organization"} maxLength={1200} /></label>}{error && <p role="alert" className="edge-assessment__error">{error}</p>}<div className="edge-assessment__actions">{index > 0 && <button className="text-link" type="button" onClick={() => setIndex(index - 1)}>← Back</button>}{index < steps.length - 1 ? <button className="button" type="button" disabled={!canContinue} onClick={() => setIndex(index + 1)}>Continue <span>→</span></button> : <button className="button" type="button" disabled={!canContinue || busy} onClick={finish}>{busy ? "Submitting…" : "Send for human review →"}</button>}</div></div></div><div className="edge-assessment__footer"><span>Private by design</span><span>Edge structures. Humans decide.</span><span>{progress}% complete</span></div></section>;
+  return <section className="edge-assessment"><div className="edge-assessment__top"><div><p className="eyebrow">QUINCESTONE / INSIGHT</p><span>Private business assessment</span></div><strong>{String(index + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}</strong></div><div className="edge-assessment__progress"><i style={{ width: `${progress}%` }} /></div><div className="edge-assessment__body"><div className="edge-assessment__context"><p>{step.eyebrow}</p><span>Edge is building a picture of the path between customer intent and business outcome.</span></div><div className="edge-assessment__question"><p className="eyebrow">{step.eyebrow}</p><h1>{step.title}</h1><p>{step.prompt}</p>{step.options ? <div className="edge-assessment__options">{step.options.map((option) => <button key={option} className={value === option ? "is-selected" : ""} aria-pressed={value === option} type="button" onClick={() => setValue(option)}>{option}<span>↗</span></button>)}</div> : <label><span className="sr-only">{step.prompt}</span><input autoFocus value={value} onChange={(event) => setValue(event.target.value)} type={step.type ?? "text"} placeholder={step.id === "website" ? "https://" : "Type your answer…"} autoComplete={step.id === "email" ? "email" : step.id === "name" ? "name" : "organization"} maxLength={limit} /></label>}{error && <p role="alert" className="edge-assessment__error">{error}</p>}<div className="edge-assessment__actions">{index > 0 && <button className="text-link" type="button" onClick={() => setIndex(index - 1)}>← Back</button>}{index < steps.length - 1 ? <button className="button" type="button" disabled={!canContinue} onClick={() => setIndex(index + 1)}>Continue <span>→</span></button> : <button className="button" type="button" disabled={!canContinue || busy} onClick={finish}>{busy ? "Submitting…" : "Send for human review →"}</button>}</div></div></div><div className="edge-assessment__footer"><span>Private by design</span><span>Edge structures. Humans decide.</span><span>{progress}% complete</span></div></section>;
 }
