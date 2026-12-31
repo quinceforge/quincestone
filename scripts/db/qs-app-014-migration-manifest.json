@@ -1,171 +1,212 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "source_anchor": "30365b42e0e717f8266be2fb43b6ac54d53e8b8c",
-  "purpose": "Locks the 38 affected integration migrations plus three historical QDE prerequisites. The manifest is not an apply list or proof of hosted parity.",
+  "purpose": "Locks the exact bytes of 38 affected integration migrations and three historical QDE prerequisites with SHA-256. Git blob IDs record source provenance. Not an apply list or proof of hosted parity.",
   "files": [
     {
       "path": "supabase/migrations/20260915001453_qde_3_1_deal_graph.sql",
-      "blob": "231ec901b1861b01966bd0b9998263afab96d6ea"
+      "blob": "231ec901b1861b01966bd0b9998263afab96d6ea",
+      "sha256": "07e0164163e5a15594a9e68526df5e988820fa9f2931bd498598dde8cac6f72d"
     },
     {
       "path": "supabase/migrations/20260915003926_qde_3_1_transactional_deal_drafts.sql",
-      "blob": "c609d92dd305b3452ee9a714620c07429df4c301"
+      "blob": "c609d92dd305b3452ee9a714620c07429df4c301",
+      "sha256": "a8d39518c0cac3467473c40dc7ec2a0dd61d49c8ac1185edaed4871a76c0516a"
     },
     {
       "path": "supabase/migrations/20260915004800_qde_3_1_negotiation_authority_runtime.sql",
-      "blob": "c6c021aa169e333f94ce0ed0aa4895220874cdc2"
+      "blob": "c6c021aa169e333f94ce0ed0aa4895220874cdc2",
+      "sha256": "c6265b36fc0f064de1e15df3eaaddb9fddaf4d790f3c5309d2791c4831e71547"
     },
     {
       "path": "supabase/migrations/20261120120000_stripe_webhook_event_ledger.sql",
-      "blob": "92bb95712a0a3025a409b3e417c7c3e7fbf9f031"
+      "blob": "92bb95712a0a3025a409b3e417c7c3e7fbf9f031",
+      "sha256": "ea1b23227e81338668e94546543ecc98421e11bd5b785df162fa90889ec396ad"
     },
     {
       "path": "supabase/migrations/20261121130000_stripe_webhook_atomic_reconciliation.sql",
-      "blob": "b10dea6ee134a4ef2d6e76466522f433b3336b67"
+      "blob": "b10dea6ee134a4ef2d6e76466522f433b3336b67",
+      "sha256": "e118a98e88ab90d432800d49d7313abe75515761abd9e19815298b389d36a058"
     },
     {
       "path": "supabase/migrations/20261206030000_platform_authority_rpc_boundary.sql",
-      "blob": "89681cd710a871518e134abdbf5427075b1a68d3"
+      "blob": "89681cd710a871518e134abdbf5427075b1a68d3",
+      "sha256": "4ac57b9dabdb62ff9b1dc92d9e59f7640cf408f0fdd95781f7080166a656e306"
     },
     {
       "path": "supabase/migrations/20261206033000_commerce_create_product_draft.sql",
-      "blob": "f1db5e9ee87072044c00ccaec5f52f6a4d8c36f4"
+      "blob": "f1db5e9ee87072044c00ccaec5f52f6a4d8c36f4",
+      "sha256": "bd6e4436ca741ac0916f1807ef8414060d56a13f47bb921a2f02fe704d629bef"
     },
     {
       "path": "supabase/migrations/20261206034000_commerce_publication_authority.sql",
-      "blob": "011abdcfe4f8186d03e2a698e8b156e7c35949b5"
+      "blob": "011abdcfe4f8186d03e2a698e8b156e7c35949b5",
+      "sha256": "f79fdfdf04e9f67a67fbbe0c14295b727c67669d80ff54fa88008448f92f23d9"
     },
     {
       "path": "supabase/migrations/20261206035000_commerce_private_product_editing.sql",
-      "blob": "98e2732aa356ec97c1866a4164bbeb8874ddb30f"
+      "blob": "98e2732aa356ec97c1866a4164bbeb8874ddb30f",
+      "sha256": "f14feee57432aa39dcb56ce8d281e796248b15bc41b57cf5182113ea09fd3d6c"
     },
     {
       "path": "supabase/migrations/20261206040000_commerce_canonical_departments.sql",
-      "blob": "8162113298e7678888bffe0e39334aba1010ea4e"
+      "blob": "8162113298e7678888bffe0e39334aba1010ea4e",
+      "sha256": "b3994ebb846dbd60be0010f8576c46ea88bfaded74def01c04e5f0af331a41f8"
     },
     {
       "path": "supabase/migrations/20261206041000_commerce_canonical_draft_departments.sql",
-      "blob": "7b026954a06ba2a5cf6f3a322407e310c197ffff"
+      "blob": "7b026954a06ba2a5cf6f3a322407e310c197ffff",
+      "sha256": "be48328d1458c62c2c428d564d6a62a6fb1b92f4d069c77bd9da31521411bf50"
     },
     {
       "path": "supabase/migrations/20261206042000_commerce_supplier_evidence_commands.sql",
-      "blob": "eef01231f5dbf1d9d6a4305d83733fa0c8adf727"
+      "blob": "eef01231f5dbf1d9d6a4305d83733fa0c8adf727",
+      "sha256": "cbd5a4799b5dbfdf246a12bd806a46ae1ae7b828398a886cf6eb909f2b7ee6df"
     },
     {
       "path": "supabase/migrations/20261206043000_commerce_private_media_intake.sql",
-      "blob": "f28235c9e0b45426f190db1069d35297af469689"
+      "blob": "f28235c9e0b45426f190db1069d35297af469689",
+      "sha256": "b597cbcf89f7d7404c1076affdae0f1c7f326878e4f5ebacab673ba23c36cc14"
     },
     {
       "path": "supabase/migrations/20261206150000_revoke_unused_api_role_table_privileges.sql",
-      "blob": "917ba97a781740cb3a5a11c8e018b3a1a0b781c9"
+      "blob": "917ba97a781740cb3a5a11c8e018b3a1a0b781c9",
+      "sha256": "021f8022e9fb4addd83324b05c8fd43512fdd95adf9b0821cd5b1b8d5f83533f"
     },
     {
       "path": "supabase/migrations/20261207010000_payment_event_ledger.sql",
-      "blob": "0f6e59cbd604b739a78ef50cb37b5ccd92777def"
+      "blob": "0f6e59cbd604b739a78ef50cb37b5ccd92777def",
+      "sha256": "b4a3b8f20cdce822692eb8469e5222f1da53a7ddf12e73340bb554a64773254c"
     },
     {
       "path": "supabase/migrations/20261207011000_payment_reconciliation_rpc.sql",
-      "blob": "58a3c418840b79665050dd5218ed1d9b346560be"
+      "blob": "58a3c418840b79665050dd5218ed1d9b346560be",
+      "sha256": "011085bfc2c462dba5218d3f086ec4eefc5683a4f7a2195383b07ae394bca8b3"
     },
     {
       "path": "supabase/migrations/20261207020000_edge_intake_processing_state.sql",
-      "blob": "427c7c177de92dbe65a86244b3135758dd013931"
+      "blob": "427c7c177de92dbe65a86244b3135758dd013931",
+      "sha256": "d84a8d12f707e9cf9050b0f16edca9afe63e36344366bf986a8d752c7ed1f2e0"
     },
     {
       "path": "supabase/migrations/20261207020100_edge_installation_rate_limits.sql",
-      "blob": "abeb4f1d09dc2888ce12909d72b8745216ec9d07"
+      "blob": "abeb4f1d09dc2888ce12909d72b8745216ec9d07",
+      "sha256": "7f9ab1f26a719a95f0945e65be804b8f4cd9d0298b1dfdbbe85951f7ac0534e9"
     },
     {
       "path": "supabase/migrations/20261219121751_qs_build_007_workspace_member_read_contract.sql",
-      "blob": "4cf7f623d43d338031eda4fdcefd8a4c8e8ab154"
+      "blob": "4cf7f623d43d338031eda4fdcefd8a4c8e8ab154",
+      "sha256": "21ecd171240428a10e94ff343707afb5f502c5bcbc59a1d652ca97660cdf7346"
     },
     {
       "path": "supabase/migrations/20261219130748_qs_build_007_customer_email_contract.sql",
-      "blob": "ff0c6b627a2475ee46963846af4505e1b30feb65"
+      "blob": "ff0c6b627a2475ee46963846af4505e1b30feb65",
+      "sha256": "80285aad26782ed57b6bad6f7cd5ab6694d93bdaed50fc2f53b4e9053fef5c58"
     },
     {
       "path": "supabase/migrations/20261220003700_edge_atomic_customer_intake.sql",
-      "blob": "3ae9e70d01d95c083391a58bd8078e013d76cced"
+      "blob": "3ae9e70d01d95c083391a58bd8078e013d76cced",
+      "sha256": "78cfd517bce9dd6822b853194c2a11eca562a371714011dccbebc3a5ed4728cb"
     },
     {
       "path": "supabase/migrations/20261220024500_governed_human_review_decision.sql",
-      "blob": "5a0c120bdf428457ce162442cdd3f2626d4a73f9"
+      "blob": "5a0c120bdf428457ce162442cdd3f2626d4a73f9",
+      "sha256": "a8b7dbe0d9769402b65fb22742dc9e70c5c635dca0fd0ea3b8ea364f1aaf2817"
     },
     {
       "path": "supabase/migrations/20261220030522_edge_runtime_service_column_privileges.sql",
-      "blob": "036502dc66386b507cf73788ef8493ba6aa36f66"
+      "blob": "036502dc66386b507cf73788ef8493ba6aa36f66",
+      "sha256": "477b561e960d4399a91c487ae229ba10351498d512d4b806a6d01244e5f60f76"
     },
     {
       "path": "supabase/migrations/20261220060031_edge_actor_bound_app_receipt.sql",
-      "blob": "199de0f6a24741cca3e2788e8b7eb0fc51fd8f9d"
+      "blob": "199de0f6a24741cca3e2788e8b7eb0fc51fd8f9d",
+      "sha256": "0f1375ff4dbf697ba70dbeb421686a145efac531d0092e531a3f80196d60ac70"
     },
     {
       "path": "supabase/migrations/20261221011555_harden_action_execution_retry_gate.sql",
-      "blob": "f13fa2e8158d65e418a333a93cc7cf21d3745ef3"
+      "blob": "f13fa2e8158d65e418a333a93cc7cf21d3745ef3",
+      "sha256": "21adf558ec3f54f78def43333fca0741b9e51db81ae822aa28a16a1f50af81a2"
     },
     {
       "path": "supabase/migrations/20261221035849_edge_discovery_invited_intake.sql",
-      "blob": "3321450c36fe475f07ade23e1b1e6734a9f8318a"
+      "blob": "3321450c36fe475f07ade23e1b1e6734a9f8318a",
+      "sha256": "d60ed5a0293d09c4d02cdf7cf51eb9db81d3d916a18ee950eb97b0eb3d16080a"
     },
     {
       "path": "supabase/migrations/20261221041328_admin_platform_audit_api_write_boundary.sql",
-      "blob": "32867260953b13e4ca2ee57feeb68fd888249d65"
+      "blob": "32867260953b13e4ca2ee57feeb68fd888249d65",
+      "sha256": "4869537bf3462b224bb8c474daa8cfe64cf1530db212a61a30594b2b02bc2f17"
     },
     {
       "path": "supabase/migrations/20261221144121_workspace_api_anon_boundary.sql",
-      "blob": "52c50b876f11502c1ab3bdce06d9dfe4ee5ac55d"
+      "blob": "52c50b876f11502c1ab3bdce06d9dfe4ee5ac55d",
+      "sha256": "1d85657315c7869abac8ef21e90a72f51e58267e49cc622ec83fa2fe3110cc64"
     },
     {
       "path": "supabase/migrations/20261221163747_payment_terminal_event_integrity.sql",
-      "blob": "469769191338f026980957b2c4b42b06acdd0340"
+      "blob": "469769191338f026980957b2c4b42b06acdd0340",
+      "sha256": "2e13fb9bc83c33491a017ab3fe6ff3818209beca0d275f006ec32cac25168eb7"
     },
     {
       "path": "supabase/migrations/20261221181203_payment_binding_integrity.sql",
-      "blob": "5868f8a5b508e446a52e77c823d003c6d2c3a0b6"
+      "blob": "5868f8a5b508e446a52e77c823d003c6d2c3a0b6",
+      "sha256": "c493555e00e7c486d40c5c8dd00a96e38aa289c48bc76aa9e0661e858479e0ea"
     },
     {
       "path": "supabase/migrations/20261228130000_commerce_stale_version_conflict.sql",
-      "blob": "c51b1b8357f331119ef08412a9595a4755c4ab2e"
+      "blob": "c51b1b8357f331119ef08412a9595a4755c4ab2e",
+      "sha256": "189b98ce2fd686b289d23f7cb51ee541b7327aeb125ad1446feb97bff8457a7d"
     },
     {
       "path": "supabase/migrations/20261229070000_shop_payment_processing_ready.sql",
-      "blob": "34c2a68eaea100c75a8d830ce99432187ea1ebde"
+      "blob": "34c2a68eaea100c75a8d830ce99432187ea1ebde",
+      "sha256": "d4ca5aef064d324039bd80bc43210e06078209e995526a6473cda4a7389fc8b7"
     },
     {
       "path": "supabase/migrations/20261231000100_qde_governed_mutations.sql",
-      "blob": "2647709d5d509d16719340b340812557b2b9ea2d"
+      "blob": "2647709d5d509d16719340b340812557b2b9ea2d",
+      "sha256": "ea142df25a540c4ef40d325426c7066f880f740de6ff42c812bfc4b277c09ed0"
     },
     {
       "path": "supabase/migrations/20261231000200_qde_negotiation_integrity.sql",
-      "blob": "f9d70ed6834f21c7b1c692ece61ba8f4f2a15df3"
+      "blob": "f9d70ed6834f21c7b1c692ece61ba8f4f2a15df3",
+      "sha256": "815b334203766054fb7450a81d02c983dd7281f1ef659c4865e7c40eb16507a0"
     },
     {
       "path": "supabase/migrations/20261231000300_corporate_intake.sql",
-      "blob": "0567c2ee67552659e13ad8d198afd23981e2ef12"
+      "blob": "0567c2ee67552659e13ad8d198afd23981e2ef12",
+      "sha256": "da2bd68a3211089811fcd9884f52ceec9b5a722f8514848f4a65f735651c2001"
     },
     {
       "path": "supabase/migrations/20261231042142_qs_app_opportunity_pipeline.sql",
-      "blob": "8b80263154e9c72aa2fe4895ce5ac40afa4b62bc"
+      "blob": "8b80263154e9c72aa2fe4895ce5ac40afa4b62bc",
+      "sha256": "8f9429bbe5d1c56ddd8d1cc6960148dbd1f2a6f2c5ffe01a9190617519ffb036"
     },
     {
       "path": "supabase/migrations/20261231042552_qs_qde_decision_request_idempotency.sql",
-      "blob": "5061c55ea1928e7bced5209dc92eba73b44961d2"
+      "blob": "5061c55ea1928e7bced5209dc92eba73b44961d2",
+      "sha256": "340a9b13b35ea585397a387068c6ba97f326911eed69b2ceb1aafd256acb5270"
     },
     {
       "path": "supabase/migrations/20261231043952_qs_qde_commercial_lifecycle.sql",
-      "blob": "ede8adeec9f41446d472c158d202b0ad781d0504"
+      "blob": "ede8adeec9f41446d472c158d202b0ad781d0504",
+      "sha256": "9f0f1d2b46d8c33aeaa1c54b1ad199272fdb3fb7827ddb17317180d280bc71b0"
     },
     {
       "path": "supabase/migrations/20261231044950_qs_qde_sandbox_payment_execution.sql",
-      "blob": "b67f54bdf541a414b1d7142ff1357e2a7a666567"
+      "blob": "b67f54bdf541a414b1d7142ff1357e2a7a666567",
+      "sha256": "89417dc8ab1fc728b5911a61361d511c2887ccfe3ff5900693b7e2e2d47dd716"
     },
     {
       "path": "supabase/migrations/20261231050035_qs_business_execution_os.sql",
-      "blob": "afc01ed74735333ef704a87066eda6a079e94efa"
+      "blob": "afc01ed74735333ef704a87066eda6a079e94efa",
+      "sha256": "62d9cc708e0dfd7a588ec57d9fafb2c21de9fd5fa19b4c6ccfd53b5469c41cef"
     },
     {
       "path": "supabase/migrations/20261231050652_qs_business_financial_intelligence.sql",
-      "blob": "cbb9bbff5e7a686207f7b3b3539c5a61ec889844"
+      "blob": "cbb9bbff5e7a686207f7b3b3539c5a61ec889844",
+      "sha256": "e4d4b7c91ec98fbefa292b25e74c9a05f40c984931bd46bedd8f012bc5340beb"
     }
   ]
 }

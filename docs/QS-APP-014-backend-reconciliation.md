@@ -31,3 +31,9 @@ The repository's replay runner is intentionally loopback-only. Its green result 
 - Separate main merge and production migration/deployment authorization under QS-ART-007.
 
 Retain earlier draft PRs and recovery candidate until independent review and owner disposition.
+
+## QS-APP-014.1 — source qualification remediation
+
+- SHA-256 verifies the exact migration bytes; the original Git blob IDs remain traceable provenance. All 41 source blobs were rechecked using native Git before deriving SHA-256 digests. A mutated-byte test must fail closed.
+- Disposable PostgREST startup verifies the local gateway login, retains bounded redacted container diagnostics, and permits at most one restart prior to the signed commerce lifecycle. It never retries application assertion failure, relaxes network/capability boundaries, or accesses hosted projects.
+- Local mock cases cover successful startup, one retry, exhausted retry, application assertion failure, cleanup, credential masking and non-loopback refusal. Actual container startup and full exact-head CI must still succeed; the prior startup failure was not conclusively diagnosed.
