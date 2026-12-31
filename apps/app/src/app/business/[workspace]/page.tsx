@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getAuthorizedBusinessBySlug } from "@/lib/account-businesses";
 import { getBusinessContext } from "@/lib/business-context";
 import { createClient } from "@/lib/supabase/server";
+import { isSafeLinkUrl } from "@/lib/safe-external-link";
 
 export default async function BusinessHome({params}:{params:Promise<{workspace:string}>}){
   const {workspace:slug}=await params;
@@ -16,6 +17,7 @@ export default async function BusinessHome({params}:{params:Promise<{workspace:s
     <span className="eyebrow">Business · {authority.role}</span><h1>{authority.workspace.name}</h1>
     <p className="lede">{context ? "Your business context is ready." : "Complete the minimum setup so Quincestone can understand and route incoming customer demand."}</p>
     <p className="muted">Live workspace records only. Counts are never estimated or filled with demonstration data.</p>
+    {context?.website && isSafeLinkUrl(context.website) ? <p><a href={context.website} target="_blank" rel="noopener noreferrer">Business website ↗</a></p> : null}
     <div className="record-list">
       <article className="record"><div><div className="panel-kicker">Business profile</div><h2>{context?"Complete":"Setup required"}</h2></div><Link className="panel-link" href={`/business/${slug}/setup`}>{context?"Review":"Set up"} →</Link></article>
       <article className="record"><div><div className="panel-kicker">Edge</div><h2>{edgeError?"Unavailable":edgeCount?"Connected":"Not connected"}</h2></div>{context&&!edgeCount?<Link className="panel-link" href="/integrations">Connect Edge →</Link>:null}</article>
