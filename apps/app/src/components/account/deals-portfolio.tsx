@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DealControls } from "./deal-controls";
 import { CommercialReviewPanel } from "./commercial-review-panel";
+import { SandboxPaymentPanel } from "./sandbox-payment-panel";
 import { qdeAppCommandsEnabled } from "@/lib/deal-command-contract";
 import { dealValueLabel, getAppDealRoom, listAppDeals, type DealScope } from "@/lib/app-deals";
 
@@ -40,6 +41,7 @@ export async function AppDealDetails({ scope, base, dealId }: { scope: DealScope
     <section className="panel" style={{marginTop:16}}><h2>Participants</h2>{participants.length===0?<p>No visible participants.</p>:<ul>{participants.map(p=><li key={p.id}>{p.display_name} · {p.role}</li>)}</ul>}</section>
     {qdeAppCommandsEnabled()?<DealControls key={`${deal.id}:${deal.status}:${offers[0]?.id??"none"}`} scope={scope} room={result}/>:<p className="muted">Negotiation commands are awaiting verified activation.</p>}
     <CommercialReviewPanel scope={scope} room={result}/>
+    <SandboxPaymentPanel scope={scope} room={result}/>
     <p className="muted">Up to 50 visible records in each history section and 100 active participants. Negotiation and approvals remain governed by the Deals service.</p>
   </section>;
 }
