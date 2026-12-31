@@ -11,3 +11,7 @@ The job starts a disposable loopback database, seeds 13 synthetic rows, snapshot
 ## Acceptance limits
 
 All results are pending CI and independent technical review. The restored model is not evidence of exact hosted schema parity, a hosted backup, or hosted rollback capability. Before any hosted Dev change, require catalog comparison, exact migration-history reconciliation, verified recovery arrangements, and explicit owner authorization. No live customer data, hosted credentials, migration dispatch, history repair, merge or deployment is authorized by this audit.
+
+## QS-APP-015.2 correction and comparison
+
+The initial model reached all 45 expected gaps; the seeded owner rows collided with the existing workspace creation trigger. The fixture now requires automatic membership creation. Restore temporarily suspends only that named user trigger in one disposable transaction, with foreign keys and all other triggers active, restores the original membership IDs and rows, reenables the trigger and compares the complete selected catalog. The exact gap inventory is now checked, not just category counts. A read-only metadata query produces 36 fingerprints across nine baseline relations (columns, constraints, user triggers and RLS/policies) for comparison with hosted Dev. Fingerprints are diagnostic only; differences must be investigated before migration admission. Hosted history has 31 entries, distinct from the model's 81 source files; this is not history reconciliation or a hosted backup.

@@ -4,9 +4,16 @@ insert into auth.users(id) values
 insert into public.workspaces(id,name,slug,created_by) values
  ('a1510000-0000-4000-8000-000000000011','Rehearsal A','qs151-a','a1510000-0000-4000-8000-000000000001'),
  ('a1510000-0000-4000-8000-000000000012','Rehearsal B','qs151-b','a1510000-0000-4000-8000-000000000002');
-insert into public.workspace_members(id,workspace_id,user_id,role) values
- ('a1510000-0000-4000-8000-000000000021','a1510000-0000-4000-8000-000000000011','a1510000-0000-4000-8000-000000000001','owner'),
- ('a1510000-0000-4000-8000-000000000022','a1510000-0000-4000-8000-000000000012','a1510000-0000-4000-8000-000000000002','owner');
+-- Workspace creation must automatically create the two owner memberships.
+-- Keep the trigger active; the generated memberships are captured in the archive.
+do $ begin
+  if (select count(*) from public.workspace_members m join public.workspaces w
+      on m.workspace_id=w.id and m.user_id=w.created_by
+      where w.id in ('a1510000-0000-4000-8000-000000000011','a1510000-0000-4000-8000-000000000012')
+      and m.role='owner') <> 2 then
+    raise exception 'Expected automatic owner memberships';
+  end if;
+end $;
 insert into public.customers(id,workspace_id,full_name) values
  ('a1510000-0000-4000-8000-000000000031','a1510000-0000-4000-8000-000000000011','Synthetic customer A'),
  ('a1510000-0000-4000-8000-000000000032','a1510000-0000-4000-8000-000000000012','Synthetic customer B');

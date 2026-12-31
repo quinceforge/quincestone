@@ -1,0 +1,45 @@
+missing RPC|accept_deal_offer(uuid,integer)
+missing RPC|create_deal_counteroffer(uuid,uuid,integer,bigint,text,text,timestamptz)
+missing RPC|create_deal_draft(text,text,text,bigint,text,text,timestamptz,uuid)
+missing RPC|decide_deal_decision(uuid,text,text)
+missing RPC|invite_deal_participant(uuid,uuid,text,text,text)
+missing RPC|propose_deal(uuid)
+missing RPC|qs_ack_business_progress(uuid)
+missing RPC|qs_begin_sandbox_checkout(uuid)
+missing RPC|qs_bind_sandbox_checkout(uuid,text)
+missing RPC|qs_business_execution(uuid,uuid,text,jsonb)
+missing RPC|qs_commercial_review(uuid,uuid,integer,text,uuid,text,uuid,text,bigint,date)
+missing RPC|qs_create_opportunity(uuid,uuid,text,text,integer,uuid)
+missing RPC|qs_finance_command(uuid,uuid,text,jsonb)
+missing RPC|qs_finance_report(uuid)
+missing RPC|qs_issue_sandbox_invoice(uuid)
+missing RPC|qs_prepare_opportunity_proposal(uuid,uuid,integer)
+missing RPC|qs_reconcile_sandbox_checkout(jsonb)
+missing RPC|qs_request_deal_decision(uuid,text,uuid,uuid,text,uuid)
+missing RPC|qs_transition_opportunity(uuid,uuid,integer,text)
+missing RPC|remove_deal_participant(uuid)
+missing RPC|request_deal_decision(uuid,text,uuid,uuid,uuid,text)
+missing dependency|public.commerce_stripe_events
+missing private relation|qde_sandbox_admission
+missing private relation|qs_execution_requests
+missing private relation|qs_finance_requests
+missing public relation|business_deal_progress
+missing public relation|business_deal_progress_ack
+missing public relation|business_expenses
+missing public relation|business_opportunities
+missing public relation|business_project_budget_versions
+missing public relation|business_project_documents
+missing public relation|business_project_tasks
+missing public relation|business_projects
+missing public relation|deal_agreement_acknowledgements
+missing public relation|deal_agreement_reviews
+missing public relation|deal_commercial_requests
+missing public relation|deal_decisions
+missing public relation|deal_delivery_plans
+missing public relation|deal_events
+missing public relation|deal_invoice_drafts
+missing public relation|deal_offers
+missing public relation|deal_participants
+missing public relation|deal_sandbox_invoices
+missing public relation|deal_terms
+missing public relation|deals

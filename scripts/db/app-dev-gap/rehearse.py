@@ -88,6 +88,8 @@ def baseline():
         print("Model replay", path.name, flush=True)
         files([path])
     gaps = readiness()
+    expected = (HERE / "expected-gaps.txt").read_text().splitlines()
+    require(sorted(gaps.splitlines()) == sorted(expected), "Exact readiness gap set changed: " + gaps)
     require(Counter(line.split("|", 1)[0] for line in gaps.splitlines()) == GAPS,
             "Source-derived gap model differs from reviewed gap categories: " + gaps)
     require(sql("""
@@ -103,7 +105,8 @@ def baseline():
           and status='succeeded' and provider_refund_id like 'evt_%')
       and not exists(select workspace_id,id from public.customers group by workspace_id,id having count(*)>1));
     """) == "t", "Model prerequisites or aggregate blockers differ")
-    print("81 source-model migrations; 45 expected readiness gaps; prerequisite checks passed", flush=True)
+    print("81 source-model migrations; 45 exact readiness gaps; prerequisite checks passed", flush=True)
+    print("MODEL_METADATA_BEGIN\n" + sql((HERE / "baseline-fingerprints.sql").read_text()) + "\nMODEL_METADATA_END", flush=True)
     return gaps, forward
 
 
@@ -140,7 +143,7 @@ def catalog_snapshot():
         where n.nspname in ('public','private') and p.prokind in ('f','p')
       union all
       select 'constraint', n.nspname||'.'||c.relname||'.'||x.conname,
-        pg_get_constraintdef(x.oid)||' validated='||x.convalidated
+        pg_get_constraintdef(x.oid)||' validated='||x.convalidated::text
         from pg_constraint x join pg_class c on x.conrelid=c.oid
         join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private')
       union all
@@ -148,7 +151,7 @@ def catalog_snapshot():
         from pg_indexes where schemaname in ('public','private')
       union all
       select 'trigger', n.nspname||'.'||c.relname||'.'||t.tgname,
-        pg_get_triggerdef(t.oid)||' enabled='||t.tgenabled
+        pg_get_triggerdef(t.oid)||' enabled='||t.tgenabled::text
         from pg_trigger t join pg_class c on t.tgrelid=c.oid
         join pg_namespace n on n.oid=c.relnamespace
         where n.nspname in ('public','private') and not t.tgisinternal
@@ -196,9 +199,25 @@ def archive(before, restore):
                 "Restore requires distinct container and same source")
         require(not any(before.values()), "Recovery target fixture tables are not empty")
         require(hashlib.sha256(dump.read_bytes()).hexdigest() == proof["sha256"], "Archive changed")
+        # A workspace insert normally creates its membership. The archive already
+        # contains those exact rows. Suspend only that user trigger inside the
+        # disposable restore transaction; foreign keys and all other triggers
+        # remain active. Rollback automatically restores the trigger on failure.
+        schema = catalog_snapshot()
+        require(sql("select tgenabled from pg_trigger where tgrelid='public.workspaces'::regclass "
+                    "and tgname='workspaces_create_owner_membership' and not tgisinternal;") == "O",
+                "Expected enabled owner membership trigger")
         with dump.open("rb") as source:
-            subprocess.run(cmd + ["pg_restore", *connection, "--single-transaction",
-                "--exit-on-error", "--data-only"], stdin=source, check=True, timeout=90)
+            restored_sql = subprocess.run(cmd + ["pg_restore", "--data-only", "--file=-"],
+                stdin=source, capture_output=True, text=True, check=True, timeout=90).stdout
+        restore_script = (
+            "alter table public.workspaces disable trigger workspaces_create_owner_membership;\n"
+            + restored_sql
+            + "\nalter table public.workspaces enable trigger workspaces_create_owner_membership;\n"
+        )
+        execute(cmd + ["psql", *connection, "-Xq", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-f", "-"],
+                input_text=restore_script)
+        require(catalog_snapshot() == schema, "Restore changed the baseline catalog or trigger state")
         require(data_snapshot() == proof["rows"], "Restored synthetic row contents differ")
         dump.unlink()
         receipt.unlink()
