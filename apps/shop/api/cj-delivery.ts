@@ -1,4 +1,4 @@
-import selection from "@quincestone/config/cj-selection.json";
+import selection from "@quincestone/config/cj-selection.json" with { type: "json" };
 
 export interface Listing {
   pid:string; variantId:string|null; usdCents:number; mediaRights:string;
