@@ -82,6 +82,13 @@ export default async function handler(req: any, res: any) {
     return res.status(400).json({ error: "Invalid Stripe event payload." });
   }
 
+  // Never claim QDE sandbox events in the fixed-price Shop ledger path.
+  const object = event.data.object;
+  const metadata = object.metadata;
+  if (metadata && typeof metadata === "object" && (metadata as Record<string, unknown>).qs_flow === "qde_sandbox_v1") {
+    return res.status(503).json({ error: "QDE sandbox event requires its isolated destination." });
+  }
+
   try {
     const supabase = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false },
